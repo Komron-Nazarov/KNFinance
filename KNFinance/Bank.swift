@@ -44,8 +44,30 @@ struct Operation: Identifiable, Codable, Equatable {
             entries = try JSONDecoder().decode([Operation].self, from: data)
         } catch { problem = "Не удалось прочитать историю." }
     }
+    func sendLocal(amount: Int64, recipient: Profile, key: String) throws -> Operation {
+        if let existing = entries.first(where: { $0.id == key }) {
+            guard existing.sender == profile.rawValue, existing.recipient == recipient.rawValue,
+                  existing.amount == amount else { throw BankError("Параметры операции изменились.") }
+            return existing
+        }
+        guard problem == nil, amount > 0, amount <= balance, recipient != profile else {
+            throw BankError("Проверьте сумму и доступный остаток.")
+        }
+        let op = Operation(id: key, sender: profile.rawValue, recipient: recipient.rawValue,
+                           amount: amount, title: "Перевод", date: ISO8601DateFormatter().string(from: Date()))
+        let updated = [op] + entries
+        defaults.set(try JSONEncoder().encode(updated), forKey: "bank.local.v1")
+        entries = updated
+        return op
+    }
     func toggleCard() {
         blocked[profile.rawValue] = !cardLocked
         defaults.set(blocked, forKey: "bank.cards")
     }
+}
+
+struct BankError: LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var errorDescription: String? { message }
 }

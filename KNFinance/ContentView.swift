@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var bank = Bank()
+    @State private var transfer = false
     @State private var card = false
     @State private var journal = false
     var body: some View {
@@ -23,12 +24,21 @@ struct ContentView: View {
                     }
                     BankCard(profile: bank.profile, locked: bank.cardLocked) { card = true }
                     if bank.cardLocked { Label("Карта заблокирована", systemImage: "lock.fill") }
-                    Text("Последние операции").font(.title2.bold())
+                    Button { transfer = true } label: {
+                        Label("Перевести", systemImage: "arrow.up.right").primaryAction()
+                    }.disabled(bank.problem != nil)
+                    if let problem = bank.problem { Label(problem, systemImage: "exclamationmark.triangle") }
+                    HStack {
+                        Text("Последние операции").font(.headline)
+                        Spacer()
+                        NavigationLink("Все") { HistoryView(bank: bank) }
+                    }
                     ForEach(bank.history.prefix(3)) { op in
-                        LabeledContent(op.counterparty(bank.profile), value: money(op.signed(bank.profile)))
+                        OperationRow(op: op, profile: bank.profile)
                     }
                 }.padding(22)
             }.background(Ink.background).foregroundStyle(Ink.white)
+            .sheet(isPresented: $transfer) { TransferView(bank: bank) }
             .sheet(isPresented: $journal) { JournalView() }
             .sheet(isPresented: $card) {
                 NavigationStack {

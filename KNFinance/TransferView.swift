@@ -1,0 +1,134 @@
+import SwiftUI
+
+extension View {
+    func primaryAction() -> some View {
+        self.font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity)
+            .padding(.vertical, 14).background(Ink.red, in: .rect(cornerRadius: 14))
+    }
+}
+
+struct OperationRow: View {
+    let op: Operation
+    let profile: Profile
+    var body: some View {
+        NavigationLink { ScrollView { Receipt(op: op, profile: profile).padding() }.navigationTitle("Квитанция") } label: {
+            ViewThatFits(in: .horizontal) {
+                HStack { name; Spacer(); amount }
+                VStack(alignment: .leading) { name; amount }
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+        }.buttonStyle(.plain)
+    }
+    var name: some View {
+        VStack(alignment: .leading) {
+            Text(op.counterparty(profile)).font(.headline)
+            Text(op.time, format: .dateTime.day().month(.abbreviated).hour().minute()).font(.caption).foregroundStyle(Ink.silver)
+        }
+    }
+    var amount: some View { Text((op.signed(profile) > 0 ? "+" : "") + money(op.signed(profile))).monospacedDigit() }
+}
+
+struct HistoryView: View {
+    let bank: Bank
+    var body: some View {
+        let groups = Dictionary(grouping: bank.history) { Calendar.current.startOfDay(for: $0.time) }
+        List {
+            ForEach(groups.keys.sorted(by: >), id: \.self) { day in
+                Section { ForEach(groups[day] ?? []) { op in OperationRow(op: op, profile: bank.profile) } }
+                    header: { Text(day, format: .dateTime.day().month(.wide).year()) }
+            }
+        }.navigationTitle("История")
+    }
+}
+
+struct Receipt: View {
+    let op: Operation
+    let profile: Profile
+    var includeAmount = true
+    private var date: String { op.time.formatted(.dateTime.locale(Locale(identifier: "ru_RU")).day().month(.wide).year().hour().minute()) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if includeAmount { Text(money(op.signed(profile))).font(.largeTitle.bold()).monospacedDigit() }
+            Label("Операция выполнена", systemImage: "checkmark.circle.fill").font(.headline)
+            Text("Демо-квитанция KNFinance").foregroundStyle(Ink.silver)
+            LabeledContent(op.sender == profile.rawValue ? "Получатель" : "Отправитель", value: op.counterparty(profile))
+            LabeledContent("Дата и время", value: date)
+            Text(op.id).font(.caption.monospaced()).textSelection(.enabled)
+            ShareLink(item: "Демо-квитанция KNFinance\n\(op.title) · \(money(op.amount))\n\(Profile(rawValue: op.sender)?.name ?? op.title) → \(Profile(rawValue: op.recipient)?.name ?? op.title)\n\(date)\n\(op.id)") {
+                Label("Поделиться", systemImage: "square.and.arrow.up")
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct TransferView: View {
+    let bank: Bank
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var input = ""
+    @State private var recipient: Profile?
+    @State private var reviewing = false
+    @State private var waiting = false
+    @State private var receipt: Operation?
+    @State private var error: String?
+    @State private var key = UUID().uuidString
+    @State private var success = 0
+    private var amount: Int64? { LedgerEntry.parseAmount(input) }
+    private var validation: String? {
+        guard !input.isEmpty else { return "Введите сумму перевода." }
+        guard let amount else { return "Введите положительную сумму с точностью до двух знаков." }
+        return amount > bank.balance ? "Недостаточно средств." : nil
+    }
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if reviewing {
+                        Text(money(receipt?.amount ?? amount ?? 0)).font(.largeTitle.bold()).monospacedDigit()
+                        if let receipt {
+                            Receipt(op: receipt, profile: bank.profile, includeAmount: false).transition(.opacity)
+                        } else {
+                            LabeledContent("Получатель", value: bank.profile.other.name)
+                            LabeledContent("Комиссия", value: money(0))
+                            LabeledContent("Итого к списанию", value: money(amount ?? 0))
+                            if let error { Label(error, systemImage: "exclamationmark.circle") }
+                            if waiting { ProgressView("Отправляем перевод…") }
+                            else { Button("Подтвердить") { confirm() }.primaryAction() }
+                        }
+                    } else {
+                        Picker("Получатель", selection: $recipient) {
+                            Text("Выбрать").tag(Optional<Profile>.none)
+                            Text(bank.profile.other.name).tag(Optional(bank.profile.other))
+                        }.pickerStyle(.menu)
+                        TextField("Сумма в сомони", text: $input).font(.title).keyboardType(.decimalPad)
+                            .padding().background(Ink.surface, in: .rect(cornerRadius: 12))
+                        LabeledContent("Комиссия", value: money(0))
+                        if let validation { Label(validation, systemImage: "info.circle").font(.footnote) }
+                        else if let amount { Text("После перевода останется " + money(bank.balance - amount)).monospacedDigit() }
+                        Button("Продолжить") { reviewing = true }.primaryAction()
+                            .disabled(validation != nil || recipient == nil).opacity(validation == nil && recipient != nil ? 1 : 0.55)
+                    }
+                }.padding(22)
+            }.frame(maxWidth: .infinity).background(Ink.background)
+            .navigationTitle(receipt != nil ? "Квитанция" : reviewing ? "Подтверждение" : "Перевод")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(reviewing && receipt == nil ? "Назад" : "Закрыть") {
+                        if reviewing && receipt == nil { reviewing = false } else { dismiss() }
+                    }.disabled(waiting)
+                }
+            }
+        }.sensoryFeedback(.success, trigger: success).interactiveDismissDisabled(waiting)
+    }
+    private func confirm() {
+        guard !waiting, receipt == nil, let amount, let recipient else { return }
+        waiting = true
+        Task {
+            defer { waiting = false }
+            do {
+                let result = try bank.sendLocal(amount: amount, recipient: recipient, key: key)
+                withAnimation(reduce ? nil : .easeOut(duration: 0.24)) { receipt = result }
+                success += 1
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+}
