@@ -12,7 +12,7 @@ enum Ink {
 struct BankCard: View {
   let profile: Profile
   let locked: Bool
-  let open: () -> Void
+  var open: (() -> Void)? = nil
   @State private var drag = CGSize.zero
   @State private var sweep: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var reduce
@@ -64,8 +64,8 @@ struct BankCard: View {
         }.accessibilityHidden(true)
       }
       .accessibilityElement(children: .ignore)
-      .accessibilityAddTraits(.isButton)
-      .accessibilityAction { open() }
+      .accessibilityAddTraits(open == nil ? .isImage : .isButton)
+      .accessibilityActions { if let open { Button("Детали карты", action: open) } }
       .onChange(of: locked) { _, now in
         guard !now && !reduce else { return }
         withAnimation(.easeInOut(duration: 0.3).repeatCount(2, autoreverses: true)) { sweep = 1 }
@@ -78,34 +78,46 @@ struct BankCard: View {
   }
 }
 
-// Native simultaneous recognition lets the enclosing ScrollView keep its vertical pan.
+// The scroll view waits for a pan starting on the card. Touches elsewhere scroll normally.
 private struct CardTouchSurface: UIViewRepresentable {
-  var onTap: () -> Void
+  var onTap: (() -> Void)?
   var onDrag: (CGSize) -> Void
   func makeCoordinator() -> Coordinator { Coordinator(self) }
   func makeUIView(context: Context) -> UIView {
-    let view = UIView()
+    let view = TouchView()
     let target = context.coordinator
     let pan = UIPanGestureRecognizer(target: target, action: #selector(Coordinator.pan(_:)))
-    pan.delegate = target
+    view.pan = pan
     view.addGestureRecognizer(pan)
-    let tap = UITapGestureRecognizer(target: target, action: #selector(Coordinator.tap))
-    tap.require(toFail: pan)
-    view.addGestureRecognizer(tap)
+    if onTap != nil {
+      let tap = UITapGestureRecognizer(target: target, action: #selector(Coordinator.tap))
+      tap.require(toFail: pan)
+      view.addGestureRecognizer(tap)
+    }
     return view
   }
   func updateUIView(_ view: UIView, context: Context) { context.coordinator.surface = self }
-  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+  final class TouchView: UIView {
+    var pan: UIPanGestureRecognizer?
+    override func didMoveToWindow() {
+      super.didMoveToWindow()
+      guard window != nil, let pan else { return }
+      var parent = superview
+      while let ancestor = parent {
+        if let scroll = ancestor as? UIScrollView {
+          scroll.panGestureRecognizer.require(toFail: pan)
+        }
+        parent = ancestor.superview
+      }
+    }
+  }
+  final class Coordinator: NSObject {
     var surface: CardTouchSurface
     init(_ surface: CardTouchSurface) { self.surface = surface }
-    @objc func tap() { surface.onTap() }
+    @objc func tap() { surface.onTap?() }
     @objc func pan(_ gesture: UIPanGestureRecognizer) {
       let p = gesture.translation(in: gesture.view)
       surface.onDrag(gesture.state == .changed ? CGSize(width: p.x, height: p.y) : .zero)
     }
-    func gestureRecognizer(
-      _ gestureRecognizer: UIGestureRecognizer,
-      shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
-    ) -> Bool { true }
   }
 }

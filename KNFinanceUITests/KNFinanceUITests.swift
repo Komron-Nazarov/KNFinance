@@ -12,19 +12,47 @@ import XCTest
     card.tap()
     app.buttons["Заблокировать карту"].tap()
     XCTAssertTrue(app.buttons["Разблокировать карту"].exists)
-    app.buttons["Готово"].tap()
+    app.tabBars.buttons["Главная"].tap()
     XCTAssertTrue(app.buttons["transfer"].isEnabled)
-    let before = card.frame.minY
-    card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).press(
-      forDuration: 0.05,
-      thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)))
+    let balance = app.staticTexts["balance"]
+    let before = balance.frame.minY
+    let cardBefore = card.frame.minY
+    let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.12))
+    card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(
+      forDuration: 0.03, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+    XCTAssertEqual(balance.frame.minY, before, accuracy: 1)
+    XCTAssertTrue(app.tabBars.buttons["Главная"].isSelected)
     if ProcessInfo.processInfo.environment["KN_LARGE_TEST"] == "1" {
-      XCTAssertLessThan(card.frame.minY, before)
+      app.buttons["transfer"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        .press(forDuration: 0.03, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+      XCTAssertLessThan(card.frame.minY, cardBefore - 10)
     }
     app.terminate()
     app.launch()
     XCTAssertTrue(card.label.contains("заблокирована"))
   }
+  func testTabNavigation() {
+    let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
+    app.launch()
+    let tabs = app.tabBars
+    tabs.buttons["История"].tap()
+    XCTAssertTrue(app.navigationBars["История"].waitForExistence(timeout: 4))
+    tabs.buttons["Профиль"].tap()
+    app.buttons["Личный журнал"].tap()
+    XCTAssertTrue(app.navigationBars["Личный журнал"].waitForExistence(timeout: 4))
+    tabs.buttons["Карта"].tap()
+    XCTAssertTrue(app.buttons["Заблокировать карту"].exists)
+    tabs.buttons["Профиль"].tap()
+    XCTAssertTrue(app.navigationBars["Личный журнал"].waitForExistence(timeout: 4))
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    app.buttons["Демо-настройки"].tap()
+    XCTAssertTrue(app.buttons["Сохранить"].exists)
+    app.buttons["Закрыть"].tap()
+    tabs.buttons["Главная"].tap()
+    XCTAssertTrue(app.buttons["transfer"].exists)
+  }
+
   func testLocalTransfer() throws { try transfer(live: false) }
 
   // The dedicated test Compose project must start with its own fresh seed.

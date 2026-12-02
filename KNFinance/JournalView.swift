@@ -20,44 +20,42 @@ struct JournalView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let entries = try? readEntries() {
-                    List {
-                        Section("Баланс") {
-                            Text(LedgerEntry.display(entries.reduce(Decimal.zero) { $0 + Decimal($1.dirams) }))
-                                .font(.largeTitle.bold())
+        Group {
+            if let entries = try? readEntries() {
+                List {
+                    Section("Баланс") {
+                        Text(LedgerEntry.display(entries.reduce(Decimal.zero) { $0 + Decimal($1.dirams) }))
+                            .font(.largeTitle.bold())
+                    }
+                    Section("История операций") {
+                        if entries.isEmpty {
+                            Text("Добавьте первый доход или расход.").foregroundStyle(.secondary)
                         }
-                        Section("История операций") {
-                            if entries.isEmpty {
-                                Text("Добавьте первый доход или расход.").foregroundStyle(.secondary)
-                            }
-                            ForEach(entries) { entry in
-                                Button { editing = entry } label: {
-                                    HStack {
-                                        VStack(alignment: .leading) {
-                                            Text(entry.note)
-                                            Text(entry.date, style: .date).font(.caption).foregroundStyle(.secondary)
-                                        }
-                                        Spacer()
-                                        Text(LedgerEntry.display(Decimal(entry.dirams))).monospacedDigit()
+                        ForEach(entries) { entry in
+                            Button { editing = entry } label: {
+                                HStack {
+                                    VStack(alignment: .leading) {
+                                        Text(entry.note)
+                                        Text(entry.date, style: .date).font(.caption).foregroundStyle(.secondary)
                                     }
-                                }.buttonStyle(.plain)
-                            }
+                                    Spacer()
+                                    Text(LedgerEntry.display(Decimal(entry.dirams))).monospacedDigit()
+                                }
+                            }.buttonStyle(.plain)
                         }
                     }
-                } else {
-                    ContentUnavailableView("Не удалось прочитать журнал", systemImage: "exclamationmark.triangle")
                 }
+            } else {
+                ContentUnavailableView("Не удалось прочитать журнал", systemImage: "exclamationmark.triangle")
             }
-            .navigationTitle("Личный журнал")
-            .toolbar {
-                Button("Добавить", systemImage: "plus") { adding = true }
-                    .disabled((try? readEntries()) == nil)
-            }
-            .sheet(isPresented: $adding) { EntryForm(entry: nil, save: save) }
-            .sheet(item: $editing) { EntryForm(entry: $0, save: save) }
         }
+        .navigationTitle("Личный журнал")
+        .toolbar {
+            Button("Добавить", systemImage: "plus") { adding = true }
+                .disabled((try? readEntries()) == nil)
+        }
+        .sheet(isPresented: $adding) { EntryForm(entry: nil, save: save) }
+        .sheet(item: $editing) { EntryForm(entry: $0, save: save) }
     }
 }
 
