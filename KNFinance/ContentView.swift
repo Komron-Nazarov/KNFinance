@@ -1,110 +1,46 @@
 import SwiftUI
 
 struct ContentView: View {
-    @AppStorage("ledger.v1") private var data = Data()
-    @State private var editing: LedgerEntry?
-    @State private var adding = false
-
-    private func readEntries() throws -> [LedgerEntry] {
-        data.isEmpty ? [] : try JSONDecoder().decode([LedgerEntry].self, from: data)
-    }
-
-    private func save(_ entry: LedgerEntry) throws {
-        var entries = try readEntries()
-        if let index = entries.firstIndex(where: { $0.id == entry.id }) {
-            entries[index] = entry
-        } else {
-            entries.insert(entry, at: 0)
-        }
-        data = try JSONEncoder().encode(entries)
-    }
-
+    @State private var bank = Bank()
+    @State private var card = false
+    @State private var journal = false
     var body: some View {
         NavigationStack {
-            Group {
-                if let entries = try? readEntries() {
-                    List {
-                        Section("Баланс") {
-                            Text(LedgerEntry.display(entries.reduce(Decimal.zero) { $0 + Decimal($1.dirams) }))
-                                .font(.largeTitle.bold())
-                        }
-                        Section("История операций") {
-                            if entries.isEmpty {
-                                Text("Добавьте первый доход или расход.").foregroundStyle(.secondary)
-                            }
-                            ForEach(entries) { entry in
-                                Button { editing = entry } label: {
-                                    HStack {
-                                        VStack(alignment: .leading) {
-                                            Text(entry.note)
-                                            Text(entry.date, style: .date).font(.caption).foregroundStyle(.secondary)
-                                        }
-                                        Spacer()
-                                        Text(LedgerEntry.display(Decimal(entry.dirams))).monospacedDigit()
-                                    }
-                                }.buttonStyle(.plain)
-                            }
-                        }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    HStack {
+                        Label("KNFinance", systemImage: "building.columns").font(.headline)
+                        Spacer()
+                        Menu {
+                            ForEach(Profile.allCases, id: \.self) { p in Button(p.name) { bank.profile = p } }
+                            Button("Личный журнал") { journal = true }
+                        } label: { Image(systemName: "slider.horizontal.3").padding(8) }.accessibilityLabel("Демо-настройки")
                     }
-                } else {
-                    ContentUnavailableView("Не удалось прочитать журнал", systemImage: "exclamationmark.triangle")
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Доступный баланс").foregroundStyle(Ink.silver)
+                        Text(money(bank.balance)).font(.largeTitle.bold()).monospacedDigit()
+                        Text("\(bank.profile.name) · Локальное демо").font(.caption)
+                    }
+                    BankCard(profile: bank.profile, locked: bank.cardLocked) { card = true }
+                    if bank.cardLocked { Label("Карта заблокирована", systemImage: "lock.fill") }
+                    Text("Последние операции").font(.title2.bold())
+                    ForEach(bank.history.prefix(3)) { op in
+                        LabeledContent(op.counterparty(bank.profile), value: money(op.signed(bank.profile)))
+                    }
+                }.padding(22)
+            }.background(Ink.background).foregroundStyle(Ink.white)
+            .sheet(isPresented: $journal) { JournalView() }
+            .sheet(isPresented: $card) {
+                NavigationStack {
+                    Form {
+                        BankCard(profile: bank.profile, locked: bank.cardLocked) { }
+                        Label(bank.cardLocked ? "Карта заблокирована" : "Карта активна", systemImage: bank.cardLocked ? "lock.fill" : "lock.open")
+                        Section {
+                            Button(bank.cardLocked ? "Разблокировать карту" : "Заблокировать карту") { bank.toggleCard() }
+                        } footer: { Text("Блокировка действует на карточные операции. Переводы со счёта остаются доступны.") }
+                    }.navigationTitle("Демо-карта").toolbar { Button("Готово") { card = false } }
                 }
             }
-            .navigationTitle("KNFinance")
-            .toolbar {
-                Button("Добавить", systemImage: "plus") { adding = true }
-                    .disabled((try? readEntries()) == nil)
-            }
-            .sheet(isPresented: $adding) { EntryForm(entry: nil, save: save) }
-            .sheet(item: $editing) { EntryForm(entry: $0, save: save) }
-        }
-    }
-}
-
-private struct EntryForm: View {
-    @Environment(\.dismiss) private var dismiss
-    let entry: LedgerEntry?
-    let save: (LedgerEntry) throws -> Void
-    @State private var note: String
-    @State private var amount: String
-    @State private var income: Bool
-    @State private var failed = false
-
-    init(entry: LedgerEntry?, save: @escaping (LedgerEntry) throws -> Void) {
-        self.entry = entry
-        self.save = save
-        _note = State(initialValue: entry?.note ?? "")
-        _amount = State(initialValue: entry.map { NSDecimalNumber(decimal: abs(Decimal($0.dirams)) / 100).stringValue } ?? "")
-        _income = State(initialValue: (entry?.dirams ?? -1) > 0)
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Picker("Тип", selection: $income) {
-                    Text("Расход").tag(false)
-                    Text("Доход").tag(true)
-                }.pickerStyle(.segmented)
-                TextField("Назначение", text: $note)
-                TextField("Сумма в сомони", text: $amount).keyboardType(.decimalPad)
-                if !amount.isEmpty && LedgerEntry.parseAmount(amount) == nil {
-                    Text("Введите положительную сумму, до двух цифр после запятой.").font(.footnote)
-                }
-            }
-            .navigationTitle(entry == nil ? "Новая операция" : "Изменить операцию")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Сохранить") {
-                        guard let value = LedgerEntry.parseAmount(amount) else { return }
-                        var item = entry ?? LedgerEntry(note: "", dirams: 0)
-                        item.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-                        item.dirams = income ? value : -value
-                        do { try save(item); dismiss() } catch { failed = true }
-                    }.disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || LedgerEntry.parseAmount(amount) == nil)
-                }
-            }
-            .alert("Не удалось сохранить операцию", isPresented: $failed) { Button("Закрыть") {} }
-        }
+        }.preferredColorScheme(.dark).tint(Ink.white).environment(\.locale, Locale(identifier: "ru_RU"))
     }
 }

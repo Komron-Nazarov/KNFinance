@@ -1,0 +1,7 @@
+[
+ {"id":"seed-01","sender":"cash","recipient":"komron","amount":260000,"title":"Пополнение счёта","date":"2026-11-25T08:10:00Z"},
+ {"id":"seed-02","sender":"cash","recipient":"somon","amount":50000,"title":"Пополнение счёта","date":"2026-11-25T09:00:00Z"},
+ {"id":"seed-03","sender":"komron","recipient":"shop","amount":10550,"title":"Книжный магазин","date":"2026-11-26T11:12:00Z"},
+ {"id":"seed-04","sender":"shop","recipient":"komron","amount":1550,"title":"Возврат покупки","date":"2026-11-27T10:30:00Z"},
+ {"id":"seed-05","sender":"komron","recipient":"somon","amount":3000,"title":"Перевод","date":"2026-11-28T12:45:00Z"}
+]
