@@ -1,31 +1,41 @@
 import Foundation
 import Testing
+
 @testable import KNFinance
 
 @MainActor struct KNFinanceTests {
-    @Test func parsing() {
-        for s in ["", "0", "-1", "1.222", "1234567890123", "2e3"] { #expect(LedgerEntry.parseAmount(s) == nil) }
-        #expect(LedgerEntry.parseAmount("0,01") == 1)
-        #expect(LedgerEntry.parseAmount("12,50") == 1250)
-        #expect(LedgerEntry.parseAmount("12.50") == 1250)
+  @Test func parsing() {
+    for s in ["", "0", "-1", "1.222", "1234567890123", "2e3"] {
+      #expect(LedgerEntry.parseAmount(s) == nil)
     }
-    @Test func localTransferAndRelaunch() throws {
-        let name = UUID().uuidString
-        let d = UserDefaults(suiteName: name)!
-        defer { d.removePersistentDomain(forName: name) }
-        let legacy = Data(#"[{"id":"2A840F7A-A391-488A-B8BE-70996E39DFEB","date":0,"note":"Архив","dirams":-42}]"#.utf8)
-        d.set(legacy, forKey: "ledger.v1")
-        let bank = Bank(defaults: d)
-        #expect(bank.balance == 248000)
-        bank.toggleCard()
-        let first = try bank.sendLocal(amount: 12000, recipient: .somon, key: "test")
-        #expect(try bank.sendLocal(amount: 12000, recipient: .somon, key: "test") == first)
-        #expect(throws: BankError.self) { try bank.sendLocal(amount: 1, recipient: .somon, key: "test") }
-        #expect(throws: BankError.self) { try bank.sendLocal(amount: 300000, recipient: .somon, key: "over") }
-        let restored = Bank(defaults: d)
-        #expect(restored.cardLocked && restored.balance == 236000)
-        restored.profile = .somon
-        #expect(restored.balance == 65000 && restored.history.contains(first))
-        #expect(try JSONDecoder().decode([LedgerEntry].self, from: d.data(forKey: "ledger.v1")!).first?.dirams == -42)
+    #expect(LedgerEntry.parseAmount("0,01") == 1)
+    #expect(LedgerEntry.parseAmount("12,50") == 1250)
+    #expect(LedgerEntry.parseAmount("12.50") == 1250)
+  }
+  @Test func localTransferAndRelaunch() throws {
+    let name = UUID().uuidString
+    let d = UserDefaults(suiteName: name)!
+    defer { d.removePersistentDomain(forName: name) }
+    let legacy = Data(
+      #"[{"id":"2A840F7A-A391-488A-B8BE-70996E39DFEB","date":0,"note":"Архив","dirams":-42}]"#.utf8)
+    d.set(legacy, forKey: "ledger.v1")
+    let bank = Bank(defaults: d)
+    #expect(bank.balance == 248000)
+    bank.toggleCard()
+    let first = try bank.sendLocal(amount: 12000, recipient: .somon, key: "test")
+    #expect(try bank.sendLocal(amount: 12000, recipient: .somon, key: "test") == first)
+    #expect(throws: BankError.self) {
+      try bank.sendLocal(amount: 1, recipient: .somon, key: "test")
     }
+    #expect(throws: BankError.self) {
+      try bank.sendLocal(amount: 300000, recipient: .somon, key: "over")
+    }
+    let restored = Bank(defaults: d)
+    #expect(restored.cardLocked && restored.balance == 236000)
+    restored.profile = .somon
+    #expect(restored.balance == 65000 && restored.history.contains(first))
+    #expect(
+      try JSONDecoder().decode([LedgerEntry].self, from: d.data(forKey: "ledger.v1")!).first?.dirams
+        == -42)
+  }
 }

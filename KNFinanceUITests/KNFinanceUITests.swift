@@ -1,43 +1,92 @@
-//
-//  KNFinanceUITests.swift
-//  KNFinanceUITests
-//
-//  Created by Komron Nazarov on 29/11/26.
-//
-
 import XCTest
 
-final class KNFinanceUITests: XCTestCase {
+@MainActor final class KNFinanceUITests: XCTestCase {
+  override func setUpWithError() throws { continueAfterFailure = false }
 
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
-        continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
+  func testLockAndScroll() throws {
+    let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
+    app.launch()
+    let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Детали карты'"))
+      .firstMatch
+    card.tap()
+    app.buttons["Заблокировать карту"].tap()
+    XCTAssertTrue(app.buttons["Разблокировать карту"].exists)
+    app.buttons["Готово"].tap()
+    XCTAssertTrue(app.buttons["transfer"].isEnabled)
+    let before = card.frame.minY
+    card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).press(
+      forDuration: 0.05,
+      thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)))
+    if ProcessInfo.processInfo.environment["KN_LARGE_TEST"] == "1" {
+      XCTAssertLessThan(card.frame.minY, before)
     }
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(card.label.contains("заблокирована"))
+  }
+  func testLocalTransfer() throws { try transfer(live: false) }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+  // The dedicated test Compose project must start with its own fresh seed.
+  func testLiveSender() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["KN_LIVE_TEST"] == "1")
+    try transfer(live: true)
+  }
+  func testLiveRecipient() throws {
+    try XCTSkipUnless(ProcessInfo.processInfo.environment["KN_LIVE_TEST"] == "1")
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-bank.remote", "YES", "-bank.profile", "somon", "-bank.address", "http://127.0.0.1:18766",
+    ]
+    app.launch()
+    let incoming = app.buttons.matching(NSPredicate(format: "label CONTAINS '+120,00'")).firstMatch
+    XCTAssertTrue(incoming.waitForExistence(timeout: 12))
+    incoming.tap()
+    XCTAssertTrue(
+      app.staticTexts["Демо-квитанция KNFinance"].waitForExistence(timeout: 5), app.debugDescription
+    )
+  }
+  private func transfer(live: Bool) throws {
+    let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
+    if live {
+      app.launchArguments = [
+        "-bank.remote", "YES", "-bank.address", "http://127.0.0.1:18766", "-bank.profile", "komron",
+      ]
     }
-
-    @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
-        let app = XCUIApplication()
-        app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
-    }
-
-    @MainActor
-    func testLaunchPerformance() throws {
-        // This measures how long it takes to launch your application.
-        measure(metrics: [XCTApplicationLaunchMetric()]) {
-            XCUIApplication().launch()
-        }
-    }
+    app.launch()
+    let balance = app.staticTexts["balance"]
+    XCTAssertTrue(balance.waitForExistence(timeout: 10))
+    let funded = NSPredicate(format: "label CONTAINS '480,00'")
+    expectation(for: funded, evaluatedWith: balance)
+    waitForExpectations(timeout: 12)
+    let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Детали карты'"))
+      .firstMatch
+    card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+      forDuration: 0.15,
+      thenDragTo: card.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.55)))
+    let send = app.buttons["transfer"]
+    if !send.isHittable { app.swipeUp() }
+    send.tap()
+    app.buttons["recipient"].tap()
+    app.buttons["Сомон"].tap()
+    let input = app.textFields["Сумма в сомони"]
+    input.tap()
+    input.typeText("120")
+    let projection = app.staticTexts["projection"]
+    XCTAssertTrue(projection.label.contains("360,00"))
+    let next = app.buttons["Продолжить"]
+    if !next.isHittable { app.swipeUp() }
+    next.tap()
+    app.buttons["Подтвердить"].tap()
+    XCTAssertTrue(app.staticTexts["Демо-квитанция KNFinance"].waitForExistence(timeout: 12))
+    app.buttons["Закрыть"].tap()
+    XCTAssertTrue(balance.label.contains("360,00"))
+    app.buttons["Все"].tap()
+    let outgoing = app.buttons.matching(NSPredicate(format: "label CONTAINS '120,00'")).firstMatch
+    outgoing.tap()
+    XCTAssertTrue(
+      app.staticTexts["Демо-квитанция KNFinance"].waitForExistence(timeout: 5), app.debugDescription
+    )
+  }
 }
