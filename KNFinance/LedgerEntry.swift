@@ -1,0 +1,23 @@
+import Foundation
+
+struct LedgerEntry: Codable, Identifiable {
+    var id = UUID()
+    var date = Date()
+    var note: String
+    var dirams: Int64
+
+    static func parseAmount(_ input: String) -> Int64? {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        guard value.range(of: #"^[0-9]{1,12}(\.[0-9]{1,2})?$"#, options: .regularExpression) != nil else { return nil }
+        let parts = value.components(separatedBy: ".")
+        guard let whole = Int64(parts[0]) else { return nil }
+        let fraction = parts.count == 2 ? String((parts[1] + "0").prefix(2)) : "00"
+        let amount = whole * 100 + (Int64(fraction) ?? 0)
+        return amount > 0 ? amount : nil
+    }
+
+    static func display(_ amount: Decimal) -> String {
+        (amount / 100).formatted(.currency(code: "TJS"))
+    }
+}
