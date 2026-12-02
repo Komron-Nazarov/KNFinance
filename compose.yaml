@@ -1,0 +1,40 @@
+name: knfinance
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_DB: knfinance
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ledger:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d knfinance"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgres://demo@db/knfinance?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${KN_PORT:-18765}:8080"
+  test:
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: build
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://demo@db/knfinance?sslmode=disable
+    command: ["go", "test", "-v", "./..."]
+volumes:
+  ledger:

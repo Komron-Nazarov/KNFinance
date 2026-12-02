@@ -1,0 +1,7 @@
+**
+!backend/
+!backend/*.go
+!backend/go.*
+!backend/*.sql
+!KNFinance/
+!KNFinance/seed.json
