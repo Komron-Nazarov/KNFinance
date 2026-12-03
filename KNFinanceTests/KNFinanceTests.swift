@@ -21,7 +21,8 @@ import Testing
     d.set(legacy, forKey: "ledger.v1")
     let bank = Bank(defaults: d)
     #expect(bank.balance == 248000)
-    bank.toggleCard()
+    bank.toggleCard(.wallet)
+    #expect(!bank.isLocked(.physical) && !bank.isLocked(.premium))
     let first = try bank.sendLocal(amount: 12000, recipient: .somon, key: "test")
     #expect(try bank.sendLocal(amount: 12000, recipient: .somon, key: "test") == first)
     #expect(throws: BankError.self) {
@@ -31,7 +32,7 @@ import Testing
       try bank.sendLocal(amount: 300000, recipient: .somon, key: "over")
     }
     let restored = Bank(defaults: d)
-    #expect(restored.cardLocked && restored.balance == 236000)
+    #expect(restored.isLocked(.wallet) && restored.balance == 236000)
     restored.profile = .somon
     #expect(restored.balance == 65000 && restored.history.contains(first))
     #expect(

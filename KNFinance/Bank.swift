@@ -43,7 +43,10 @@ struct Operation: Identifiable, Codable, Equatable {
   private(set) var entries: [Operation] = []
   var problem: String?
   private(set) var blocked: [String: Bool]
-  var cardLocked: Bool { blocked[profile.rawValue] == true }
+  private func lockKey(_ card: CardKind) -> String {
+    card == .wallet ? profile.rawValue : profile.rawValue + "." + card.rawValue
+  }
+  func isLocked(_ card: CardKind) -> Bool { blocked[lockKey(card)] == true }
   var history: [Operation] {
     entries.filter { $0.sender == profile.rawValue || $0.recipient == profile.rawValue }.sorted {
       $0.date > $1.date
@@ -174,8 +177,8 @@ struct Operation: Identifiable, Codable, Equatable {
     entries = updated
     return op
   }
-  func toggleCard() {
-    blocked[profile.rawValue] = !cardLocked
+  func toggleCard(_ card: CardKind) {
+    blocked[lockKey(card)] = !isLocked(card)
     defaults.set(blocked, forKey: "bank.cards")
   }
 }

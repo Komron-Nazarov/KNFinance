@@ -17,6 +17,9 @@ struct ContentView: View {
   @State private var settings = false
   @State private var transfer = false
   @State private var tab = BankTab.home
+  @AppStorage("appearance.theme") private var theme = AppTheme.system
+  @State private var page = 0
+  private var card: CardKind { .at(page) }
   @State private var historyRoot = UUID()
 
   private var accountContext: String {
@@ -28,15 +31,15 @@ struct ContentView: View {
       VStack(alignment: .leading, spacing: 22) {
         Label("KNFinance", systemImage: "building.columns").font(.headline)
         VStack(alignment: .leading, spacing: 5) {
-          Text("Доступный баланс").foregroundStyle(Ink.silver)
+          Text("Доступный баланс").foregroundStyle(Color.secondary)
           Text(bank.remote && !bank.hasSnapshot ? "—" : money(bank.balance)).font(
             .largeTitle.bold()
           ).monospacedDigit().accessibilityIdentifier("balance")
           Text(bank.profile.name + (bank.remote ? " · Демо API" : " · Локальное демо")).font(
             .caption)
         }
-        BankCard(profile: bank.profile, locked: bank.cardLocked) { tab = .card }
-        if bank.cardLocked { Label("Карта заблокирована", systemImage: "lock.fill") }
+        CardCarousel(bank: bank, page: $page) { tab = .card }.padding(.horizontal, -22)
+        if bank.isLocked(card) { Label("Карта заблокирована", systemImage: "lock.fill") }
         Button {
           transfer = true
         } label: {
@@ -57,7 +60,7 @@ struct ContentView: View {
           OperationRow(op: op, profile: bank.profile)
         }
       }.padding(22)
-    }.background(Ink.background).foregroundStyle(Ink.white)
+    }.background(Ink.background).foregroundStyle(Color.primary)
   }
 
   var body: some View {
@@ -65,23 +68,24 @@ struct ContentView: View {
       NavigationStack { home }
         .tabItem { Label("Главная", systemImage: "house") }.tag(BankTab.home)
       NavigationStack {
-        Form {
-          Section {
-            BankCard(profile: bank.profile, locked: bank.cardLocked)
-              .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-          }
-          Section {
-            LabeledContent("Владелец", value: bank.profile.name)
-            Label(
-              bank.cardLocked ? "Карта заблокирована" : "Карта активна",
-              systemImage: bank.cardLocked ? "lock.fill" : "lock.open")
-            Button(bank.cardLocked ? "Разблокировать карту" : "Заблокировать карту") {
-              bank.toggleCard()
-            }
-          } footer: {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 18) {
+            CardCarousel(bank: bank, page: $page)
+            VStack(alignment: .leading, spacing: 14) {
+              Label(
+                bank.isLocked(card) ? "Карта заблокирована" : "Карта активна",
+                systemImage: bank.isLocked(card) ? "lock.fill" : "lock.open")
+              Divider()
+              LabeledContent("Владелец", value: bank.profile.name)
+              Button(bank.isLocked(card) ? "Разблокировать карту" : "Заблокировать карту") {
+                bank.toggleCard(card)
+              }.buttonStyle(.bordered)
+            }.padding().frame(maxWidth: .infinity, alignment: .leading)
+              .background(Ink.surface, in: .rect(cornerRadius: 18)).padding(.horizontal)
             Text("Блокировка действует на карточные операции. Переводы со счёта остаются доступны.")
-          }
-        }.navigationTitle("Карта")
+              .font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
+          }.padding(.vertical)
+        }.background(Ink.background).navigationTitle("Карта")
       }.tabItem { Label("Карта", systemImage: "creditcard") }.tag(BankTab.card)
       NavigationStack { HistoryView(bank: bank) }.id(historyRoot)
         .tabItem { Label("История", systemImage: "clock.arrow.circlepath") }.tag(BankTab.history)
@@ -90,6 +94,11 @@ struct ContentView: View {
           Section {
             LabeledContent("Демопрофиль", value: bank.profile.name)
             LabeledContent("Режим", value: bank.remote ? "Демо API" : "На устройстве")
+          }
+          Section("Оформление") {
+            Picker("Тема", selection: $theme) {
+              ForEach(AppTheme.allCases, id: \.self) { Text($0.title).tag($0) }
+            }.pickerStyle(.menu).accessibilityIdentifier("theme")
           }
           Section {
             NavigationLink {
@@ -131,7 +140,7 @@ struct ContentView: View {
         do { try await Task.sleep(for: .seconds(2)) } catch { return }
       }
     }.sensoryFeedback(.success, trigger: bank.feedback)
-    .preferredColorScheme(.dark).tint(Ink.white).environment(
+    .preferredColorScheme(theme.scheme).tint(.primary).environment(
       \.locale, Locale(identifier: "ru_RU"))
   }
 }

@@ -32,7 +32,7 @@ struct OperationRow: View {
     VStack(alignment: .leading) {
       Text(op.counterparty(profile)).font(.headline)
       Text(op.time, format: .dateTime.day().month(.abbreviated).hour().minute()).font(.caption)
-        .foregroundStyle(Ink.silver)
+        .foregroundStyle(Color.secondary)
     }
   }
   var amount: some View {
@@ -70,7 +70,7 @@ struct Receipt: View {
         Text(money(op.signed(profile))).font(.largeTitle.bold()).monospacedDigit()
       }
       Label("Операция выполнена", systemImage: "checkmark.circle.fill").font(.headline)
-      Text("Демо-квитанция KNFinance").foregroundStyle(Ink.silver)
+      Text("Демо-квитанция KNFinance").foregroundStyle(Color.secondary)
       LabeledContent(
         op.sender == profile.rawValue ? "Получатель" : "Отправитель",
         value: op.counterparty(profile))

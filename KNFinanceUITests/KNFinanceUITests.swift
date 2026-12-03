@@ -7,8 +7,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
     app.launch()
-    let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Детали карты'"))
-      .firstMatch
+    let card = app.descendants(matching: .any)["cardCarousel"].firstMatch
     card.tap()
     app.buttons["Заблокировать карту"].tap()
     XCTAssertTrue(app.buttons["Разблокировать карту"].exists)
@@ -31,6 +30,42 @@ import XCTest
     app.launch()
     XCTAssertTrue(card.label.contains("заблокирована"))
   }
+  func testCardCarouselAndTheme() {
+    let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
+    app.launch()
+    let tabs = app.tabBars
+    let carousel = app.descendants(matching: .any)["cardCarousel"].firstMatch
+    XCTAssertTrue(carousel.label.contains("Электронная"))
+    carousel.swipeLeft()
+    XCTAssertTrue(carousel.label.contains("Основная"))
+    carousel.tap()
+    app.buttons["Заблокировать карту"].tap()
+    XCTAssertTrue(carousel.label.contains("заблокирована"))
+    carousel.swipeLeft()
+    XCTAssertTrue(carousel.label.contains("Премиум"))
+    XCTAssertTrue(app.buttons["Заблокировать карту"].exists)
+    carousel.swipeLeft()
+    XCTAssertTrue(carousel.label.contains("Электронная"))
+    carousel.swipeRight()
+    XCTAssertTrue(carousel.label.contains("Премиум"))
+    tabs.buttons["Главная"].tap()
+    XCTAssertTrue(carousel.label.contains("Премиум"))
+    tabs.buttons["Профиль"].tap()
+    let picker = app.buttons["theme"]
+    for mode in ["Светлая", "Тёмная"] {
+      picker.tap()
+      app.buttons[mode].tap()
+      XCTAssertTrue(picker.label.contains(mode) || picker.value as? String == mode)
+    }
+    app.terminate()
+    app.launch()
+    tabs.buttons["Профиль"].tap()
+    XCTAssertTrue(picker.label.contains("Тёмная") || picker.value as? String == "Тёмная")
+    picker.tap()
+    app.buttons["Системная"].tap()
+  }
+
   func testTabNavigation() {
     let app = XCUIApplication()
     app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
@@ -88,8 +123,7 @@ import XCTest
     let funded = NSPredicate(format: "label CONTAINS '480,00'")
     expectation(for: funded, evaluatedWith: balance)
     waitForExpectations(timeout: 12)
-    let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Детали карты'"))
-      .firstMatch
+    let card = app.descendants(matching: .any)["cardCarousel"].firstMatch
     card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
       forDuration: 0.15,
       thenDragTo: card.coordinate(withNormalizedOffset: CGVector(dx: 0.83, dy: 0.55)))
