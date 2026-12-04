@@ -11,7 +11,7 @@ import XCTest
     card.tap()
     app.buttons["Заблокировать карту"].tap()
     XCTAssertTrue(app.buttons["Разблокировать карту"].exists)
-    app.tabBars.buttons["Главная"].tap()
+    app.descendants(matching: .any)["bankNavigation"].firstMatch.buttons["Главная"].tap()
     XCTAssertTrue(app.buttons["transfer"].isEnabled)
     let balance = app.staticTexts["balance"]
     let before = balance.frame.minY
@@ -20,7 +20,8 @@ import XCTest
     card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(
       forDuration: 0.03, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
     XCTAssertEqual(balance.frame.minY, before, accuracy: 1)
-    XCTAssertTrue(app.tabBars.buttons["Главная"].isSelected)
+    XCTAssertTrue(
+      app.descendants(matching: .any)["bankNavigation"].firstMatch.buttons["Главная"].isSelected)
     if ProcessInfo.processInfo.environment["KN_LARGE_TEST"] == "1" {
       app.buttons["transfer"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         .press(forDuration: 0.03, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
@@ -34,7 +35,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
     app.launch()
-    let tabs = app.tabBars
+    let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
     let carousel = app.descendants(matching: .any)["cardCarousel"].firstMatch
     XCTAssertTrue(carousel.label.contains("Электронная"))
     carousel.swipeLeft()
@@ -70,7 +71,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
     app.launch()
-    let tabs = app.tabBars
+    let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
     tabs.buttons["История"].tap()
     XCTAssertTrue(app.navigationBars["История"].waitForExistence(timeout: 4))
     tabs.buttons["Профиль"].tap()
@@ -92,7 +93,7 @@ import XCTest
     let app = XCUIApplication()
     app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
     app.launch()
-    app.tabBars.buttons["Ещё"].tap()
+    app.descendants(matching: .any)["bankNavigation"].firstMatch.buttons["Ещё"].tap()
     app.buttons["Мой QR"].tap()
     let amount = app.textFields["Сумма по желанию"]
     amount.tap()
@@ -117,8 +118,8 @@ import XCTest
       app.navigationBars["Параметры главной"].waitForExistence(timeout: 4), app.debugDescription)
     app.buttons["1"].tap()
     app.buttons["3"].tap()
-    app.tabBars.buttons["Главная"].tap()
-    app.buttons["QR-сканер"].tap()
+    app.descendants(matching: .any)["bankNavigation"].firstMatch.buttons["Главная"].tap()
+    app.buttons["nav.scan"].tap()
     app.buttons["Считать демо-код"].tap()
     let next = app.buttons["Продолжить"]
     XCTAssertTrue(next.waitForExistence(timeout: 12), app.debugDescription)
@@ -129,6 +130,19 @@ import XCTest
     app.buttons["Закрыть"].tap()
     XCTAssertTrue(app.staticTexts["balance"].label.contains("360,00"))
   }
+  func testScannerReturnsToCurrentPage() {
+    let app = XCUIApplication()
+    app.launch()
+    let nav = app.descendants(matching: .any)["bankNavigation"].firstMatch
+    nav.buttons["Ещё"].tap()
+    app.buttons["Помощь"].tap()
+    nav.buttons["nav.scan"].tap()
+    XCTAssertTrue(app.navigationBars["QR-сканер"].waitForExistence(timeout: 4))
+    app.buttons["Закрыть"].tap()
+    XCTAssertTrue(app.navigationBars["Помощь"].waitForExistence(timeout: 4))
+    XCTAssertTrue(nav.buttons["Ещё"].isSelected)
+  }
+
   func testLocalTransfer() throws { try transfer(live: false) }
 
   // The dedicated test Compose project must start with its own fresh seed.

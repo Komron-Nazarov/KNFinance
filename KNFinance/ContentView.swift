@@ -1,7 +1,5 @@
 import SwiftUI
 
-private enum BankTab { case home, card, history, profile, more }
-
 struct ContentView: View {
   @State private var bank: Bank
   init() {
@@ -47,12 +45,6 @@ struct ContentView: View {
           .accessibilityLabel("Открыть меню")
           Text("KNFinance").font(.headline)
           Spacer()
-          Button {
-            scanner = true
-          } label: {
-            Image(systemName: "qrcode.viewfinder").font(.title2).frame(width: 44, height: 44)
-          }
-          .accessibilityLabel("QR-сканер")
         }
         VStack(alignment: .leading, spacing: 5) {
           Text("Доступный баланс").foregroundStyle(Color.secondary)
@@ -90,7 +82,8 @@ struct ContentView: View {
   var body: some View {
     TabView(selection: $tab) {
       NavigationStack { home }
-        .tabItem { Label("Главная", systemImage: "house") }.tag(BankTab.home)
+        .toolbar(.hidden, for: .tabBar).tabItem { Label("Главная", systemImage: "house") }.tag(
+          BankTab.home)
       NavigationStack {
         ScrollView {
           VStack(alignment: .leading, spacing: 18) {
@@ -110,9 +103,12 @@ struct ContentView: View {
               .font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
           }.padding(.vertical)
         }.background(Ink.background).navigationTitle("Карта")
-      }.tabItem { Label("Карта", systemImage: "creditcard") }.tag(BankTab.card)
+      }.toolbar(.hidden, for: .tabBar).tabItem { Label("Карта", systemImage: "creditcard") }.tag(
+        BankTab.card)
       NavigationStack { HistoryView(bank: bank) }.id(historyRoot)
-        .tabItem { Label("История", systemImage: "clock.arrow.circlepath") }.tag(BankTab.history)
+        .toolbar(.hidden, for: .tabBar).tabItem {
+          Label("История", systemImage: "clock.arrow.circlepath")
+        }.tag(BankTab.history)
       NavigationStack {
         List {
           Section {
@@ -137,7 +133,9 @@ struct ContentView: View {
             }
           }
         }.navigationTitle("Профиль")
-      }.id(profileRoot).tabItem { Label("Профиль", systemImage: "person.crop.circle") }.tag(
+      }.id(profileRoot).toolbar(.hidden, for: .tabBar).tabItem {
+        Label("Профиль", systemImage: "person.crop.circle")
+      }.tag(
         BankTab.profile)
       Services(
         bank: bank, path: $servicesPath, theme: $theme, scan: { scanner = true },
@@ -148,7 +146,11 @@ struct ContentView: View {
         servicesPath = [requestedPage]
         self.requestedPage = nil
       }
-      .tabItem { Label("Ещё", systemImage: "ellipsis.circle") }.tag(BankTab.more)
+      .toolbar(.hidden, for: .tabBar).tabItem { Label("Ещё", systemImage: "ellipsis.circle") }.tag(
+        BankTab.more)
+    }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      BankNavigationBar(selection: $tab) { scanner = true }
     }
     .fullScreenCover(
       isPresented: $menu,
