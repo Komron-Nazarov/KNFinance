@@ -88,6 +88,47 @@ import XCTest
     XCTAssertTrue(app.buttons["transfer"].exists)
   }
 
+  func testReceiveQRAndHelp() {
+    let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
+    app.launch()
+    app.tabBars.buttons["Ещё"].tap()
+    app.buttons["Мой QR"].tap()
+    let amount = app.textFields["Сумма по желанию"]
+    amount.tap()
+    amount.typeText("12,50")
+    XCTAssertTrue(app.images["QR-код для получения перевода"].exists)
+    XCTAssertTrue(app.buttons["Поделиться кодом"].exists)
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    app.buttons["Помощь"].tap()
+    app.buttons["Как получить перевод по QR?"].tap()
+    XCTAssertTrue(
+      app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Откройте'")).firstMatch.exists
+    )
+  }
+
+  func testMenuAndQRPayment() {
+    let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
+    app.launch()
+    app.buttons["Открыть меню"].tap()
+    app.buttons["Параметры главной"].tap()
+    XCTAssertTrue(
+      app.navigationBars["Параметры главной"].waitForExistence(timeout: 4), app.debugDescription)
+    app.buttons["1"].tap()
+    app.buttons["3"].tap()
+    app.tabBars.buttons["Главная"].tap()
+    app.buttons["QR-сканер"].tap()
+    app.buttons["Считать демо-код"].tap()
+    let next = app.buttons["Продолжить"]
+    XCTAssertTrue(next.waitForExistence(timeout: 12), app.debugDescription)
+    XCTAssertEqual(app.textFields["Сумма в сомони"].value as? String, "120,00")
+    next.tap()
+    app.buttons["Подтвердить"].tap()
+    XCTAssertTrue(app.staticTexts["Демо-квитанция KNFinance"].waitForExistence(timeout: 5))
+    app.buttons["Закрыть"].tap()
+    XCTAssertTrue(app.staticTexts["balance"].label.contains("360,00"))
+  }
   func testLocalTransfer() throws { try transfer(live: false) }
 
   // The dedicated test Compose project must start with its own fresh seed.

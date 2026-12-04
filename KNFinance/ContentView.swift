@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum BankTab { case home, card, history, profile }
+private enum BankTab { case home, card, history, profile, more }
 
 struct ContentView: View {
   @State private var bank: Bank
@@ -14,6 +14,15 @@ struct ContentView: View {
     #endif
   }
   @Environment(\.scenePhase) private var phase
+  @State private var afterMenu: (() -> Void)?
+  @State private var menu = false
+  @State private var qrDraft: PaymentQR?
+  @State private var scanner = false
+  @State private var requestedPage: ServicePage?
+  @State private var profileRoot = UUID()
+  @State private var servicesPath: [ServicePage] = []
+  @Environment(\.accessibilityReduceMotion) private var reduce
+  @AppStorage("home.recentCount") private var recentCount = 3
   @State private var settings = false
   @State private var transfer = false
   @State private var tab = BankTab.home
@@ -29,7 +38,22 @@ struct ContentView: View {
   private var home: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
-        Label("KNFinance", systemImage: "building.columns").font(.headline)
+        HStack {
+          Button {
+            showMenu(true)
+          } label: {
+            Image(systemName: "line.3.horizontal").frame(width: 44, height: 44)
+          }
+          .accessibilityLabel("Открыть меню")
+          Text("KNFinance").font(.headline)
+          Spacer()
+          Button {
+            scanner = true
+          } label: {
+            Image(systemName: "qrcode.viewfinder").font(.title2).frame(width: 44, height: 44)
+          }
+          .accessibilityLabel("QR-сканер")
+        }
         VStack(alignment: .leading, spacing: 5) {
           Text("Доступный баланс").foregroundStyle(Color.secondary)
           Text(bank.remote && !bank.hasSnapshot ? "—" : money(bank.balance)).font(
@@ -56,7 +80,7 @@ struct ContentView: View {
             tab = .history
           }
         }
-        ForEach(bank.history.prefix(3)) { op in
+        ForEach(bank.history.prefix(max(1, min(5, recentCount)))) { op in
           OperationRow(op: op, profile: bank.profile)
         }
       }.padding(22)
@@ -113,7 +137,32 @@ struct ContentView: View {
             }
           }
         }.navigationTitle("Профиль")
-      }.tabItem { Label("Профиль", systemImage: "person.crop.circle") }.tag(BankTab.profile)
+      }.id(profileRoot).tabItem { Label("Профиль", systemImage: "person.crop.circle") }.tag(
+        BankTab.profile)
+      Services(
+        bank: bank, path: $servicesPath, theme: $theme, scan: { scanner = true },
+        configure: { settings = true }
+      )
+      .task(id: requestedPage) {
+        guard let requestedPage else { return }
+        servicesPath = [requestedPage]
+        self.requestedPage = nil
+      }
+      .tabItem { Label("Ещё", systemImage: "ellipsis.circle") }.tag(BankTab.more)
+    }
+    .fullScreenCover(
+      isPresented: $menu,
+      onDismiss: {
+        let action = afterMenu
+        afterMenu = nil
+        action?()
+      }
+    ) { drawer.presentationBackground(.clear) }
+    .sheet(isPresented: $scanner, onDismiss: { if qrDraft != nil { transfer = true } }) {
+      ScanQR(bank: bank) {
+        qrDraft = $0
+        scanner = false
+      }
     }
     .id(accountContext)
     .alert(
@@ -132,7 +181,9 @@ struct ContentView: View {
       ScrollView { Receipt(op: op, profile: bank.profile).padding() }.presentationDragIndicator(
         .visible)
     }
-    .sheet(isPresented: $transfer) { TransferView(bank: bank) }
+    .sheet(isPresented: $transfer, onDismiss: { qrDraft = nil }) {
+      TransferView(bank: bank, qr: qrDraft)
+    }
     .task(id: "\(bank.address)/\(bank.profile.rawValue)/\(bank.remote)/\(phase)") {
       guard phase == .active, bank.remote else { return }
       while !Task.isCancelled {
@@ -142,5 +193,61 @@ struct ContentView: View {
     }.sensoryFeedback(.success, trigger: bank.feedback)
     .preferredColorScheme(theme.scheme).tint(.primary).environment(
       \.locale, Locale(identifier: "ru_RU"))
+  }
+
+  private func showMenu(_ visible: Bool) {
+    withAnimation(reduce ? nil : .easeOut(duration: 0.22)) { menu = visible }
+  }
+
+  private var drawer: some View {
+    GeometryReader { geometry in
+      ZStack(alignment: .leading) {
+        Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { showMenu(false) }
+          .accessibilityHidden(true)
+        VStack(alignment: .leading) {
+          HStack {
+            Text("KNFinance").font(.title2.bold())
+            Spacer()
+            Button {
+              showMenu(false)
+            } label: {
+              Image(systemName: "xmark").frame(width: 44, height: 44)
+            }.accessibilityLabel("Закрыть меню")
+          }.padding(.horizontal)
+          ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+              menuRow("Профиль", "person.crop.circle") {
+                profileRoot = UUID()
+                tab = .profile
+              }
+              menuRow("QR-сканер", "qrcode.viewfinder") { scanner = true }
+              Divider()
+              ForEach(ServicePage.allCases, id: \.self) { page in
+                menuRow(page.rawValue, page.icon) {
+                  requestedPage = page
+                  tab = .more
+                }
+              }
+              menuRow("Ещё", "ellipsis.circle") {
+                servicesPath = []
+                tab = .more
+              }
+            }.padding(.horizontal)
+          }
+        }.padding(.vertical).frame(width: min(340, geometry.size.width * 0.84))
+          .background(Ink.background.ignoresSafeArea()).transition(.move(edge: .leading))
+      }.accessibilityAction(.escape) { showMenu(false) }
+    }
+  }
+
+  private func menuRow(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
+    Button {
+      afterMenu = action
+      showMenu(false)
+    } label: {
+      Label(title, systemImage: icon).frame(maxWidth: .infinity, alignment: .leading).padding(
+        .vertical, 13
+      ).contentShape(Rectangle())
+    }
   }
 }

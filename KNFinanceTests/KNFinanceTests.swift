@@ -1,9 +1,26 @@
 import Foundation
 import Testing
+import UIKit
 
 @testable import KNFinance
 
 @MainActor struct KNFinanceTests {
+  @Test func qrRoundTrip() throws {
+    for amount: Int64? in [nil, 1, 12000] {
+      let code = PaymentQR(recipient: .somon, amount: amount)
+      let image = try #require(code.image()?.pngData())
+      let text = try PaymentQR.readImage(image)
+      let parsed = try PaymentQR(reading: text, sender: .komron)
+      #expect(parsed.amount == amount && parsed.recipient == .somon)
+      #expect(throws: BankError.self) { try PaymentQR(reading: text, sender: .somon) }
+    }
+    for invalid in [
+      "https://example.com", "knfinance://pay/somon?dirams=-5",
+      "knfinance://pay/somon?dirams=3&dirams=4",
+    ] {
+      #expect(throws: BankError.self) { try PaymentQR(reading: invalid, sender: .komron) }
+    }
+  }
   @Test func parsing() {
     for s in ["", "0", "-1", "1.222", "1234567890123", "2e3"] {
       #expect(LedgerEntry.parseAmount(s) == nil)

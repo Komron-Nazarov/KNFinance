@@ -96,6 +96,12 @@ struct TransferView: View {
   @State private var waiting = false
   @State private var receipt: Operation?
   @State private var error: String?
+  init(bank: Bank, qr: PaymentQR? = nil) {
+    self.bank = bank
+    _recipient = State(initialValue: qr?.recipient)
+    _input = State(
+      initialValue: qr?.amount.map { String(format: "%lld,%02lld", $0 / 100, $0 % 100) } ?? "")
+  }
   private var amount: Int64? { LedgerEntry.parseAmount(input) }
   private var validation: String? {
     guard !input.isEmpty else { return "Введите сумму перевода." }
