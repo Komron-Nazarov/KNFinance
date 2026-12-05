@@ -151,93 +151,19 @@ private struct CardDisplay: View {
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduce
   @State private var sweep: CGFloat = 0
-  private var lightMetal: Bool { kind == .premium || (kind == .wallet && scheme == .light) }
-  private var lettering: Color { lightMetal ? Color(white: 0.12) : Color(white: 0.94) }
-  private var colors: [Color] {
-    switch kind {
-    case .wallet:
-      return scheme == .dark
-        ? [.init(white: 0.24), .init(white: 0.075), .init(white: 0.16)]
-        : [.init(white: 0.72), .init(white: 0.98), .init(white: 0.77)]
-    case .physical:
-      return [
-        Color(red: 0.98, green: 0.13, blue: 0.23), Ink.red, Color(red: 0.42, green: 0, blue: 0.065),
-      ]
-    case .premium:
-      return [
-        Color(red: 0.68, green: 0.47, blue: 0.19), Color(red: 1, green: 0.88, blue: 0.60),
-        Color(red: 0.77, green: 0.55, blue: 0.26),
-      ]
-    }
-  }
-
   private var glow: Color { kind.glow(in: scheme, locked: locked) }
 
   var body: some View {
     VStack(spacing: -3) {
-      VStack(alignment: .leading, spacing: 3) {
-        HStack {
-          Text("KN FINANCE").font(.caption.bold()).tracking(2)
-          Spacer()
-          Image(systemName: locked ? "lock.fill" : "wave.3.right")
-        }
-        Spacer(minLength: 3)
-        LinearGradient(
-          colors: lightMetal ? [.black, .gray, .black] : [.gray, .white, .gray],
-          startPoint: .init(x: 0.15 + (locked ? 0 : tiltX * 0.45 + sweep), y: 0),
-          endPoint: .bottomTrailing
-        )
-        .mask(Image("Monogram").resizable().scaledToFit().luminanceToAlpha())
-        .frame(width: 60, height: 60)
-        Spacer(minLength: 3)
-        HStack {
-          Text(kind.name).font(.subheadline.weight(.semibold))
-          Spacer()
-          Text("•• " + digits).font(.footnote.monospacedDigit())
-        }
-      }
-      .padding(18).frame(height: height).foregroundStyle(lettering)
-      .background {
-        ZStack {
-          LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-          Canvas { context, size in
-            if kind == .wallet && scheme == .dark {
-              for seam in 0..<3 {
-                var vein = Path()
-                for sample in 0...90 {
-                  let u = CGFloat(sample) / 90
-                  let phase = u * 17 + CGFloat(seam)
-                  let ripple =
-                    0.026 * sin(phase) + 0.012 * sin(phase * 3.7) + 0.006 * sin(phase * 9)
-                  let y = size.height * (1.34 - 1.43 * u + CGFloat(seam) * 0.23 + ripple)
-                  let point = CGPoint(x: u * size.width, y: y)
-                  if sample == 0 { vein.move(to: point) } else { vein.addLine(to: point) }
-                }
-                context.stroke(vein, with: .color(.white.opacity(0.035)), lineWidth: 3)
-                context.stroke(vein, with: .color(.white.opacity(0.11)), lineWidth: 0.6)
-              }
-              return
-            }
-            for i in 0..<15 {
-              let offset = CGFloat(i) * 5
-              var path = Path()
-              path.move(to: CGPoint(x: size.width * 0.34 + offset, y: size.height + 3))
-              path.addQuadCurve(
-                to: CGPoint(x: size.width + 3, y: -18 + offset),
-                control: CGPoint(x: size.width * 0.8, y: size.height * 0.45 + offset))
-              context.stroke(
-                path, with: .color(lettering.opacity(kind == .wallet ? 0.045 : 0.10)),
-                lineWidth: 0.7)
-            }
-          }
-        }
-      }
+      CardFace(
+        kind: kind, digits: digits, locked: locked, reflection: locked ? 0 : tiltX * 0.45 + sweep
+      )
+      .frame(height: height)
       .clipShape(.rect(cornerRadius: 18))
-      .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(lettering.opacity(0.22)))
+      .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.18)))
       .background(
-        RoundedRectangle(cornerRadius: 18).fill(
-          locked ? .gray : kind == .wallet ? Ink.red : colors[0]
-        ).offset(y: 2 + abs(tiltY) * 2)
+        RoundedRectangle(cornerRadius: 18).fill(glow)
+          .offset(y: 2 + abs(tiltY) * 2)
       )
       .rotation3DEffect(.degrees(-tiltY * 8), axis: (1, 0, 0))
       .rotation3DEffect(.degrees(tiltX * 10), axis: (0, 1, 0))
