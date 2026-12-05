@@ -63,7 +63,8 @@ struct CardCarousel: View {
   var body: some View {
     GeometryReader { geometry in
       let width = geometry.size.width
-      let step = width * 0.80 + 9
+      let cardWidth = width * 0.84
+      let step = cardWidth + 9
       let sliding = abs(drag.width) > abs(drag.height) * 1.4 && abs(drag.width) > 18
       let travel = sliding ? min(step, max(-step, drag.width - copysign(18, drag.width))) : 0
       ZStack {
@@ -74,13 +75,14 @@ struct CardCarousel: View {
           let y = reduce || !active ? 0 : min(1, max(-1, drag.height / 65))
           CardDisplay(
             kind: kind, digits: kind.digits(bank.profile), locked: bank.isLocked(kind),
+            selected: active,
             tiltX: x, tiltY: y, height: height
           )
           .frame(width: width * 0.80)
           .scaleEffect(active ? 1 : 0.94)
           .offset(x: CGFloat(index - page) * step + travel)
         }
-      }.frame(width: width, height: height + 37)
+      }.frame(width: width, height: height + 61)
         .clipped()
         .overlay {
           CardTouchSurface(
@@ -101,7 +103,7 @@ struct CardCarousel: View {
             }, onDrag: { drag = $0 })
         }
     }
-    .frame(height: height + 37)
+    .frame(height: height + 61)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
       "Детали карты, " + card.name + ", " + card.digits(bank.profile)
@@ -129,7 +131,7 @@ struct CardCarousel: View {
 private struct CardDisplay: View {
   let kind: CardKind
   let digits: String
-  let locked: Bool
+  let locked, selected: Bool
   let tiltX, tiltY, height: CGFloat
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduce
@@ -151,6 +153,21 @@ private struct CardDisplay: View {
         Color(red: 0.68, green: 0.47, blue: 0.19), Color(red: 1, green: 0.88, blue: 0.60),
         Color(red: 0.77, green: 0.55, blue: 0.26),
       ]
+    }
+  }
+
+  private var glow: Color {
+    if locked { return .gray }
+    switch kind {
+    case .wallet:
+      return scheme == .dark
+        ? Color(red: 0.74, green: 0.82, blue: 0.96)
+        : Color(red: 0.35, green: 0.43, blue: 0.55)
+    case .physical: return scheme == .dark ? Color(red: 1, green: 0.16, blue: 0.27) : Ink.red
+    case .premium:
+      return scheme == .dark
+        ? Color(red: 1, green: 0.75, blue: 0.31)
+        : Color(red: 0.74, green: 0.45, blue: 0.09)
     }
   }
 
@@ -235,15 +252,51 @@ private struct CardDisplay: View {
             endPoint: .bottomTrailing))
         Ellipse().strokeBorder(Color.white.opacity(0.38))
         Ellipse().fill(.black.opacity(0.32)).scaleEffect(x: 0.64, y: 0.34).blur(radius: 3)
-      }.padding(.horizontal, 15).frame(height: 29)
-        .rotation3DEffect(.degrees(-tiltY * 8), axis: (1, 0, 0))
-        .rotation3DEffect(.degrees(tiltX * 7), axis: (0, 1, 0))
-        .offset(x: tiltX * 3)
+        if selected {
+          PedestalHighlight(color: glow, tilt: tiltX, still: reduce || locked)
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
+      }
+      .background {
+        if selected {
+          Ellipse()
+            .fill(glow.opacity(scheme == .dark ? 0.50 : 0.35))
+            .scaleEffect(x: 1.12, y: 2.15)
+            .blur(radius: 14)
+            .offset(x: tiltX * 8, y: -6)
+        }
+      }
+      .padding(.horizontal, 15).frame(height: 29)
+      .rotation3DEffect(.degrees(-tiltY * 8), axis: (1, 0, 0))
+      .rotation3DEffect(.degrees(tiltX * 7), axis: (0, 1, 0))
+      .offset(x: tiltX * 3)
     }
     .onChange(of: locked) { _, now in
       sweep = 0
       if !now && !reduce {
         withAnimation(.easeOut(duration: 0.4).repeatCount(2, autoreverses: true)) { sweep = 1 }
+      }
+    }
+  }
+}
+
+private struct PedestalHighlight: View {
+  let color: Color
+  let tilt: CGFloat
+  let still: Bool
+  @Environment(\.scenePhase) private var phase
+
+  var body: some View {
+    TimelineView(.animation(minimumInterval: 1.0 / 24, paused: still || phase != .active)) { tick in
+      let cycle = tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 6) / 6
+      let center = 0.5 + (still ? 0 : 0.30 * sin(2 * .pi * cycle)) + tilt * 0.12
+      let glint = LinearGradient(
+        colors: [color.opacity(0.20), color, .white, color, color.opacity(0.20)],
+        startPoint: UnitPoint(x: center - 0.24, y: 0.5),
+        endPoint: UnitPoint(x: center + 0.24, y: 0.5))
+      ZStack {
+        Ellipse().strokeBorder(glint, lineWidth: 4).blur(radius: 3)
+        Ellipse().strokeBorder(glint, lineWidth: 1.4)
       }
     }
   }
