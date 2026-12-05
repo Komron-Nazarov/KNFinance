@@ -41,6 +41,21 @@ enum CardKind: String, CaseIterable {
     case .premium: "Премиум"
     }
   }
+  func glow(in scheme: ColorScheme, locked: Bool) -> Color {
+    if locked { return .gray }
+    switch self {
+    case .wallet:
+      return scheme == .dark
+        ? Color(red: 0.74, green: 0.82, blue: 0.96)
+        : Color(red: 0.35, green: 0.43, blue: 0.55)
+    case .physical: return scheme == .dark ? Color(red: 1, green: 0.16, blue: 0.27) : Ink.red
+    case .premium:
+      return scheme == .dark
+        ? Color(red: 1, green: 0.75, blue: 0.31)
+        : Color(red: 0.74, green: 0.45, blue: 0.09)
+    }
+  }
+
   func digits(_ profile: Profile) -> String {
     switch self {
     case .wallet: profile.digits
@@ -68,6 +83,8 @@ struct CardCarousel: View {
       let sliding = abs(drag.width) > abs(drag.height) * 1.4 && abs(drag.width) > 18
       let travel = sliding ? min(step, max(-step, drag.width - copysign(18, drag.width))) : 0
       ZStack {
+        CardBackdrop(kind: card, locked: bank.isLocked(card))
+          .id(card).transition(.opacity)
         ForEach(Array((page - 2)...(page + 2)), id: \.self) { index in
           let kind = CardKind.at(index)
           let active = index == page
@@ -82,7 +99,7 @@ struct CardCarousel: View {
           .scaleEffect(active ? 1 : 0.94)
           .offset(x: CGFloat(index - page) * step + travel)
         }
-      }.frame(width: width, height: height + 61)
+      }.frame(width: width, height: height + 79)
         .clipped()
         .overlay {
           CardTouchSurface(
@@ -103,7 +120,7 @@ struct CardCarousel: View {
             }, onDrag: { drag = $0 })
         }
     }
-    .frame(height: height + 61)
+    .frame(height: height + 79)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
       "Детали карты, " + card.name + ", " + card.digits(bank.profile)
@@ -156,20 +173,7 @@ private struct CardDisplay: View {
     }
   }
 
-  private var glow: Color {
-    if locked { return .gray }
-    switch kind {
-    case .wallet:
-      return scheme == .dark
-        ? Color(red: 0.74, green: 0.82, blue: 0.96)
-        : Color(red: 0.35, green: 0.43, blue: 0.55)
-    case .physical: return scheme == .dark ? Color(red: 1, green: 0.16, blue: 0.27) : Ink.red
-    case .premium:
-      return scheme == .dark
-        ? Color(red: 1, green: 0.75, blue: 0.31)
-        : Color(red: 0.74, green: 0.45, blue: 0.09)
-    }
-  }
+  private var glow: Color { kind.glow(in: scheme, locked: locked) }
 
   var body: some View {
     VStack(spacing: -3) {

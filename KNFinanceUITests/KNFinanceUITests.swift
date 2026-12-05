@@ -38,13 +38,16 @@ import XCTest
     let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
     let carousel = app.descendants(matching: .any)["cardCarousel"].firstMatch
     XCTAssertTrue(carousel.label.contains("Электронная"))
+    capture("Backdrop-Wallet", screenshot: carousel.screenshot())
     carousel.swipeLeft()
     XCTAssertTrue(carousel.label.contains("Основная"))
+    capture("Backdrop-Physical", screenshot: carousel.screenshot())
     carousel.tap()
     app.buttons["Заблокировать карту"].tap()
     XCTAssertTrue(carousel.label.contains("заблокирована"))
     carousel.swipeLeft()
     XCTAssertTrue(carousel.label.contains("Премиум"))
+    capture("Backdrop-Premium", screenshot: carousel.screenshot())
     XCTAssertTrue(app.buttons["Заблокировать карту"].exists)
     carousel.swipeLeft()
     XCTAssertTrue(carousel.label.contains("Электронная"))
@@ -93,8 +96,8 @@ import XCTest
     XCTAssertTrue(app.navigationBars["Мой QR"].exists)
   }
 
-  private func capture(_ name: String) {
-    let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+  private func capture(_ name: String, screenshot: XCUIScreenshot = XCUIScreen.main.screenshot()) {
+    let image = XCTAttachment(screenshot: screenshot)
     image.name = name
     image.lifetime = .keepAlways
     add(image)
