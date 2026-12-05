@@ -51,17 +51,50 @@ struct OperationRow: View {
 }
 
 struct HistoryView: View {
+  private enum Direction: String, CaseIterable {
+    case all = "Все"
+    case incoming = "Входящие"
+    case outgoing = "Исходящие"
+  }
+  @State private var direction = Direction.all
   @State private var query = ""
   let bank: Bank
   var body: some View {
     let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
     let matches = bank.history.filter {
-      search.isEmpty
-        || [$0.title, $0.counterparty(bank.profile), money($0.amount), $0.id].joined(separator: " ")
-          .localizedCaseInsensitiveContains(search)
+      let incoming = $0.recipient == bank.profile.rawValue
+      return (direction == .all || (direction == .incoming) == incoming)
+        && (search.isEmpty
+          || [$0.title, $0.counterparty(bank.profile), money($0.amount), $0.id].joined(
+            separator: " "
+          )
+          .localizedCaseInsensitiveContains(search))
     }
     let groups = Dictionary(grouping: matches) { Calendar.current.startOfDay(for: $0.time) }
+    let incoming = bank.history.filter { $0.recipient == bank.profile.rawValue }.count
     List {
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Движение по счёту").font(.headline)
+        GeometryReader { proxy in
+          let share = CGFloat(incoming) / CGFloat(max(1, bank.history.count))
+          ZStack(alignment: .leading) {
+            Capsule().fill(bank.history.isEmpty ? Color.secondary.opacity(0.2) : Ink.red)
+            Rectangle().fill(.primary).frame(width: proxy.size.width * share)
+          }.clipShape(Capsule())
+        }.frame(height: 8).accessibilityHidden(true)
+        HStack {
+          Label("Входящие · \(incoming)", systemImage: "arrow.down.left")
+          Spacer()
+          Label("Исходящие · \(bank.history.count - incoming)", systemImage: "arrow.up.right")
+        }.font(.caption.weight(.medium))
+        Picker("Направление", selection: $direction) {
+          ForEach(Direction.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }.pickerStyle(.segmented)
+      }.padding(.vertical, 8).listRowBackground(Ink.surface)
+      if matches.isEmpty {
+        Text(search.isEmpty ? "Пока нет операций" : "Операций по запросу не найдено")
+          .foregroundStyle(.secondary)
+      }
       ForEach(groups.keys.sorted(by: >), id: \.self) { day in
         Section {
           ForEach(groups[day] ?? []) { op in OperationRow(op: op, profile: bank.profile) }
@@ -69,13 +102,11 @@ struct HistoryView: View {
           Text(day, format: .dateTime.day().month(.wide).year())
         }
       }
-    }.navigationTitle("История").searchable(
-      text: $query, placement: .navigationBarDrawer(displayMode: .always),
-      prompt: "Имя, сумма или операция"
-    )
-    .overlay {
-      if !search.isEmpty && matches.isEmpty { ContentUnavailableView.search(text: search) }
-    }
+    }.scrollContentBackground(.hidden).background(Ink.background).navigationTitle("История")
+      .searchable(
+        text: $query, placement: .navigationBarDrawer(displayMode: .always),
+        prompt: "Имя, сумма или операция"
+      )
   }
 }
 

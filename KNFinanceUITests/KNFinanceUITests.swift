@@ -11,7 +11,7 @@ import XCTest
     card.tap()
     app.buttons["Заблокировать карту"].tap()
     XCTAssertTrue(app.buttons["Разблокировать карту"].exists)
-    app.descendants(matching: .any)["bankNavigation"].firstMatch.buttons["Главная"].tap()
+    app.navigationBars["Карта"].buttons.firstMatch.tap()
     XCTAssertTrue(app.buttons["transfer"].isEnabled)
     let balance = app.staticTexts["balance"]
     let before = balance.frame.minY
@@ -50,7 +50,7 @@ import XCTest
     XCTAssertTrue(carousel.label.contains("Электронная"))
     carousel.swipeRight()
     XCTAssertTrue(carousel.label.contains("Премиум"))
-    tabs.buttons["Главная"].tap()
+    app.navigationBars["Карта"].buttons.firstMatch.tap()
     XCTAssertTrue(carousel.label.contains("Премиум"))
     tabs.buttons["Главная"].tap()
     app.buttons["header.profile"].tap()
@@ -93,6 +93,13 @@ import XCTest
     XCTAssertTrue(app.navigationBars["Мой QR"].exists)
   }
 
+  private func capture(_ name: String) {
+    let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    image.name = name
+    image.lifetime = .keepAlways
+    add(image)
+  }
+
   func testTabNavigation() {
     let app = XCUIApplication()
     app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
@@ -100,12 +107,19 @@ import XCTest
     let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
     tabs.buttons["История"].tap()
     XCTAssertTrue(app.navigationBars["История"].waitForExistence(timeout: 4))
+    capture("KN-History")
+    app.buttons["Входящие"].tap()
+    XCTAssertTrue(app.buttons["Входящие"].isSelected)
     tabs.buttons["Главная"].tap()
     app.buttons["header.profile"].tap()
     app.buttons["Личный журнал"].tap()
     XCTAssertTrue(app.navigationBars["Личный журнал"].waitForExistence(timeout: 4))
-    tabs.buttons["Карта"].tap()
-    XCTAssertTrue(app.buttons["Заблокировать карту"].exists)
+    tabs.buttons["Переводы"].tap()
+    XCTAssertTrue(app.navigationBars["Переводы"].exists)
+    capture("KN-Transfers")
+    app.buttons["Новый перевод"].tap()
+    XCTAssertTrue(app.buttons["Продолжить"].exists)
+    app.buttons["Закрыть"].tap()
     tabs.buttons["Главная"].tap()
     app.buttons["header.profile"].tap()
     XCTAssertTrue(app.navigationBars["Личный журнал"].waitForExistence(timeout: 4))
@@ -122,6 +136,7 @@ import XCTest
     app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
     app.launch()
     app.descendants(matching: .any)["bankNavigation"].firstMatch.buttons["Ещё"].tap()
+    capture("KN-Services")
     app.buttons["Мой QR"].tap()
     let amount = app.textFields["Сумма по желанию"]
     amount.tap()

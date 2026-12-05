@@ -26,6 +26,7 @@ struct ContentView: View {
   @State private var transfer = false
   @State private var tab = BankTab.home
   @AppStorage("appearance.theme") private var theme = AppTheme.system
+  @State private var showingCard = false
   @State private var page = 0
   private var card: CardKind { .at(page) }
   @State private var historyRoot = UUID()
@@ -92,7 +93,7 @@ struct ContentView: View {
           )
           .font(.largeTitle.bold()).monospacedDigit().accessibilityIdentifier("balance")
         }
-        CardCarousel(bank: bank, page: $page) { tab = .card }.padding(.horizontal, -22)
+        CardCarousel(bank: bank, page: $page) { showingCard = true }.padding(.horizontal, -22)
         if bank.isLocked(card) { Label("Карта заблокирована", systemImage: "lock.fill") }
         ViewThatFits(in: .horizontal) {
           HStack(spacing: 8) { quickActions }
@@ -145,32 +146,37 @@ struct ContentView: View {
       .background(primary ? Ink.red : Ink.surface, in: .rect(cornerRadius: 14))
   }
 
+  private var cardDetails: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 18) {
+        CardCarousel(bank: bank, page: $page)
+        VStack(alignment: .leading, spacing: 14) {
+          Label(
+            bank.isLocked(card) ? "Карта заблокирована" : "Карта активна",
+            systemImage: bank.isLocked(card) ? "lock.fill" : "lock.open")
+          Divider()
+          LabeledContent("Владелец", value: bank.profile.name)
+          Button(bank.isLocked(card) ? "Разблокировать карту" : "Заблокировать карту") {
+            bank.toggleCard(card)
+          }.buttonStyle(.bordered)
+        }.padding().frame(maxWidth: .infinity, alignment: .leading)
+          .background(Ink.surface, in: .rect(cornerRadius: 18)).padding(.horizontal)
+        Text("Блокировка действует на карточные операции. Переводы со счёта остаются доступны.")
+          .font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
+      }.padding(.vertical)
+    }.background(Ink.background).navigationTitle("Карта")
+  }
+
   var body: some View {
     TabView(selection: $tab) {
-      NavigationStack { home }
+      NavigationStack { home.navigationDestination(isPresented: $showingCard) { cardDetails } }
         .toolbar(.hidden, for: .tabBar).tabItem { Label("Главная", systemImage: "house") }.tag(
           BankTab.home)
       NavigationStack {
-        ScrollView {
-          VStack(alignment: .leading, spacing: 18) {
-            CardCarousel(bank: bank, page: $page)
-            VStack(alignment: .leading, spacing: 14) {
-              Label(
-                bank.isLocked(card) ? "Карта заблокирована" : "Карта активна",
-                systemImage: bank.isLocked(card) ? "lock.fill" : "lock.open")
-              Divider()
-              LabeledContent("Владелец", value: bank.profile.name)
-              Button(bank.isLocked(card) ? "Разблокировать карту" : "Заблокировать карту") {
-                bank.toggleCard(card)
-              }.buttonStyle(.bordered)
-            }.padding().frame(maxWidth: .infinity, alignment: .leading)
-              .background(Ink.surface, in: .rect(cornerRadius: 18)).padding(.horizontal)
-            Text("Блокировка действует на карточные операции. Переводы со счёта остаются доступны.")
-              .font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
-          }.padding(.vertical)
-        }.background(Ink.background).navigationTitle("Карта")
-      }.toolbar(.hidden, for: .tabBar).tabItem { Label("Карта", systemImage: "creditcard") }.tag(
-        BankTab.card)
+        TransferHub(bank: bank, send: { transfer = true }, scan: { scanner = true })
+      }.toolbar(.hidden, for: .tabBar).tabItem {
+        Label("Переводы", systemImage: "arrow.left.arrow.right")
+      }.tag(BankTab.transfers)
       NavigationStack { HistoryView(bank: bank) }.id(historyRoot)
         .toolbar(.hidden, for: .tabBar).tabItem {
           Label("История", systemImage: "clock.arrow.circlepath")

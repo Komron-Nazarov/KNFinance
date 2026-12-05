@@ -23,17 +23,35 @@ struct Services: View {
   @AppStorage("home.recentCount") private var recentCount = 3
   var body: some View {
     NavigationStack(path: $path) {
-      List {
-        Section("Платежи") {
-          Button(action: scan) { Label("QR-сканер", systemImage: "viewfinder") }
-          link(.receive)
-        }
-        Section("Приложение") {
-          link(.settings)
-          link(.preferences)
-          link(.help)
-        }
-      }.navigationTitle("Ещё")
+      ScrollView {
+        VStack(alignment: .leading, spacing: 20) {
+          NavigationLink(value: ServicePage.receive) {
+            HStack(spacing: 18) {
+              Image(systemName: "qrcode").font(.system(size: 42, weight: .medium))
+                .padding(12).background(.white, in: .rect(cornerRadius: 14)).foregroundStyle(.black)
+              VStack(alignment: .leading, spacing: 4) {
+                Text("Мой QR").font(.title2.bold())
+                Text("Для входящих переводов").font(.subheadline)
+              }
+              Spacer()
+            }.padding(20).foregroundStyle(.white)
+              .background(
+                LinearGradient(
+                  colors: [Color(white: 0.10), Color(red: 0.34, green: 0.10, blue: 0.18)],
+                  startPoint: .leading, endPoint: .trailing), in: .rect(cornerRadius: 24))
+          }.accessibilityLabel("Мой QR")
+          Button(action: scan) {
+            serviceRow("QR-сканер", icon: "viewfinder")
+          }
+          Text("Приложение").font(.title3.bold())
+          VStack(spacing: 0) {
+            ForEach([ServicePage.settings, .preferences, .help], id: \.self) { page in
+              NavigationLink(value: page) { serviceRow(page.rawValue, icon: page.icon) }
+              if page != .help { Divider().padding(.leading, 64) }
+            }
+          }.background(Ink.surface, in: .rect(cornerRadius: 20))
+        }.padding(20)
+      }.background(Ink.background).buttonStyle(.plain).navigationTitle("Ещё")
         .navigationDestination(for: ServicePage.self) { page in
           switch page {
           case .receive: ReceiveQR(profile: bank.profile)
@@ -74,6 +92,15 @@ struct Services: View {
           }
         }
     }
+  }
+  private func serviceRow(_ name: String, icon: String) -> some View {
+    HStack(spacing: 12) {
+      Image(systemName: icon).frame(width: 32, height: 32)
+        .background(.primary.opacity(0.06), in: Circle())
+      Text(name).font(.headline)
+      Spacer()
+      Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+    }.padding(14).background(Ink.surface, in: .rect(cornerRadius: 18))
   }
   private func link(_ page: ServicePage) -> some View {
     NavigationLink(value: page) { Label(page.rawValue, systemImage: page.icon) }
