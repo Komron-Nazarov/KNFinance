@@ -7,6 +7,7 @@ struct ContentView: View {
       let suite = ProcessInfo.processInfo.environment["KN_UI_SUITE"].flatMap(
         UserDefaults.init(suiteName:))
       _bank = State(initialValue: Bank(defaults: suite ?? .standard))
+      _hideBalance = AppStorage(wrappedValue: false, "home.hideBalance", store: suite ?? .standard)
     #else
       _bank = State(initialValue: Bank())
     #endif
@@ -33,41 +34,77 @@ struct ContentView: View {
     bank.profile.rawValue + (bank.remote ? "@" + bank.address : "@local")
   }
 
+  @AppStorage("home.hideBalance") private var hideBalance = false
+
   private var home: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 22) {
-        HStack {
+      VStack(alignment: .leading, spacing: 20) {
+        HStack(spacing: 4) {
+          Button {
+            tab = .profile
+          } label: {
+            HStack {
+              Image(systemName: "person.crop.circle.fill").font(.title)
+              VStack(alignment: .leading) {
+                Text(bank.profile.name).font(.headline)
+                Text(bank.remote ? "KNFinance · Демо API" : "KNFinance · Локальное демо").font(
+                  .caption2
+                ).foregroundStyle(.secondary)
+              }
+            }
+          }.accessibilityLabel("Профиль").accessibilityIdentifier("header.profile")
+          Spacer()
+          NavigationLink {
+            HistoryView(bank: bank)
+          } label: {
+            Image(systemName: "magnifyingglass").frame(width: 44, height: 44)
+          }.accessibilityLabel("Поиск операций")
+          Button {
+            requestedPage = .help
+            tab = .more
+          } label: {
+            Image(systemName: "questionmark.bubble").frame(width: 44, height: 44)
+          }.accessibilityLabel("Помощь")
+          NavigationLink {
+            AccountUpdates(bank: bank)
+          } label: {
+            Image(systemName: "bell").frame(width: 44, height: 44)
+          }.accessibilityLabel("Уведомления")
           Button {
             showMenu(true)
           } label: {
             Image(systemName: "line.3.horizontal").frame(width: 44, height: 44)
           }
           .accessibilityLabel("Открыть меню")
-          Text("KNFinance").font(.headline)
-          Spacer()
         }
-        VStack(alignment: .leading, spacing: 5) {
-          Text("Доступный баланс").foregroundStyle(Color.secondary)
-          Text(bank.remote && !bank.hasSnapshot ? "—" : money(bank.balance)).font(
-            .largeTitle.bold()
-          ).monospacedDigit().accessibilityIdentifier("balance")
-          Text(bank.profile.name + (bank.remote ? " · Демо API" : " · Локальное демо")).font(
-            .caption)
+        VStack(alignment: .leading, spacing: 2) {
+          HStack {
+            Text("Доступный баланс").foregroundStyle(.secondary)
+            Button {
+              hideBalance.toggle()
+            } label: {
+              Image(systemName: hideBalance ? "eye.slash" : "eye").frame(width: 44, height: 44)
+            }.accessibilityLabel(hideBalance ? "Показать баланс" : "Скрыть баланс")
+              .accessibilityIdentifier("home.eye")
+          }
+          Text(
+            hideBalance ? "••••••" : bank.remote && !bank.hasSnapshot ? "—" : money(bank.balance)
+          )
+          .font(.largeTitle.bold()).monospacedDigit().accessibilityIdentifier("balance")
         }
         CardCarousel(bank: bank, page: $page) { tab = .card }.padding(.horizontal, -22)
         if bank.isLocked(card) { Label("Карта заблокирована", systemImage: "lock.fill") }
-        Button {
-          transfer = true
-        } label: {
-          Label("Перевести", systemImage: "arrow.up.right").primaryAction()
-        }.accessibilityIdentifier("transfer").disabled(
-          !bank.ready || bank.pending != nil || bank.sending)
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 8) { quickActions }
+          VStack(spacing: 8) { quickActions }
+        }
         if bank.pending != nil { Label("Ожидаем подтверждения сервера", systemImage: "clock") }
         if let problem = bank.problem { Label(problem, systemImage: "exclamationmark.triangle") }
+        GoalCard(profile: bank.profile, defaults: bank.defaults).id(bank.profile)
         HStack {
           Text("Последние операции").font(.headline)
           Spacer()
-          Button("Все") {
+          Button("Все операции") {
             historyRoot = UUID()
             tab = .history
           }
@@ -77,6 +114,35 @@ struct ContentView: View {
         }
       }.padding(22)
     }.background(Ink.background).foregroundStyle(Color.primary)
+  }
+
+  @ViewBuilder private var quickActions: some View {
+    Button {
+      transfer = true
+    } label: {
+      quickLabel("Перевести", "arrow.up.right", primary: true)
+    }
+    .accessibilityIdentifier("transfer").disabled(
+      !bank.ready || bank.pending != nil || bank.sending)
+    NavigationLink {
+      ReceiveQR(profile: bank.profile)
+    } label: {
+      quickLabel("Получить", "arrow.down.left")
+    }
+    Button {
+      scanner = true
+    } label: {
+      quickLabel("По QR", "qrcode.viewfinder")
+    }
+  }
+
+  private func quickLabel(_ title: String, _ icon: String, primary: Bool = false) -> some View {
+    VStack(spacing: 6) {
+      Image(systemName: icon).font(.headline)
+      Text(title).font(.subheadline.weight(.semibold)).fixedSize(horizontal: true, vertical: false)
+    }.padding(10).frame(maxWidth: .infinity)
+      .foregroundStyle(primary ? Color.white : Color.primary)
+      .background(primary ? Ink.red : Ink.surface, in: .rect(cornerRadius: 14))
   }
 
   var body: some View {
@@ -203,7 +269,7 @@ struct ContentView: View {
 
   private var drawer: some View {
     GeometryReader { geometry in
-      ZStack(alignment: .leading) {
+      ZStack(alignment: .trailing) {
         Color.black.opacity(0.4).ignoresSafeArea().onTapGesture { showMenu(false) }
           .accessibilityHidden(true)
         VStack(alignment: .leading) {
@@ -237,7 +303,7 @@ struct ContentView: View {
             }.padding(.horizontal)
           }
         }.padding(.vertical).frame(width: min(340, geometry.size.width * 0.84))
-          .background(Ink.background.ignoresSafeArea()).transition(.move(edge: .leading))
+          .background(Ink.background.ignoresSafeArea()).transition(.move(edge: .trailing))
       }.accessibilityAction(.escape) { showMenu(false) }
     }
   }

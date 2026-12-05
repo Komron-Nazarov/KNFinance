@@ -52,7 +52,8 @@ import XCTest
     XCTAssertTrue(carousel.label.contains("Премиум"))
     tabs.buttons["Главная"].tap()
     XCTAssertTrue(carousel.label.contains("Премиум"))
-    tabs.buttons["Профиль"].tap()
+    tabs.buttons["Главная"].tap()
+    app.buttons["header.profile"].tap()
     let picker = app.buttons["theme"]
     for mode in ["Светлая", "Тёмная"] {
       picker.tap()
@@ -61,10 +62,35 @@ import XCTest
     }
     app.terminate()
     app.launch()
-    tabs.buttons["Профиль"].tap()
+    tabs.buttons["Главная"].tap()
+    app.buttons["header.profile"].tap()
     XCTAssertTrue(picker.label.contains("Тёмная") || picker.value as? String == "Тёмная")
     picker.tap()
     app.buttons["Системная"].tap()
+  }
+
+  func testHomeGoalPrivacyAndReceiving() {
+    let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
+    app.launch()
+    app.buttons["home.eye"].tap()
+    XCTAssertEqual(app.staticTexts["balance"].label, "••••••")
+    app.buttons["home.goal"].tap()
+    app.textFields["Например, на поездку"].tap()
+    app.textFields["Например, на поездку"].typeText("Отпуск")
+    app.textFields["Целевая сумма"].tap()
+    app.textFields["Целевая сумма"].typeText("3000")
+    app.textFields["Уже накоплено"].tap()
+    app.textFields["Уже накоплено"].typeText("600")
+    app.buttons["Сохранить"].tap()
+    app.terminate()
+    app.launch()
+    XCTAssertEqual(app.staticTexts["balance"].label, "••••••")
+    app.buttons["home.eye"].tap()
+    XCTAssertTrue(app.staticTexts["balance"].label.contains("480,00"))
+    XCTAssertTrue(app.buttons["home.goal"].label.contains("Отпуск"))
+    app.buttons["Получить"].tap()
+    XCTAssertTrue(app.navigationBars["Мой QR"].exists)
   }
 
   func testTabNavigation() {
@@ -74,12 +100,14 @@ import XCTest
     let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
     tabs.buttons["История"].tap()
     XCTAssertTrue(app.navigationBars["История"].waitForExistence(timeout: 4))
-    tabs.buttons["Профиль"].tap()
+    tabs.buttons["Главная"].tap()
+    app.buttons["header.profile"].tap()
     app.buttons["Личный журнал"].tap()
     XCTAssertTrue(app.navigationBars["Личный журнал"].waitForExistence(timeout: 4))
     tabs.buttons["Карта"].tap()
     XCTAssertTrue(app.buttons["Заблокировать карту"].exists)
-    tabs.buttons["Профиль"].tap()
+    tabs.buttons["Главная"].tap()
+    app.buttons["header.profile"].tap()
     XCTAssertTrue(app.navigationBars["Личный журнал"].waitForExistence(timeout: 4))
     app.navigationBars.buttons.element(boundBy: 0).tap()
     app.buttons["Демо-настройки"].tap()
@@ -199,7 +227,7 @@ import XCTest
     XCTAssertTrue(app.staticTexts["Демо-квитанция KNFinance"].waitForExistence(timeout: 12))
     app.buttons["Закрыть"].tap()
     XCTAssertTrue(balance.label.contains("360,00"))
-    app.buttons["Все"].tap()
+    app.buttons["Все операции"].tap()
     let outgoing = app.buttons.matching(NSPredicate(format: "label CONTAINS '120,00'")).firstMatch
     outgoing.tap()
     XCTAssertTrue(

@@ -29,11 +29,21 @@ struct OperationRow: View {
     }.buttonStyle(.plain)
   }
   var name: some View {
-    VStack(alignment: .leading) {
-      Text(op.counterparty(profile)).font(.headline)
-      Text(op.time, format: .dateTime.day().month(.abbreviated).hour().minute()).font(.caption)
-        .foregroundStyle(Color.secondary)
+    HStack {
+      Image(systemName: symbol).frame(width: 34, height: 34).background(Ink.surface, in: Circle())
+        .accessibilityHidden(true)
+      VStack(alignment: .leading) {
+        Text(op.counterparty(profile)).font(.headline)
+        Text(op.time, format: .dateTime.day().month(.abbreviated).hour().minute()).font(.caption)
+          .foregroundStyle(Color.secondary)
+      }
     }
+  }
+  private var symbol: String {
+    if op.recipient == "shop" { return "bag" }
+    if op.sender == "shop" { return "arrow.uturn.backward" }
+    if op.sender == "cash" { return "plus.circle" }
+    return op.recipient == profile.rawValue ? "arrow.down.left" : "arrow.up.right"
   }
   var amount: some View {
     Text((op.signed(profile) > 0 ? "+" : "") + money(op.signed(profile))).monospacedDigit()
@@ -41,9 +51,16 @@ struct OperationRow: View {
 }
 
 struct HistoryView: View {
+  @State private var query = ""
   let bank: Bank
   var body: some View {
-    let groups = Dictionary(grouping: bank.history) { Calendar.current.startOfDay(for: $0.time) }
+    let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    let matches = bank.history.filter {
+      search.isEmpty
+        || [$0.title, $0.counterparty(bank.profile), money($0.amount), $0.id].joined(separator: " ")
+          .localizedCaseInsensitiveContains(search)
+    }
+    let groups = Dictionary(grouping: matches) { Calendar.current.startOfDay(for: $0.time) }
     List {
       ForEach(groups.keys.sorted(by: >), id: \.self) { day in
         Section {
@@ -52,7 +69,13 @@ struct HistoryView: View {
           Text(day, format: .dateTime.day().month(.wide).year())
         }
       }
-    }.navigationTitle("История")
+    }.navigationTitle("История").searchable(
+      text: $query, placement: .navigationBarDrawer(displayMode: .always),
+      prompt: "Имя, сумма или операция"
+    )
+    .overlay {
+      if !search.isEmpty && matches.isEmpty { ContentUnavailableView.search(text: search) }
+    }
   }
 }
 
