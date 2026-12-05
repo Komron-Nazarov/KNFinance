@@ -78,27 +78,7 @@ struct ContentView: View {
           }
           .accessibilityLabel("Открыть меню")
         }
-        VStack(alignment: .leading, spacing: 2) {
-          HStack {
-            Text("Доступный баланс").foregroundStyle(.secondary)
-            Button {
-              hideBalance.toggle()
-            } label: {
-              Image(systemName: hideBalance ? "eye.slash" : "eye").frame(width: 44, height: 44)
-            }.accessibilityLabel(hideBalance ? "Показать баланс" : "Скрыть баланс")
-              .accessibilityIdentifier("home.eye")
-          }
-          Text(
-            hideBalance ? "••••••" : bank.remote && !bank.hasSnapshot ? "—" : money(bank.balance)
-          )
-          .font(.largeTitle.bold()).monospacedDigit().accessibilityIdentifier("balance")
-        }
-        CardCarousel(bank: bank, page: $page) { showingCard = true }.padding(.horizontal, -22)
-        if bank.isLocked(card) { Label("Карта заблокирована", systemImage: "lock.fill") }
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: 8) { quickActions }
-          VStack(spacing: 8) { quickActions }
-        }
+        accountOverview
         if bank.pending != nil { Label("Ожидаем подтверждения сервера", systemImage: "clock") }
         if let problem = bank.problem { Label(problem, systemImage: "exclamationmark.triangle") }
         GoalCard(profile: bank.profile, defaults: bank.defaults).id(bank.profile)
@@ -115,6 +95,37 @@ struct ContentView: View {
         }
       }.padding(22)
     }.background(Ink.background).foregroundStyle(Color.primary)
+  }
+
+  private var accountOverview: some View {
+    VStack(alignment: .leading, spacing: 20) {
+      VStack(alignment: .leading, spacing: 2) {
+        HStack {
+          Text("Доступный баланс").foregroundStyle(.secondary)
+          Button {
+            hideBalance.toggle()
+          } label: {
+            Image(systemName: hideBalance ? "eye.slash" : "eye").frame(width: 44, height: 44)
+          }.accessibilityLabel(hideBalance ? "Показать баланс" : "Скрыть баланс")
+            .accessibilityIdentifier("home.eye")
+        }
+        Text(
+          hideBalance ? "••••••" : bank.remote && !bank.hasSnapshot ? "—" : money(bank.balance)
+        )
+        .font(.largeTitle.bold()).monospacedDigit().accessibilityIdentifier("balance")
+      }
+      CardCarousel(bank: bank, page: $page) { showingCard = true }.padding(.horizontal, -22)
+      if bank.isLocked(card) { Label("Карта заблокирована", systemImage: "lock.fill") }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 8) { quickActions }
+        VStack(spacing: 8) { quickActions }
+      }
+    }
+    .background {
+      CardBackdrop(kind: card, locked: bank.isLocked(card))
+        .id(card).transition(.opacity)
+        .padding(.horizontal, -22)
+    }
   }
 
   @ViewBuilder private var quickActions: some View {
@@ -150,6 +161,10 @@ struct ContentView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 18) {
         CardCarousel(bank: bank, page: $page)
+          .background {
+            CardBackdrop(kind: card, locked: bank.isLocked(card))
+              .id(card).transition(.opacity)
+          }
         VStack(alignment: .leading, spacing: 14) {
           Label(
             bank.isLocked(card) ? "Карта заблокирована" : "Карта активна",

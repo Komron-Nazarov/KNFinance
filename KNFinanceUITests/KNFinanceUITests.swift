@@ -55,6 +55,7 @@ import XCTest
     XCTAssertTrue(carousel.label.contains("Премиум"))
     app.navigationBars["Карта"].buttons.firstMatch.tap()
     XCTAssertTrue(carousel.label.contains("Премиум"))
+    capture("Home-Premium")
     tabs.buttons["Главная"].tap()
     app.buttons["header.profile"].tap()
     let picker = app.buttons["theme"]

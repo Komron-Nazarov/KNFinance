@@ -83,8 +83,6 @@ struct CardCarousel: View {
       let sliding = abs(drag.width) > abs(drag.height) * 1.4 && abs(drag.width) > 18
       let travel = sliding ? min(step, max(-step, drag.width - copysign(18, drag.width))) : 0
       ZStack {
-        CardBackdrop(kind: card, locked: bank.isLocked(card))
-          .id(card).transition(.opacity)
         ForEach(Array((page - 2)...(page + 2)), id: \.self) { index in
           let kind = CardKind.at(index)
           let active = index == page

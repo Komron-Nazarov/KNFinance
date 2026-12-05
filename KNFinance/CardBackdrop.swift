@@ -24,7 +24,8 @@ struct CardBackdrop: View {
             Path(bounds),
             with: .radialGradient(
               Gradient(colors: [tint.opacity(scheme == .dark ? 0.44 : 0.27), .clear]),
-              center: center, startRadius: 0, endRadius: size.width * 0.43))
+              center: center, startRadius: 0, endRadius: max(size.width * 0.43, size.height * 0.50))
+          )
         }
         switch kind {
         case .wallet:
@@ -67,8 +68,8 @@ struct CardBackdrop: View {
     .mask(
       LinearGradient(
         stops: [
-          .init(color: .clear, location: 0), .init(color: .white, location: 0.10),
-          .init(color: .white, location: 0.87), .init(color: .clear, location: 1),
+          .init(color: .clear, location: 0), .init(color: .white, location: 0.25),
+          .init(color: .white, location: 0.72), .init(color: .clear, location: 1),
         ],
         startPoint: .top, endPoint: .bottom)
     )
