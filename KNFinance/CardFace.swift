@@ -194,40 +194,35 @@ struct CardFace: View {
           Color(red: 0.76, green: 0.58, blue: 0.34),
         ], startPoint: UnitPoint(x: 0.08 + reflection * 0.16, y: 0), endPoint: .bottomTrailing)
       Canvas { context, size in
-        // Both engraved fans originate above the product name and taper at the card edge.
-        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-          CGPoint(x: x * size.width, y: y * size.height)
-        }
-        let foil = GraphicsContext.Shading.linearGradient(
-          Gradient(stops: [
-            .init(color: .clear, location: 0),
-            .init(color: Color(red: 0.53, green: 0.35, blue: 0.18).opacity(0.46), location: 0.22),
-            .init(
-              color: Color(red: 1, green: 0.95, blue: 0.79).opacity(0.85),
-              location: 0.47 + reflection * 0.09),
-            .init(color: Color(red: 0.55, green: 0.36, blue: 0.20).opacity(0.40), location: 0.72),
-            .init(color: .clear, location: 1),
-          ]), startPoint: point(0.105, 0.5), endPoint: point(1, 0.5))
-        for thread in 0...2 {
-          let t = CGFloat(thread) / 2
-          var lines = Path()
-          let junction = point(0.103, 0.715)
-          lines.move(to: junction)
-          lines.addCurve(
-            to: point(0.505 + 0.028 * t, -0.02),
-            control1: point(0.29 + 0.04 * t, 0.54 + 0.065 * t),
-            control2: point(0.27 + 0.10 * t, 0.29 - 0.06 * t))
-          lines.move(to: junction)
-          lines.addCurve(
-            to: point(0.40, 0.67 + 0.038 * t),
-            control1: point(0.24, 0.56 - 0.05 * t),
-            control2: point(0.31 + 0.04 * t, 0.46 + 0.09 * t))
-          lines.addCurve(
-            to: point(1.01, 0.965 + 0.012 * t),
-            control1: point(0.59, 1.06 - 0.10 * t),
-            control2: point(0.72, 0.88 + 0.08 * t))
-          context.stroke(lines, with: foil, lineWidth: thread == 0 ? 0.58 : 0.36)
-        }
+        // A single polished edge separates two finishes of the same gold.
+        let w = size.width
+        let h = size.height
+        var edge = Path()
+        edge.move(to: CGPoint(x: -1, y: h * 0.69))
+        edge.addQuadCurve(
+          to: CGPoint(x: w * 0.50, y: -1),
+          control: CGPoint(x: w * 0.34, y: h * 0.62))
+        var satin = edge
+        satin.addLine(to: CGPoint(x: -1, y: -1))
+        satin.closeSubpath()
+        let bronze = Color(red: 0.44, green: 0.29, blue: 0.16)
+        let ivory = Color(red: 1, green: 0.94, blue: 0.78)
+        context.fill(
+          satin,
+          with: .linearGradient(
+            Gradient(colors: [bronze.opacity(0.12), ivory.opacity(0.15)]),
+            startPoint: .zero, endPoint: CGPoint(x: w * 0.45, y: h * 0.46)))
+        let foil = Gradient(stops: [
+          .init(color: bronze.opacity(0.30), location: 0),
+          .init(color: ivory.opacity(0.92), location: 0.55 + reflection * 0.12),
+          .init(color: bronze.opacity(0.32), location: 1),
+        ])
+        context.stroke(
+          edge,
+          with: .linearGradient(
+            foil,
+            startPoint: CGPoint(x: 0, y: h * 0.69), endPoint: CGPoint(x: w * 0.5, y: 0)),
+          lineWidth: 0.75)
       }.accessibilityHidden(true)
       GeometryReader { geometry in
         let size = geometry.size
