@@ -44,27 +44,6 @@ struct CardFace: View {
               Text("KN FINANCE").font(
                 kind == .premium ? .caption.bold() : .system(size: 10, weight: .bold)
               ).tracking(2)
-                .overlay(alignment: .bottomLeading) {
-                  if kind == .premium {
-                    Path { path in
-                      path.move(to: .zero)
-                      path.addLine(to: CGPoint(x: 62, y: 0.6))
-                      path.addLine(to: CGPoint(x: 0, y: 1.2))
-                      path.closeSubpath()
-                    }
-                    .fill(
-                      LinearGradient(
-                        colors: [
-                          Color(red: 0.44, green: 0.28, blue: 0.15),
-                          Color(red: 1, green: 0.94, blue: 0.78),
-                          Color(red: 0.68, green: 0.47, blue: 0.24),
-                        ],
-                        startPoint: UnitPoint(x: reflection * 0.3, y: 0.5), endPoint: .trailing)
-                    )
-                    .frame(width: 62, height: 1.2).offset(y: 6)
-                    .accessibilityHidden(true)
-                  }
-                }
               Spacer()
               Image(systemName: locked ? "lock.fill" : "wave.3.right").font(
                 .system(size: 14, weight: .medium))
@@ -219,16 +198,18 @@ struct CardFace: View {
         func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
           CGPoint(x: x * size.width, y: y * size.height)
         }
-        let shift = reflection * 0.20
         let foil = GraphicsContext.Shading.linearGradient(
-          Gradient(colors: [
-            Color(red: 0.43, green: 0.25, blue: 0.10).opacity(0.66),
-            Color(red: 1, green: 0.95, blue: 0.79),
-            Color(red: 0.57, green: 0.36, blue: 0.17).opacity(0.63),
-            Color(red: 1, green: 0.90, blue: 0.67),
-          ]), startPoint: point(0.08 + shift, 0.6), endPoint: point(0.90 + shift, 0.28))
-        for thread in 0...7 {
-          let t = CGFloat(thread) / 7
+          Gradient(stops: [
+            .init(color: .clear, location: 0),
+            .init(color: Color(red: 0.53, green: 0.35, blue: 0.18).opacity(0.46), location: 0.22),
+            .init(
+              color: Color(red: 1, green: 0.95, blue: 0.79).opacity(0.85),
+              location: 0.47 + reflection * 0.09),
+            .init(color: Color(red: 0.55, green: 0.36, blue: 0.20).opacity(0.40), location: 0.72),
+            .init(color: .clear, location: 1),
+          ]), startPoint: point(0.105, 0.5), endPoint: point(1, 0.5))
+        for thread in 0...2 {
+          let t = CGFloat(thread) / 2
           var lines = Path()
           let junction = point(0.103, 0.715)
           lines.move(to: junction)
@@ -245,12 +226,12 @@ struct CardFace: View {
             to: point(1.01, 0.965 + 0.012 * t),
             control1: point(0.59, 1.06 - 0.10 * t),
             control2: point(0.72, 0.88 + 0.08 * t))
-          context.stroke(lines, with: foil, lineWidth: thread == 0 ? 0.75 : 0.42)
+          context.stroke(lines, with: foil, lineWidth: thread == 0 ? 0.58 : 0.36)
         }
       }.accessibilityHidden(true)
       GeometryReader { geometry in
         let size = geometry.size
-        let diameter = min(size.width * 0.47, size.height * 0.82)
+        let diameter = min(size.width * 0.41, size.height * 0.70)
         let bronze = Color(red: 0.42, green: 0.27, blue: 0.14)
         let rose = Color(red: 0.79, green: 0.55, blue: 0.39)
         let ivory = Color(red: 1, green: 0.94, blue: 0.76)
@@ -258,7 +239,7 @@ struct CardFace: View {
         ZStack {
           // Opposing light and shadow edges make the actual KN mark read as stamped metal.
           Image("Monogram").resizable().scaledToFit().luminanceToAlpha()
-            .colorMultiply(bronze).offset(x: 0.8, y: 1.4)
+            .colorMultiply(bronze).offset(x: 0.45, y: 0.75)
           ZStack {
             LinearGradient(
               colors: [bronze, rose, ivory, rose, bronze],
@@ -275,7 +256,7 @@ struct CardFace: View {
           }.mask(Image("Monogram").resizable().scaledToFit().luminanceToAlpha())
         }
         .frame(width: diameter, height: diameter)
-        .position(x: size.width * 0.68, y: size.height * 0.49)
+        .position(x: size.width * 0.67, y: size.height * 0.46)
         .accessibilityHidden(true)
       }
     }
