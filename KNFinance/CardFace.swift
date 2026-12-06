@@ -44,6 +44,27 @@ struct CardFace: View {
               Text("KN FINANCE").font(
                 kind == .premium ? .caption.bold() : .system(size: 10, weight: .bold)
               ).tracking(2)
+                .overlay(alignment: .bottomLeading) {
+                  if kind == .premium {
+                    Path { path in
+                      path.move(to: .zero)
+                      path.addLine(to: CGPoint(x: 62, y: 0.6))
+                      path.addLine(to: CGPoint(x: 0, y: 1.2))
+                      path.closeSubpath()
+                    }
+                    .fill(
+                      LinearGradient(
+                        colors: [
+                          Color(red: 0.44, green: 0.28, blue: 0.15),
+                          Color(red: 1, green: 0.94, blue: 0.78),
+                          Color(red: 0.68, green: 0.47, blue: 0.24),
+                        ],
+                        startPoint: UnitPoint(x: reflection * 0.3, y: 0.5), endPoint: .trailing)
+                    )
+                    .frame(width: 62, height: 1.2).offset(y: 6)
+                    .accessibilityHidden(true)
+                  }
+                }
               Spacer()
               Image(systemName: locked ? "lock.fill" : "wave.3.right").font(
                 .system(size: 14, weight: .medium))
