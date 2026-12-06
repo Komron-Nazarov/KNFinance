@@ -197,29 +197,34 @@ struct CardFace: View {
           Color(red: 0.76, green: 0.58, blue: 0.34),
         ], startPoint: UnitPoint(x: 0.08 + reflection * 0.16, y: 0), endPoint: .bottomTrailing)
       Canvas { context, size in
-        // Original mountain engraving, with a fine lit edge on each ridge.
-        let peaks: [CGPoint] = [
-          .init(x: 0.38, y: 0.81), .init(x: 0.50, y: 0.67), .init(x: 0.55, y: 0.69),
-          .init(x: 0.69, y: 0.43), .init(x: 0.73, y: 0.49), .init(x: 0.83, y: 0.29),
-          .init(x: 0.89, y: 0.42), .init(x: 0.94, y: 0.39), .init(x: 1.04, y: 0.58),
-        ]
-        let engraving = GraphicsContext.Shading.linearGradient(
-          Gradient(colors: [.clear, .black.opacity(0.28), .black.opacity(0.16)]),
-          startPoint: .init(x: size.width * 0.38, y: 0),
-          endPoint: .init(x: size.width, y: 0))
-        for level in 0..<17 {
-          var ridge = Path()
-          for (i, peak) in peaks.enumerated() {
-            let depth = CGFloat(level) / 16
-            let y = peak.y + depth * (0.29 + 0.08 * cos(CGFloat(i)))
-            let point = CGPoint(x: peak.x * size.width, y: y * size.height)
-            if i == 0 { ridge.move(to: point) } else { ridge.addLine(to: point) }
-          }
-          context.stroke(ridge, with: engraving, lineWidth: 0.55)
-          if level == 0 {
-            context.stroke(
-              ridge.offsetBy(dx: 0, dy: -0.8), with: .color(.white.opacity(0.42)), lineWidth: 0.65)
-          }
+        // Engraved filaments open into a fan, then cross as the gold ribbon turns.
+        let bronze = Color(red: 0.42, green: 0.24, blue: 0.07)
+        let champagne = Color(red: 1, green: 0.96, blue: 0.78)
+        let foil = GraphicsContext.Shading.linearGradient(
+          Gradient(stops: [
+            .init(color: bronze.opacity(0.18), location: 0),
+            .init(color: bronze.opacity(0.72), location: 0.30),
+            .init(color: champagne, location: 0.52),
+            .init(color: bronze.opacity(0.75), location: 0.73),
+            .init(color: champagne, location: 1),
+          ]),
+          startPoint: CGPoint(x: size.width * (0.35 + reflection * 0.08), y: size.height),
+          endPoint: CGPoint(x: size.width * 1.02, y: size.height * 0.20))
+        for strand in 0...48 {
+          let t = CGFloat(strand) / 48
+          var line = Path()
+          line.move(to: CGPoint(x: size.width * (0.24 + 0.27 * t), y: size.height * 1.03))
+          line.addCurve(
+            to: CGPoint(x: size.width * 0.72, y: size.height * (0.49 + 0.035 * t)),
+            control1: CGPoint(
+              x: size.width * (0.38 + 0.24 * t), y: size.height * (0.96 - 0.27 * t)),
+            control2: CGPoint(x: size.width * 0.58, y: size.height * (0.27 + 0.50 * t)))
+          line.addCurve(
+            to: CGPoint(x: size.width * (0.90 + 0.39 * t), y: -2),
+            control1: CGPoint(x: size.width * 0.83, y: size.height * (0.28 + 0.35 * t)),
+            control2: CGPoint(x: size.width * (0.82 + 0.29 * t), y: size.height * (0.15 + 0.14 * t))
+          )
+          context.stroke(line, with: foil, lineWidth: strand.isMultiple(of: 12) ? 1.25 : 0.65)
         }
       }
     }
