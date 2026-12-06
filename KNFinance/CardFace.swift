@@ -196,31 +196,25 @@ struct CardFace: View {
           Color(red: 0.88, green: 0.72, blue: 0.47),
           Color(red: 0.76, green: 0.58, blue: 0.34),
         ], startPoint: UnitPoint(x: 0.08 + reflection * 0.16, y: 0), endPoint: .bottomTrailing)
-      Canvas { context, size in
-        // Original mountain engraving, with a fine lit edge on each ridge.
-        let peaks: [CGPoint] = [
-          .init(x: 0.38, y: 0.81), .init(x: 0.50, y: 0.67), .init(x: 0.55, y: 0.69),
-          .init(x: 0.69, y: 0.43), .init(x: 0.73, y: 0.49), .init(x: 0.83, y: 0.29),
-          .init(x: 0.89, y: 0.42), .init(x: 0.94, y: 0.39), .init(x: 1.04, y: 0.58),
-        ]
-        let engraving = GraphicsContext.Shading.linearGradient(
-          Gradient(colors: [.clear, .black.opacity(0.28), .black.opacity(0.16)]),
-          startPoint: .init(x: size.width * 0.38, y: 0),
-          endPoint: .init(x: size.width, y: 0))
-        for level in 0..<17 {
-          var ridge = Path()
-          for (i, peak) in peaks.enumerated() {
-            let depth = CGFloat(level) / 16
-            let y = peak.y + depth * (0.29 + 0.08 * cos(CGFloat(i)))
-            let point = CGPoint(x: peak.x * size.width, y: y * size.height)
-            if i == 0 { ridge.move(to: point) } else { ridge.addLine(to: point) }
-          }
-          context.stroke(ridge, with: engraving, lineWidth: 0.55)
-          if level == 0 {
-            context.stroke(
-              ridge.offsetBy(dx: 0, dy: -0.8), with: .color(.white.opacity(0.42)), lineWidth: 0.65)
-          }
-        }
+      GeometryReader { geometry in
+        let foil = Gradient(colors: [
+          Color(red: 0.28, green: 0.16, blue: 0.06),
+          Color(red: 0.48, green: 0.28, blue: 0.15),
+          Color(red: 0.55, green: 0.38, blue: 0.56),
+          Color(red: 1, green: 0.94, blue: 0.73),
+          Color(red: 0.32, green: 0.52, blue: 0.47),
+          Color(red: 0.34, green: 0.20, blue: 0.08),
+        ])
+        let glint = reflection * 0.76
+        let size = min(geometry.size.width * 0.55, geometry.size.height * 0.86)
+        LinearGradient(
+          gradient: foil, startPoint: .init(x: 0.06 + glint, y: 0.75),
+          endPoint: .init(x: 0.92 + glint, y: 0.23)
+        )
+        .mask(Image("PremiumLion").resizable().scaledToFit())
+        .frame(width: size, height: size)
+        .position(x: geometry.size.width * 0.67, y: geometry.size.height * 0.49)
+        .accessibilityHidden(true)
       }
     }
   }
