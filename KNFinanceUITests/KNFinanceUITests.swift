@@ -1,3 +1,10 @@
+//
+//  KNFinanceUITests.swift
+//  KNFinanceUITests
+//
+//  Created by Komron Nazarov on 29/11/26.
+//
+
 import XCTest
 
 @MainActor final class KNFinanceUITests: XCTestCase {

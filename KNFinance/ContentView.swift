@@ -1,3 +1,10 @@
+//
+//  ContentView.swift
+//  KNFinance
+//
+//  Created by Komron Nazarov on 29/11/26.
+//
+
 import SwiftUI
 
 struct ContentView: View {

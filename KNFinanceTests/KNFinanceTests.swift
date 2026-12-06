@@ -1,3 +1,10 @@
+//
+//  KNFinanceTests.swift
+//  KNFinanceTests
+//
+//  Created by Komron Nazarov on 29/11/26.
+//
+
 import Foundation
 import Testing
 import UIKit

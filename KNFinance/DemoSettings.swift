@@ -1,3 +1,10 @@
+//
+//  DemoSettings.swift
+//  KNFinance
+//
+//  Created by Komron Nazarov on 02/12/26.
+//
+
 import SwiftUI
 
 struct DemoSettings: View {

@@ -1,3 +1,10 @@
+//
+//  TransferHub.swift
+//  KNFinance
+//
+//  Created by Komron Nazarov on 05/12/26.
+//
+
 import SwiftUI
 
 struct TransferHub: View {

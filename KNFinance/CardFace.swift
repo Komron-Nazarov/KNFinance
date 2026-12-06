@@ -1,3 +1,10 @@
+//
+//  CardFace.swift
+//  KNFinance
+//
+//  Created by Komron Nazarov on 05/12/26.
+//
+
 import SwiftUI
 
 struct CardFace: View {
@@ -102,14 +109,57 @@ struct CardFace: View {
         colors: [Color(red: 0.96, green: 0.055, blue: 0.19).opacity(0.92), .clear],
         center: UnitPoint(x: 0.72 + reflection * 0.10, y: 0.12),
         startRadiusFraction: 0, endRadiusFraction: 0.77)
+      Canvas { context, size in
+        // Stagger the KN seal and let the embossing disappear toward the lettering.
+        guard let seal = context.resolveSymbol(id: "KN") else { return }
+        let step = size.height * 0.23
+        for row in -1...5 {
+          for column in 0...5 {
+            let x = size.width * 0.44 + step * (CGFloat(column) + (row.isMultiple(of: 2) ? 0 : 0.5))
+            let y = CGFloat(row) * step + step * 0.42
+            let depth = min(1, max(0, (x / size.width - 0.42) * 2.1))
+            var stamp = context
+            stamp.opacity = depth * 0.32
+            stamp.draw(seal, in: CGRect(x: x, y: y, width: step * 0.61, height: step * 0.61))
+          }
+        }
+      } symbols: {
+        mark(32, colors: [.black, .white.opacity(0.7), .black]).tag("KN")
+      }
     case .premium:
       LinearGradient(
         colors: [
-          Color(red: 0.68, green: 0.47, blue: 0.19),
-          Color(red: 1, green: 0.88, blue: 0.60),
-          Color(red: 0.77, green: 0.55, blue: 0.26),
-        ],
-        startPoint: .topLeading, endPoint: .bottomTrailing)
+          Color(red: 0.74, green: 0.56, blue: 0.31),
+          Color(red: 0.97, green: 0.86, blue: 0.66),
+          Color(red: 0.88, green: 0.72, blue: 0.47),
+          Color(red: 0.76, green: 0.58, blue: 0.34),
+        ], startPoint: UnitPoint(x: 0.08 + reflection * 0.16, y: 0), endPoint: .bottomTrailing)
+      Canvas { context, size in
+        // Original mountain engraving, with a fine lit edge on each ridge.
+        let peaks: [CGPoint] = [
+          .init(x: 0.38, y: 0.81), .init(x: 0.50, y: 0.67), .init(x: 0.55, y: 0.69),
+          .init(x: 0.69, y: 0.43), .init(x: 0.73, y: 0.49), .init(x: 0.83, y: 0.29),
+          .init(x: 0.89, y: 0.42), .init(x: 0.94, y: 0.39), .init(x: 1.04, y: 0.58),
+        ]
+        let engraving = GraphicsContext.Shading.linearGradient(
+          Gradient(colors: [.clear, .black.opacity(0.28), .black.opacity(0.16)]),
+          startPoint: .init(x: size.width * 0.38, y: 0),
+          endPoint: .init(x: size.width, y: 0))
+        for level in 0..<17 {
+          var ridge = Path()
+          for (i, peak) in peaks.enumerated() {
+            let depth = CGFloat(level) / 16
+            let y = peak.y + depth * (0.29 + 0.08 * cos(CGFloat(i)))
+            let point = CGPoint(x: peak.x * size.width, y: y * size.height)
+            if i == 0 { ridge.move(to: point) } else { ridge.addLine(to: point) }
+          }
+          context.stroke(ridge, with: engraving, lineWidth: 0.55)
+          if level == 0 {
+            context.stroke(
+              ridge.offsetBy(dx: 0, dy: -0.8), with: .color(.white.opacity(0.42)), lineWidth: 0.65)
+          }
+        }
+      }
     }
   }
 }

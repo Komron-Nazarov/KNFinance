@@ -1,3 +1,10 @@
+//
+//  LedgerEntry.swift
+//  KNFinance
+//
+//  Created by Komron Nazarov on 02/12/26.
+//
+
 import Foundation
 
 struct LedgerEntry: Codable, Identifiable {

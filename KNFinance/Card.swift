@@ -1,3 +1,10 @@
+//
+//  Card.swift
+//  KNFinance
+//
+//  Created by Komron Nazarov on 02/12/26.
+//
+
 import SwiftUI
 
 // The scroll view waits for a pan starting on the card. Touches elsewhere scroll normally.

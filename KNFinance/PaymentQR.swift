@@ -1,3 +1,10 @@
+//
+//  PaymentQR.swift
+//  KNFinance
+//
+//  Created by Komron Nazarov on 04/12/26.
+//
+
 import AVFoundation
 import CoreImage.CIFilterBuiltins
 import PhotosUI

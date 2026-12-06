@@ -1,3 +1,10 @@
+//
+//  CardCarousel.swift
+//  KNFinance
+//
+//  Created by Komron Nazarov on 03/12/26.
+//
+
 import SwiftUI
 
 enum AppTheme: String, CaseIterable {
