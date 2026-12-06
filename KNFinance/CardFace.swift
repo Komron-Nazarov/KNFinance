@@ -197,23 +197,63 @@ struct CardFace: View {
           Color(red: 0.76, green: 0.58, blue: 0.34),
         ], startPoint: UnitPoint(x: 0.08 + reflection * 0.16, y: 0), endPoint: .bottomTrailing)
       GeometryReader { geometry in
-        let foil = Gradient(colors: [
-          Color(red: 0.28, green: 0.16, blue: 0.06),
-          Color(red: 0.48, green: 0.28, blue: 0.15),
-          Color(red: 0.55, green: 0.38, blue: 0.56),
-          Color(red: 1, green: 0.94, blue: 0.73),
-          Color(red: 0.32, green: 0.52, blue: 0.47),
-          Color(red: 0.34, green: 0.20, blue: 0.08),
-        ])
-        let glint = reflection * 0.76
-        let size = min(geometry.size.width * 0.55, geometry.size.height * 0.86)
-        LinearGradient(
-          gradient: foil, startPoint: .init(x: 0.06 + glint, y: 0.75),
-          endPoint: .init(x: 0.92 + glint, y: 0.23)
-        )
-        .mask(Image("PremiumLion").resizable().scaledToFit())
-        .frame(width: size, height: size)
-        .position(x: geometry.size.width * 0.67, y: geometry.size.height * 0.49)
+        let diameter = min(geometry.size.width * 0.32, geometry.size.height * 0.62)
+        let bronze = Color(red: 0.44, green: 0.26, blue: 0.12)
+        let rose = Color(red: 0.80, green: 0.49, blue: 0.38)
+        let champagne = Color(red: 1, green: 0.94, blue: 0.75)
+        let foil = LinearGradient(
+          colors: [bronze, rose, champagne, rose, bronze],
+          startPoint: .init(x: -0.12 + reflection * 0.82, y: 0.82),
+          endPoint: .init(x: 1.08 + reflection * 0.82, y: 0.20))
+        ZStack {
+          Circle()
+            .fill(
+              RadialGradient(
+                colors: [champagne, .init(red: 0.88, green: 0.69, blue: 0.41), bronze],
+                center: .init(x: 0.32 + reflection * 0.16, y: 0.20),
+                startRadius: 0, endRadius: diameter * 0.88)
+            )
+            .overlay {
+              Canvas { context, size in
+                for index in 0..<22 {
+                  let y = size.height * (0.24 + CGFloat(index) * 0.038)
+                  var latitude = Path()
+                  latitude.move(to: .init(x: 0, y: y))
+                  latitude.addQuadCurve(
+                    to: .init(x: size.width, y: y - size.height * 0.24),
+                    control: .init(x: size.width * 0.60, y: y + size.height * 0.18))
+                  context.stroke(latitude, with: .color(bronze.opacity(0.32)), lineWidth: 0.5)
+                }
+              }.clipShape(Circle())
+            }
+            .overlay(Circle().strokeBorder(foil, lineWidth: 1))
+            .frame(width: diameter, height: diameter)
+          // Only the near arc crosses the planet. Its far side disappears behind the disc.
+          Canvas { context, size in
+            let bounds = CGRect(origin: .zero, size: size)
+            let disc = Path(
+              ellipseIn: CGRect(
+                x: bounds.midX - diameter / 2, y: bounds.midY - diameter / 2,
+                width: diameter, height: diameter))
+            func orbit(front: Bool) -> Path {
+              var path = Path()
+              path.addArc(
+                center: .zero, radius: 1, startAngle: .degrees(front ? 0 : 180),
+                endAngle: .degrees(front ? 180 : 360), clockwise: false)
+              return path.applying(
+                CGAffineTransform(translationX: bounds.midX, y: bounds.midY)
+                  .rotated(by: -0.36).scaledBy(x: diameter * 0.89, y: diameter * 0.17))
+            }
+            var rear = context
+            rear.clip(to: disc, style: .init(), options: .inverse)
+            rear.stroke(orbit(front: false), with: .style(foil), lineWidth: 1)
+            let near = orbit(front: true)
+            context.stroke(near, with: .color(bronze.opacity(0.60)), lineWidth: 3)
+            context.stroke(near, with: .style(foil), lineWidth: 1.8)
+          }
+        }
+        .frame(width: diameter * 1.9, height: diameter * 1.14)
+        .position(x: geometry.size.width * 0.68, y: geometry.size.height * 0.49)
         .accessibilityHidden(true)
       }
     }
