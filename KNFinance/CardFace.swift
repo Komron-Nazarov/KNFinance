@@ -214,6 +214,40 @@ struct CardFace: View {
           Color(red: 0.88, green: 0.72, blue: 0.47),
           Color(red: 0.76, green: 0.58, blue: 0.34),
         ], startPoint: UnitPoint(x: 0.08 + reflection * 0.16, y: 0), endPoint: .bottomTrailing)
+      Canvas { context, size in
+        // Both engraved fans originate above the product name and taper at the card edge.
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+          CGPoint(x: x * size.width, y: y * size.height)
+        }
+        let shift = reflection * 0.20
+        let foil = GraphicsContext.Shading.linearGradient(
+          Gradient(colors: [
+            Color(red: 0.43, green: 0.25, blue: 0.10).opacity(0.66),
+            Color(red: 1, green: 0.95, blue: 0.79),
+            Color(red: 0.57, green: 0.36, blue: 0.17).opacity(0.63),
+            Color(red: 1, green: 0.90, blue: 0.67),
+          ]), startPoint: point(0.08 + shift, 0.6), endPoint: point(0.90 + shift, 0.28))
+        for thread in 0...7 {
+          let t = CGFloat(thread) / 7
+          var lines = Path()
+          let junction = point(0.103, 0.715)
+          lines.move(to: junction)
+          lines.addCurve(
+            to: point(0.505 + 0.028 * t, -0.02),
+            control1: point(0.29 + 0.04 * t, 0.54 + 0.065 * t),
+            control2: point(0.27 + 0.10 * t, 0.29 - 0.06 * t))
+          lines.move(to: junction)
+          lines.addCurve(
+            to: point(0.40, 0.67 + 0.038 * t),
+            control1: point(0.24, 0.56 - 0.05 * t),
+            control2: point(0.31 + 0.04 * t, 0.46 + 0.09 * t))
+          lines.addCurve(
+            to: point(1.01, 0.965 + 0.012 * t),
+            control1: point(0.59, 1.06 - 0.10 * t),
+            control2: point(0.72, 0.88 + 0.08 * t))
+          context.stroke(lines, with: foil, lineWidth: thread == 0 ? 0.75 : 0.42)
+        }
+      }.accessibilityHidden(true)
       GeometryReader { geometry in
         let size = geometry.size
         let diameter = min(size.width * 0.47, size.height * 0.82)
