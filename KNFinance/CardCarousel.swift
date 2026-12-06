@@ -77,70 +77,77 @@ struct CardCarousel: View {
   @Binding var page: Int
   var open: (() -> Void)? = nil
   @Environment(\.accessibilityReduceMotion) private var reduce
-  @ScaledMetric(relativeTo: .body) private var baseHeight: CGFloat = 180
+  private let widthFraction: CGFloat = 0.80
+  private let faceAspect: CGFloat = 85.60 / 53.98
   @State private var drag = CGSize.zero
-  private var height: CGFloat { min(236, max(164, baseHeight)) }
   private var card: CardKind { .at(page) }
 
   var body: some View {
-    GeometryReader { geometry in
-      let width = geometry.size.width
-      let cardWidth = width * 0.84
-      let step = cardWidth + 9
-      let sliding = abs(drag.width) > abs(drag.height) * 1.4 && abs(drag.width) > 18
-      let travel = sliding ? min(step, max(-step, drag.width - copysign(18, drag.width))) : 0
-      ZStack {
-        ForEach(Array((page - 2)...(page + 2)), id: \.self) { index in
-          let kind = CardKind.at(index)
-          let active = index == page
-          let x = reduce || !active ? 0 : min(1, max(-1, drag.width / 65))
-          let y = reduce || !active ? 0 : min(1, max(-1, drag.height / 65))
-          CardDisplay(
-            kind: kind, digits: kind.digits(bank.profile), locked: bank.isLocked(kind),
-            selected: active,
-            tiltX: x, tiltY: y, height: height
-          )
-          .frame(width: width * 0.80)
-          .scaleEffect(active ? 1 : 0.94)
-          .offset(x: CGFloat(index - page) * step + travel)
+    // The clear face reserves its proportional height even inside a vertical ScrollView.
+    Color.clear
+      .aspectRatio(faceAspect / widthFraction, contentMode: .fit)
+      .padding(.vertical, 39.5)
+      .overlay {
+        GeometryReader { geometry in
+          let width = geometry.size.width
+          let cardWidth = width * widthFraction
+          let height = cardWidth / faceAspect
+          let step = cardWidth + width * 0.04 + 9
+          let sliding = abs(drag.width) > abs(drag.height) * 1.4 && abs(drag.width) > 18
+          let travel = sliding ? min(step, max(-step, drag.width - copysign(18, drag.width))) : 0
+          ZStack {
+            ForEach(Array((page - 2)...(page + 2)), id: \.self) { index in
+              let kind = CardKind.at(index)
+              let active = index == page
+              let x = reduce || !active ? 0 : min(1, max(-1, drag.width / 65))
+              let y = reduce || !active ? 0 : min(1, max(-1, drag.height / 65))
+              CardDisplay(
+                kind: kind, digits: kind.digits(bank.profile), locked: bank.isLocked(kind),
+                selected: active,
+                tiltX: x, tiltY: y, height: height
+              )
+              .frame(width: cardWidth)
+              .scaleEffect(active ? 1 : 0.94)
+              .offset(x: CGFloat(index - page) * step + travel)
+            }
+          }.frame(width: width, height: geometry.size.height)
+            .clipped()
+            .overlay {
+              CardTouchSurface(
+                onTap: { point in
+                  if point.x < width * 0.10 {
+                    change(-1)
+                  } else if point.x > width * 0.90 {
+                    change(1)
+                  } else {
+                    open?()
+                  }
+                },
+                onEnd: { delta, velocity in
+                  let horizontal = abs(delta.width) > abs(delta.height) * 1.4
+                  let commit =
+                    abs(delta.width) > width * 0.19
+                    || (abs(velocity) > 520 && abs(delta.width) > 24)
+                  change(horizontal && commit ? (delta.width < 0 ? 1 : -1) : 0)
+                }, onDrag: { drag = $0 })
+            }
         }
-      }.frame(width: width, height: height + 79)
-        .clipped()
-        .overlay {
-          CardTouchSurface(
-            onTap: { point in
-              if point.x < width * 0.10 {
-                change(-1)
-              } else if point.x > width * 0.90 {
-                change(1)
-              } else {
-                open?()
-              }
-            },
-            onEnd: { delta, velocity in
-              let horizontal = abs(delta.width) > abs(delta.height) * 1.4
-              let commit =
-                abs(delta.width) > width * 0.19 || (abs(velocity) > 520 && abs(delta.width) > 24)
-              change(horizontal && commit ? (delta.width < 0 ? 1 : -1) : 0)
-            }, onDrag: { drag = $0 })
-        }
-    }
-    .frame(height: height + 79)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(
-      "Детали карты, " + card.name + ", " + card.digits(bank.profile)
-        + (bank.isLocked(card) ? ", карта заблокирована" : ", карта активна")
-    )
-    .accessibilityIdentifier("cardCarousel")
-    .accessibilityAddTraits(open == nil ? [] : .isButton)
-    .accessibilityAction { open?() }
-    .accessibilityAdjustableAction { direction in
-      switch direction {
-      case .increment: change(1)
-      case .decrement: change(-1)
-      @unknown default: break
       }
-    }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(
+        "Детали карты, " + card.name + ", " + card.digits(bank.profile)
+          + (bank.isLocked(card) ? ", карта заблокирована" : ", карта активна")
+      )
+      .accessibilityIdentifier("cardCarousel")
+      .accessibilityAddTraits(open == nil ? [] : .isButton)
+      .accessibilityAction { open?() }
+      .accessibilityAdjustableAction { direction in
+        switch direction {
+        case .increment: change(1)
+        case .decrement: change(-1)
+        @unknown default: break
+        }
+      }
   }
   private func change(_ direction: Int) {
     withAnimation(reduce ? nil : .snappy(duration: 0.3)) {
