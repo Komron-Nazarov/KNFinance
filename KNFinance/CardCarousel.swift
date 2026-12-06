@@ -78,7 +78,7 @@ struct CardCarousel: View {
   var open: (() -> Void)? = nil
   @Environment(\.accessibilityReduceMotion) private var reduce
   private let widthFraction: CGFloat = 0.80
-  private let faceAspect: CGFloat = 85.60 / 53.98
+  private let faceAspect: CGFloat = 1.67
   @State private var drag = CGSize.zero
   private var card: CardKind { .at(page) }
 
