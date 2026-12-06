@@ -7,13 +7,12 @@ struct CardFace: View {
   let reflection: CGFloat
   @Environment(\.colorScheme) private var scheme
 
-  private let gold = Color(red: 0.90, green: 0.76, blue: 0.49)
   private var darkWallet: Bool { scheme == .dark }
   private var ink: Color {
     switch kind {
     case .wallet: darkWallet ? .white : Color(white: 0.13)
     case .physical: .white
-    case .premium: Color(red: 0.19, green: 0.13, blue: 0.07)
+    case .premium: Color(white: 0.12)
     }
   }
 
@@ -34,19 +33,14 @@ struct CardFace: View {
           mark(44, colors: [.white, Color(white: 0.77), .white])
             .position(x: 40, y: height * 0.54)
         case .premium:
-          let diameter = min(height * 0.47, width * 0.27)
-          Circle().fill(
-            LinearGradient(
-              colors: [Color(white: 0.25), Color(white: 0.055)], startPoint: .topLeading,
-              endPoint: .bottomTrailing)
-          )
-          .overlay(Circle().strokeBorder(gold, lineWidth: 1.5))
-          .overlay(mark(diameter * 0.73, colors: [gold, .white, gold]))
-          .frame(width: diameter, height: diameter)
+          mark(60, colors: [.black, .gray, .black])
+            .position(x: 48, y: height * 0.50)
         }
         VStack {
           HStack {
-            Text("KN FINANCE").font(.system(size: 10, weight: .bold)).tracking(2)
+            Text("KN FINANCE").font(
+              kind == .premium ? .caption.bold() : .system(size: 10, weight: .bold)
+            ).tracking(2)
             Spacer()
             Image(systemName: locked ? "lock.fill" : "wave.3.right").font(
               .system(size: 14, weight: .medium))
@@ -56,12 +50,15 @@ struct CardFace: View {
             Text(kind.name)
               .font(
                 kind == .premium
-                  ? .system(size: 21, design: .serif)
-                  : .system(size: kind == .physical ? 23 : 17, weight: .semibold))
+                  ? .subheadline.weight(.semibold)
+                  : .system(size: 17, weight: .semibold))
             Spacer(minLength: 6)
-            Text("•• " + digits).font(.system(size: 13, weight: .medium, design: .monospaced))
+            Text("•• " + digits).font(
+              kind == .premium
+                ? .footnote.monospacedDigit()
+                : .system(size: 13, weight: .medium, design: .monospaced))
           }.lineLimit(1).minimumScaleFactor(0.78)
-        }.foregroundStyle(ink).padding(kind == .premium ? 19 : 16)
+        }.foregroundStyle(ink).padding(kind == .premium ? 18 : 16)
       }
     }
   }
@@ -97,50 +94,22 @@ struct CardFace: View {
     case .physical:
       LinearGradient(
         colors: [
-          Color(red: 0.43, green: 0.015, blue: 0.08), Ink.red,
-          Color(red: 0.99, green: 0.17, blue: 0.19),
-        ], startPoint: .bottomLeading, endPoint: .topTrailing)
-      Canvas { context, size in
-        for (index, start) in [0.43, 0.65, 0.87].enumerated() {
-          let top = size.width * start
-          let bottom = top - size.height * 0.48
-          let band = size.width * 0.22
-          var fold = Path()
-          fold.move(to: CGPoint(x: top, y: 0))
-          fold.addLine(to: CGPoint(x: top + band, y: 0))
-          fold.addLine(to: CGPoint(x: bottom + band, y: size.height))
-          fold.addLine(to: CGPoint(x: bottom, y: size.height))
-          fold.closeSubpath()
-          context.fill(
-            fold,
-            with: .linearGradient(
-              Gradient(colors: [.black.opacity(0.30), .white.opacity(index == 1 ? 0.18 : 0.08)]),
-              startPoint: CGPoint(x: top, y: 0),
-              endPoint: CGPoint(x: top + band * 0.80, y: band * 0.4)))
-        }
-      }
+          Color(red: 0.64, green: 0.015, blue: 0.12),
+          Color(red: 0.30, green: 0.01, blue: 0.07),
+        ],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+      EllipticalGradient(
+        colors: [Color(red: 0.96, green: 0.055, blue: 0.19).opacity(0.92), .clear],
+        center: UnitPoint(x: 0.72 + reflection * 0.10, y: 0.12),
+        startRadiusFraction: 0, endRadiusFraction: 0.77)
     case .premium:
       LinearGradient(
         colors: [
-          Color(red: 0.70, green: 0.52, blue: 0.27), Color(red: 0.98, green: 0.90, blue: 0.71),
-          gold, Color(red: 0.77, green: 0.59, blue: 0.34),
-        ], startPoint: .topLeading, endPoint: .bottomTrailing)
-      Canvas { context, size in
-        for i in 0..<48 {
-          var oval = context
-          oval.translateBy(x: size.width * 0.5, y: size.height * 0.5)
-          oval.rotate(by: .degrees(Double(i) * 3.75))
-          let radius = size.height * 0.41
-          oval.stroke(
-            Path(
-              ellipseIn: CGRect(
-                x: -radius, y: -radius * 0.40, width: 2 * radius, height: radius * 0.80)),
-            with: .color(ink.opacity(0.23)), lineWidth: 0.55)
-        }
-      }
-      RoundedRectangle(cornerRadius: 13).strokeBorder(ink.opacity(0.35), lineWidth: 0.65).padding(5)
-      RoundedRectangle(cornerRadius: 11).strokeBorder(.white.opacity(0.50), lineWidth: 0.65)
-        .padding(8)
+          Color(red: 0.68, green: 0.47, blue: 0.19),
+          Color(red: 1, green: 0.88, blue: 0.60),
+          Color(red: 0.77, green: 0.55, blue: 0.26),
+        ],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
     }
   }
 }
