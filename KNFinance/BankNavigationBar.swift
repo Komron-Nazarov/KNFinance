@@ -31,7 +31,16 @@ struct BankNavigationBar: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Namespace private var tabAnimation
+  @State private var width: CGFloat = 0
+  @GestureState private var finger: CGFloat?
+  private let sections: [BankTab] = [.home, .transfers, .history, .more]
+  private var cell: CGFloat { max(1, (width - 96) / 4) }
+  private func center(_ index: Int) -> CGFloat {
+    4 + (CGFloat(index) + 0.5) * cell + (index >= 2 ? 88 : 0)
+  }
+  private func nearest(_ x: CGFloat) -> Int {
+    sections.indices.min { abs(center($0) - x) < abs(center($1) - x) } ?? 0
+  }
 
   var body: some View {
     HStack(spacing: 0) {
@@ -63,11 +72,39 @@ struct BankNavigationBar: View {
         item(.more)
       }.frame(maxWidth: .infinity)
     }
-    .animation(
-      reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.88),
-      value: selection
-    )
     .padding(.horizontal, 4).padding(.vertical, 5)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      width = $0
+    }
+    .background {
+      if width > 0, let index = sections.firstIndex(of: selection) ?? finger.map(nearest) {
+        GeometryReader { geometry in
+          Capsule().fill(.primary.opacity(0.09))
+            .frame(width: max(1, cell - 8), height: geometry.size.height - 12)
+            .position(
+              x: min(center(3), max(center(0), finger ?? center(index))),
+              y: geometry.size.height / 2
+            )
+            .animation(
+              finger == nil && !reduceMotion ? .spring(response: 0.30, dampingFraction: 0.87) : nil,
+              value: finger ?? center(index))
+        }.clipShape(DockShape()).allowsHitTesting(false)
+      }
+    }
+    .simultaneousGesture(
+      DragGesture(minimumDistance: 8)
+        .updating($finger) { value, position, _ in
+          if abs(value.translation.width) > abs(value.translation.height) {
+            position = value.location.x
+          }
+        }
+        .onEnded { value in
+          guard abs(value.translation.width) > abs(value.translation.height) else { return }
+          selection = sections[nearest(value.location.x)]
+        }
+    )
     .background(.regularMaterial, in: DockShape())
     .overlay {
       DockShape()
@@ -96,15 +133,6 @@ struct BankNavigationBar: View {
       }
       .foregroundStyle(selected ? Color.primary : .secondary)
       .frame(maxWidth: .infinity, minHeight: 46)
-      .background {
-        if selected {
-          Capsule()
-            .fill(Color.primary.opacity(0.09))
-            .matchedGeometryEffect(id: "activeTab", in: tabAnimation)
-            .padding(.horizontal, 3)
-            .padding(.vertical, 2)
-        }
-      }
       .contentShape(Rectangle())
     }
     .accessibilityLabel(tab.rawValue)

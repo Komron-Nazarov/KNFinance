@@ -116,7 +116,9 @@ import XCTest
     app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
     app.launch()
     let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
-    tabs.buttons["История"].tap()
+    let middle = CGVector(dx: 0.5, dy: 0.5)
+    tabs.buttons["Главная"].coordinate(withNormalizedOffset: middle).press(forDuration: 0.12,
+      thenDragTo: tabs.buttons["История"].coordinate(withNormalizedOffset: middle))
     XCTAssertTrue(app.navigationBars["История"].waitForExistence(timeout: 4))
     capture("KN-History")
     app.buttons["Входящие"].tap()

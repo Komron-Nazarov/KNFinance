@@ -29,15 +29,18 @@ struct CardFace: View {
       let height = geometry.size.height
       ZStack {
         artwork
-        if kind == .physical {
-          physicalLayout
-        } else {
+        Group {
           if kind == .wallet {
             mark(
               min(width * 0.23, height * 0.50),
               colors: darkWallet ? [.gray, .white, .gray] : [.black, .gray, .black]
             )
             .position(x: width * 0.77, y: height * 0.52)
+          }
+          if kind == .physical {
+            chip.position(x: 34, y: height * 0.52)
+            mark(min(width * 0.22, height * 0.45), colors: [.white, Color(white: 0.78), .white])
+              .position(x: width * 0.77, y: height * 0.50)
           }
           VStack {
             HStack {
@@ -67,48 +70,32 @@ struct CardFace: View {
     }
   }
 
-  private var physicalLayout: some View {
-    VStack(alignment: .leading, spacing: 5) {
-      HStack {
-        mark(28, colors: [.white, Color(white: 0.8), .white])
-        Text("KN FINANCE").font(.system(size: 11, weight: .bold)).tracking(1.8)
-        Spacer()
-        Text(kind.name).font(.caption.weight(.medium))
+  private var chip: some View {
+    Canvas { context, size in
+      context.scaleBy(x: size.width / 36, y: size.height / 27)
+      let chip = CGRect(x: 0, y: 0, width: 36, height: 27)
+      context.fill(
+        Path(roundedRect: chip, cornerRadius: 5),
+        with: .linearGradient(
+          Gradient(colors: [.init(white: 0.72), .white, .init(white: 0.55)]),
+          startPoint: .zero, endPoint: CGPoint(x: 36, y: 27)))
+      let etch = GraphicsContext.Shading.color(.black.opacity(0.45))
+      context.stroke(
+        Path(roundedRect: CGRect(x: 11, y: 7, width: 14, height: 13), cornerRadius: 3),
+        with: etch, lineWidth: 0.8)
+      var contacts = Path()
+      for y in [8, 19] {
+        contacts.move(to: CGPoint(x: 0, y: y))
+        contacts.addLine(to: CGPoint(x: 12, y: y))
+        contacts.move(to: CGPoint(x: 24, y: y))
+        contacts.addLine(to: CGPoint(x: 36, y: y))
       }
-      Spacer(minLength: 2)
-      HStack(spacing: 8) {
-        Canvas { context, size in
-          context.scaleBy(x: size.width / 36, y: size.height / 27)
-          let chip = CGRect(x: 0, y: 0, width: 36, height: 27)
-          context.fill(
-            Path(roundedRect: chip, cornerRadius: 5),
-            with: .linearGradient(
-              Gradient(colors: [.init(white: 0.72), .white, .init(white: 0.55)]),
-              startPoint: .zero, endPoint: CGPoint(x: 36, y: 27)))
-          let etch = GraphicsContext.Shading.color(.black.opacity(0.45))
-          context.stroke(
-            Path(roundedRect: CGRect(x: 11, y: 7, width: 14, height: 13), cornerRadius: 3),
-            with: etch, lineWidth: 0.8)
-          var contacts = Path()
-          for y in [8, 19] {
-            contacts.move(to: CGPoint(x: 0, y: y))
-            contacts.addLine(to: CGPoint(x: 12, y: y))
-            contacts.move(to: CGPoint(x: 24, y: y))
-            contacts.addLine(to: CGPoint(x: 36, y: y))
-          }
-          contacts.move(to: CGPoint(x: 18, y: 0))
-          contacts.addLine(to: CGPoint(x: 18, y: 7))
-          contacts.move(to: CGPoint(x: 18, y: 20))
-          contacts.addLine(to: CGPoint(x: 18, y: 27))
-          context.stroke(contacts, with: etch, lineWidth: 0.8)
-        }.frame(width: 36, height: 27)
-        Image(systemName: locked ? "lock.fill" : "wave.3.right").font(.subheadline)
-      }
-      Text("••••  ••••  ••••  " + digits)
-        .font(.system(size: 17, weight: .medium, design: .monospaced))
-        .tracking(1).lineLimit(1).minimumScaleFactor(0.65)
-        .padding(.top, 3)
-    }.padding(18).foregroundStyle(.white)
+      contacts.move(to: CGPoint(x: 18, y: 0))
+      contacts.addLine(to: CGPoint(x: 18, y: 7))
+      contacts.move(to: CGPoint(x: 18, y: 20))
+      contacts.addLine(to: CGPoint(x: 18, y: 27))
+      context.stroke(contacts, with: etch, lineWidth: 0.8)
+    }.frame(width: 36, height: 27)
   }
 
   private func mark(_ size: CGFloat, colors: [Color]) -> some View {
@@ -128,10 +115,13 @@ struct CardFace: View {
           : [Color(white: 0.96), Color(white: 0.81), Color(white: 0.96)],
         startPoint: .topLeading, endPoint: .bottomTrailing)
       Canvas { context, size in
-        let center = CGPoint(x: size.width * 0.77, y: size.height * 0.52)
+        let center =
+          darkWallet
+          ? CGPoint(x: size.width * 1.23, y: -size.height * 0.35)
+          : CGPoint(x: size.width * 0.77, y: size.height * 0.52)
         let first = size.width * 0.145
-        for i in 0..<29 {
-          let radius = first + CGFloat(i) * 3.4
+        for i in 0..<(darkWallet ? 18 : 29) {
+          let radius = first + CGFloat(i) * (darkWallet ? 12 : 3.4)
           let ring = CGRect(
             x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)
           context.stroke(
@@ -217,6 +207,10 @@ struct CardFace: View {
           .init(color: ivory.opacity(0.92), location: 0.55 + reflection * 0.12),
           .init(color: bronze.opacity(0.32), location: 1),
         ])
+        context.stroke(
+          edge.offsetBy(dx: 3.5, dy: 1.5), with: .color(bronze.opacity(0.22)), lineWidth: 0.45)
+        context.stroke(
+          edge.offsetBy(dx: 7, dy: 3), with: .color(ivory.opacity(0.45)), lineWidth: 0.4)
         context.stroke(
           edge,
           with: .linearGradient(
