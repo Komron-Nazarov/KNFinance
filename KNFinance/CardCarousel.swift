@@ -75,6 +75,7 @@ enum CardKind: String, CaseIterable {
 struct CardCarousel: View {
   let bank: Bank
   @Binding var page: Int
+  var backVisible = false
   var open: (() -> Void)? = nil
   @Environment(\.accessibilityReduceMotion) private var reduce
   private let widthFraction: CGFloat = 0.80
@@ -103,7 +104,7 @@ struct CardCarousel: View {
               let y = reduce || !active ? 0 : min(1, max(-1, drag.height / 65))
               CardDisplay(
                 kind: kind, digits: kind.digits(bank.profile), locked: bank.isLocked(kind),
-                selected: active,
+                selected: active, flipped: active && backVisible, owner: bank.profile.name,
                 tiltX: x, tiltY: y, height: height
               )
               .frame(width: cardWidth)
@@ -135,7 +136,8 @@ struct CardCarousel: View {
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(
-        "Детали карты, " + card.name + ", " + card.digits(bank.profile)
+        (backVisible ? "Оборот карты, " : "Детали карты, ") + card.name + ", "
+          + card.digits(bank.profile)
           + (bank.isLocked(card) ? ", карта заблокирована" : ", карта активна")
       )
       .accessibilityIdentifier("cardCarousel")
@@ -160,7 +162,8 @@ struct CardCarousel: View {
 private struct CardDisplay: View {
   let kind: CardKind
   let digits: String
-  let locked, selected: Bool
+  let locked, selected, flipped: Bool
+  let owner: String
   let tiltX, tiltY, height: CGFloat
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduce
@@ -169,16 +172,40 @@ private struct CardDisplay: View {
 
   var body: some View {
     VStack(spacing: -3) {
-      CardFace(
-        kind: kind, digits: digits, locked: locked, reflection: locked ? 0 : tiltX * 0.45 + sweep
-      )
+      ZStack {
+        CardFace(
+          kind: kind, digits: digits, locked: locked, reflection: locked ? 0 : tiltX * 0.45 + sweep
+        )
+        .clipShape(.rect(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.18)))
+        .background(RoundedRectangle(cornerRadius: 18).fill(glow).offset(y: 2 + abs(tiltY) * 2))
+        .modifier(FlipSide(angle: flipped ? 180 : 0))
+        VStack(alignment: .leading, spacing: 10) {
+          if kind != .wallet { Rectangle().fill(.black.opacity(0.75)).frame(height: height * 0.19) }
+          VStack(alignment: .leading, spacing: 5) {
+            Text(kind.name).font(.caption.bold())
+            Text("••••  " + digits).font(.title3.monospacedDigit())
+            Spacer(minLength: 2)
+            Text(owner).font(.headline)
+            Text("KN FINANCE").font(.caption2.bold()).tracking(2)
+          }.padding(.horizontal, 18)
+        }.padding(.vertical, 15).frame(
+          maxWidth: .infinity, maxHeight: .infinity, alignment: .leading
+        )
+        .foregroundStyle(kind == .premium ? Color.black : kind == .physical ? .white : .primary)
+        .background(
+          LinearGradient(
+            colors: kind == .premium
+              ? [
+                Color(red: 0.97, green: 0.86, blue: 0.66),
+                Color(red: 0.75, green: 0.56, blue: 0.33),
+              ] : kind == .physical ? [Ink.red, .black] : [Ink.background, Ink.surface],
+            startPoint: .topLeading, endPoint: .bottomTrailing)
+        )
+        .clipShape(.rect(cornerRadius: 18))
+        .modifier(FlipSide(angle: flipped ? 0 : -180))
+      }
       .frame(height: height)
-      .clipShape(.rect(cornerRadius: 18))
-      .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.18)))
-      .background(
-        RoundedRectangle(cornerRadius: 18).fill(glow)
-          .offset(y: 2 + abs(tiltY) * 2)
-      )
       .rotation3DEffect(.degrees(-tiltY * 8), axis: (1, 0, 0))
       .rotation3DEffect(.degrees(tiltX * 10), axis: (0, 1, 0))
       .zIndex(1)
@@ -241,5 +268,17 @@ private struct PedestalHighlight: View {
         Ellipse().strokeBorder(glint, lineWidth: 1.4)
       }
     }
+  }
+}
+
+private struct FlipSide: AnimatableModifier {
+  var angle: Double
+  var animatableData: Double {
+    get { angle }
+    set { angle = newValue }
+  }
+  func body(content: Content) -> some View {
+    content.opacity(abs(angle) < 90 ? 1 : 0)
+      .rotation3DEffect(.degrees(angle), axis: (0, 1, 0), perspective: 0.48)
   }
 }

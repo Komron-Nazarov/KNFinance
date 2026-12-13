@@ -37,8 +37,10 @@ struct CardFace: View {
             )
             .position(x: width * 0.77, y: height * 0.52)
           }
-          if kind == .physical {
+          if kind != .wallet {
             chip.position(x: 34, y: height * 0.52)
+          }
+          if kind == .physical {
             mark(min(width * 0.22, height * 0.45), colors: [.white, Color(white: 0.78), .white])
               .position(x: width * 0.77, y: height * 0.50)
           }
@@ -53,7 +55,7 @@ struct CardFace: View {
             }
             Spacer()
             HStack(alignment: .lastTextBaseline) {
-              Text(kind == .premium ? "Premium Card" : kind.name)
+              Text(kind.name)
                 .font(
                   kind == .premium
                     ? .subheadline.weight(.semibold)
@@ -115,13 +117,10 @@ struct CardFace: View {
           : [Color(white: 0.96), Color(white: 0.81), Color(white: 0.96)],
         startPoint: .topLeading, endPoint: .bottomTrailing)
       Canvas { context, size in
-        let center =
-          darkWallet
-          ? CGPoint(x: size.width * 1.23, y: -size.height * 0.35)
-          : CGPoint(x: size.width * 0.77, y: size.height * 0.52)
+        let center = CGPoint(x: size.width * 0.77, y: size.height * 0.52)
         let first = size.width * 0.145
-        for i in 0..<(darkWallet ? 18 : 29) {
-          let radius = first + CGFloat(i) * (darkWallet ? 12 : 3.4)
+        for i in 0..<29 {
+          let radius = first + CGFloat(i) * 3.4
           let ring = CGRect(
             x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)
           context.stroke(
@@ -207,10 +206,14 @@ struct CardFace: View {
           .init(color: ivory.opacity(0.92), location: 0.55 + reflection * 0.12),
           .init(color: bronze.opacity(0.32), location: 1),
         ])
-        context.stroke(
-          edge.offsetBy(dx: 3.5, dy: 1.5), with: .color(bronze.opacity(0.22)), lineWidth: 0.45)
-        context.stroke(
-          edge.offsetBy(dx: 7, dy: 3), with: .color(ivory.opacity(0.45)), lineWidth: 0.4)
+        for line in 1...7 {
+          let offset = CGFloat(line) * 2.3
+          context.stroke(
+            edge.offsetBy(dx: offset, dy: offset * 0.42),
+            with: .linearGradient(
+              foil, startPoint: .zero, endPoint: CGPoint(x: w * 0.55, y: h * 0.75)),
+            lineWidth: line.isMultiple(of: 3) ? 0.7 : 0.4)
+        }
         context.stroke(
           edge,
           with: .linearGradient(

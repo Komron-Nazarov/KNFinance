@@ -34,6 +34,7 @@ struct ContentView: View {
   @State private var tab = BankTab.home
   @AppStorage("appearance.theme") private var theme = AppTheme.system
   @State private var showingCard = false
+  @State private var backVisible = false
   @State private var page = 0
   private var card: CardKind { .at(page) }
   @State private var historyRoot = UUID()
@@ -164,14 +165,25 @@ struct ContentView: View {
       .background(primary ? Ink.red : Ink.surface, in: .rect(cornerRadius: 14))
   }
 
+  private func flipCard() {
+    withAnimation(reduce ? nil : .easeInOut(duration: 0.48)) { backVisible.toggle() }
+  }
+
   private var cardDetails: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 18) {
-        CardCarousel(bank: bank, page: $page)
+        CardCarousel(bank: bank, page: $page, backVisible: backVisible, open: flipCard)
           .background {
             CardBackdrop(kind: card, locked: bank.isLocked(card))
               .id(card).transition(.opacity)
           }
+        Button(action: flipCard) {
+          Label(
+            backVisible ? "Показать лицевую сторону" : "Перевернуть карту",
+            systemImage: "arrow.triangle.2.circlepath")
+        }.buttonStyle(.bordered).frame(maxWidth: .infinity)
+          .onChange(of: page) { backVisible = false }
+          .onDisappear { backVisible = false }
         VStack(alignment: .leading, spacing: 14) {
           Label(
             bank.isLocked(card) ? "Карта заблокирована" : "Карта активна",
@@ -190,58 +202,61 @@ struct ContentView: View {
   }
 
   var body: some View {
-    TabView(selection: $tab) {
-      NavigationStack { home.navigationDestination(isPresented: $showingCard) { cardDetails } }
-        .toolbar(.hidden, for: .tabBar).tabItem { Label("Главная", systemImage: "house") }.tag(
-          BankTab.home)
-      NavigationStack {
-        TransferHub(bank: bank, send: { transfer = true }, scan: { scanner = true })
-      }.toolbar(.hidden, for: .tabBar).tabItem {
-        Label("Переводы", systemImage: "arrow.left.arrow.right")
-      }.tag(BankTab.transfers)
-      NavigationStack { HistoryView(bank: bank) }.id(historyRoot)
-        .toolbar(.hidden, for: .tabBar).tabItem {
-          Label("История", systemImage: "clock.arrow.circlepath")
-        }.tag(BankTab.history)
-      NavigationStack {
-        List {
-          Section {
-            LabeledContent("Демопрофиль", value: bank.profile.name)
-            LabeledContent("Режим", value: bank.remote ? "Демо API" : "На устройстве")
-          }
-          Section("Оформление") {
-            Picker("Тема", selection: $theme) {
-              ForEach(AppTheme.allCases, id: \.self) { Text($0.title).tag($0) }
-            }.pickerStyle(.menu).accessibilityIdentifier("theme")
-          }
-          Section {
-            NavigationLink {
-              JournalView()
-            } label: {
-              Label("Личный журнал", systemImage: "book")
+    VStack(spacing: 0) {
+      TabView(selection: $tab) {
+        NavigationStack { home.navigationDestination(isPresented: $showingCard) { cardDetails } }
+          .toolbar(.hidden, for: .tabBar).tabItem { Label("Главная", systemImage: "house") }.tag(
+            BankTab.home)
+        NavigationStack {
+          TransferHub(bank: bank, send: { transfer = true }, scan: { scanner = true })
+        }.toolbar(.hidden, for: .tabBar).tabItem {
+          Label("Переводы", systemImage: "arrow.left.arrow.right")
+        }.tag(BankTab.transfers)
+        NavigationStack { HistoryView(bank: bank) }.id(historyRoot)
+          .toolbar(.hidden, for: .tabBar).tabItem {
+            Label("История", systemImage: "clock.arrow.circlepath")
+          }.tag(BankTab.history)
+        NavigationStack {
+          List {
+            Section {
+              LabeledContent("Демопрофиль", value: bank.profile.name)
+              LabeledContent("Режим", value: bank.remote ? "Демо API" : "На устройстве")
             }
-            Button {
-              settings = true
-            } label: {
-              Label("Демо-настройки", systemImage: "slider.horizontal.3")
+            Section("Оформление") {
+              Picker("Тема", selection: $theme) {
+                ForEach(AppTheme.allCases, id: \.self) { Text($0.title).tag($0) }
+              }.pickerStyle(.menu).accessibilityIdentifier("theme")
             }
-          }
-        }.navigationTitle("Профиль")
-      }.id(profileRoot).toolbar(.hidden, for: .tabBar).tabItem {
-        Label("Профиль", systemImage: "person.crop.circle")
-      }.tag(
-        BankTab.profile)
-      Services(
-        bank: bank, path: $servicesPath, theme: $theme, scan: { scanner = true },
-        configure: { settings = true }
-      )
-      .task(id: requestedPage) {
-        guard let requestedPage else { return }
-        servicesPath = [requestedPage]
-        self.requestedPage = nil
+            Section {
+              NavigationLink {
+                JournalView()
+              } label: {
+                Label("Личный журнал", systemImage: "book")
+              }
+              Button {
+                settings = true
+              } label: {
+                Label("Демо-настройки", systemImage: "slider.horizontal.3")
+              }
+            }
+          }.navigationTitle("Профиль")
+        }.id(profileRoot).toolbar(.hidden, for: .tabBar).tabItem {
+          Label("Профиль", systemImage: "person.crop.circle")
+        }.tag(
+          BankTab.profile)
+        Services(
+          bank: bank, path: $servicesPath, theme: $theme, scan: { scanner = true },
+          configure: { settings = true }
+        )
+        .task(id: requestedPage) {
+          guard let requestedPage else { return }
+          servicesPath = [requestedPage]
+          self.requestedPage = nil
+        }
+        .toolbar(.hidden, for: .tabBar).tabItem { Label("Ещё", systemImage: "ellipsis.circle") }
+        .tag(
+          BankTab.more)
       }
-      .toolbar(.hidden, for: .tabBar).tabItem { Label("Ещё", systemImage: "ellipsis.circle") }.tag(
-        BankTab.more)
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       BankNavigationBar(selection: $tab) { scanner = true }

@@ -50,6 +50,10 @@ import XCTest
     XCTAssertTrue(carousel.label.contains("Основная"))
     capture("Backdrop-Physical", screenshot: carousel.screenshot())
     carousel.tap()
+    app.buttons["Перевернуть карту"].tap()
+    XCTAssertTrue(carousel.label.contains("Оборот карты"))
+    carousel.tap()
+    XCTAssertTrue(app.buttons["Перевернуть карту"].exists)
     app.buttons["Заблокировать карту"].tap()
     XCTAssertTrue(carousel.label.contains("заблокирована"))
     carousel.swipeLeft()
@@ -111,14 +115,23 @@ import XCTest
     add(image)
   }
 
-  func testTabNavigation() {
+  func testDragAcrossScannerToHistory() {
     let app = XCUIApplication()
-    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
     app.launch()
     let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
     let middle = CGVector(dx: 0.5, dy: 0.5)
     tabs.buttons["Главная"].coordinate(withNormalizedOffset: middle).press(forDuration: 0.12,
       thenDragTo: tabs.buttons["История"].coordinate(withNormalizedOffset: middle))
+    XCTAssertTrue(app.navigationBars["История"].waitForExistence(timeout: 4), app.debugDescription)
+    XCTAssertTrue(tabs.buttons["История"].isSelected)
+  }
+
+  func testTabNavigation() {
+    let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
+    app.launch()
+    let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
+    tabs.buttons["История"].tap()
     XCTAssertTrue(app.navigationBars["История"].waitForExistence(timeout: 4))
     capture("KN-History")
     app.buttons["Входящие"].tap()

@@ -31,19 +31,33 @@ struct BankNavigationBar: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var width: CGFloat = 0
   @GestureState private var finger: CGFloat?
   private let sections: [BankTab] = [.home, .transfers, .history, .more]
-  private var cell: CGFloat { max(1, (width - 96) / 4) }
-  private func center(_ index: Int) -> CGFloat {
-    4 + (CGFloat(index) + 0.5) * cell + (index >= 2 ? 88 : 0)
-  }
-  private func nearest(_ x: CGFloat) -> Int {
-    sections.indices.min { abs(center($0) - x) < abs(center($1) - x) } ?? 0
+  var body: some View {
+    GeometryReader { geometry in dock(width: geometry.size.width) }
+      .frame(height: 64)
+      .padding(.top, 24)
+      .padding(.horizontal, 6).padding(.bottom, 2)
+      .buttonStyle(.plain)
+      .accessibilityElement(children: .contain).accessibilityIdentifier("bankNavigation")
   }
 
-  var body: some View {
-    HStack(spacing: 0) {
+  private func dock(width: CGFloat) -> some View {
+    let cell = max(1, (width - 96) / 4)
+    func center(_ index: Int) -> CGFloat {
+      4 + (CGFloat(index) + 0.5) * cell + (index >= 2 ? 88 : 0)
+    }
+    func nearest(_ x: CGFloat) -> Int {
+      sections.indices.min { abs(center($0) - x) < abs(center($1) - x) } ?? 0
+    }
+    func selectUnderFinger(_ value: DragGesture.Value) {
+      guard abs(value.translation.width) > abs(value.translation.height) else { return }
+      let target = sections[nearest(value.location.x)]
+      if selection != target {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { selection = target }
+      }
+    }
+    return HStack(spacing: 0) {
       HStack(spacing: 0) {
         item(.home)
         item(.transfers)
@@ -73,11 +87,6 @@ struct BankNavigationBar: View {
       }.frame(maxWidth: .infinity)
     }
     .padding(.horizontal, 4).padding(.vertical, 5)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
-    }
     .background {
       if width > 0, let index = sections.firstIndex(of: selection) ?? finger.map(nearest) {
         GeometryReader { geometry in
@@ -93,17 +102,16 @@ struct BankNavigationBar: View {
         }.clipShape(DockShape()).allowsHitTesting(false)
       }
     }
-    .simultaneousGesture(
+    .contentShape(Rectangle())
+    .highPriorityGesture(
       DragGesture(minimumDistance: 8)
         .updating($finger) { value, position, _ in
           if abs(value.translation.width) > abs(value.translation.height) {
             position = value.location.x
           }
         }
-        .onEnded { value in
-          guard abs(value.translation.width) > abs(value.translation.height) else { return }
-          selection = sections[nearest(value.location.x)]
-        }
+        .onChanged(selectUnderFinger)
+        .onEnded(selectUnderFinger)
     )
     .background(.regularMaterial, in: DockShape())
     .overlay {
@@ -111,10 +119,6 @@ struct BankNavigationBar: View {
         .stroke(.primary.opacity(0.12), lineWidth: 1)
         .allowsHitTesting(false)
     }.shadow(color: .black.opacity(scheme == .dark ? 0.22 : 0.08), radius: 6, y: 2)
-    .padding(.top, 24)
-    .padding(.horizontal, 6).padding(.bottom, 2)
-    .buttonStyle(.plain)
-    .accessibilityElement(children: .contain).accessibilityIdentifier("bankNavigation")
   }
 
   private func item(_ tab: BankTab) -> some View {
@@ -137,7 +141,6 @@ struct BankNavigationBar: View {
     }
     .accessibilityLabel(tab.rawValue)
     .accessibilityAddTraits(selected ? .isSelected : [])
-    .accessibilityShowsLargeContentViewer { Label(tab.rawValue, systemImage: tab.symbol) }
   }
 }
 
