@@ -189,7 +189,9 @@ struct ProviderList: View {
 struct ProviderBadge: View {
   let provider: Provider
   var size: CGFloat = 44
+  @Environment(\.colorScheme) private var scheme
   var body: some View {
+    let dark = scheme == .dark
     let shape = RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
     Group {
       if let mark = provider.mark {
@@ -198,13 +200,14 @@ struct ProviderBadge: View {
         Image(systemName: provider.symbol).font(.system(size: size * 0.38, weight: .semibold))
       }
     }
-    .foregroundStyle(.white)
+    .foregroundStyle(dark ? Color.white : Color(white: 0.12))
     .frame(width: size, height: size)
     .background {
-      shape.fill(LinearGradient(colors: [Color(white: 0.22), Color(white: 0.07)],
+      shape.fill(LinearGradient(colors: dark ? [Color(white: 0.22), Color(white: 0.07)] : [.white, Color(white: 0.9)],
                                 startPoint: .topLeading, endPoint: .bottomTrailing))
         .overlay(shape.strokeBorder(
-          LinearGradient(colors: [Ink.platinum.opacity(0.9), Ink.platinum.opacity(0.15)],
+          LinearGradient(colors: dark ? [Ink.platinum.opacity(0.9), Ink.platinum.opacity(0.15)]
+                                      : [Color.black.opacity(0.14), Color.black.opacity(0.04)],
                          startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8))
     }
     .accessibilityHidden(true)

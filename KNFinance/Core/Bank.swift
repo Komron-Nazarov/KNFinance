@@ -116,6 +116,25 @@ struct Operation: Identifiable, Codable, Equatable {
     } catch { problem = "Не удалось прочитать историю." }
   }
 
+  /// Убирает демо-данные: возвращает короткую стартовую историю.
+  func clearShowcase() {
+    guard !remote, pending == nil,
+      let url = Bundle.main.url(forResource: "seed", withExtension: "json"),
+      let data = try? Data(contentsOf: url),
+      let ops = try? JSONDecoder().decode([Operation].self, from: data)
+    else { return }
+    defaults.set(data, forKey: "bank.local.v1")
+    moves = []
+    defaults.removeObject(forKey: "bank.moves." + profile.rawValue)
+    entries = ops
+    ready = true
+    problem = nil
+    feedback += 1
+  }
+
+  /// В истории сейчас демо-данные.
+  var showsShowcase: Bool { entries.contains { $0.id.hasPrefix("demo-") } }
+
   /// Заменяет локальную историю демо-данными для показа (переводы, платежи, покупки за три месяца).
   func loadShowcase(now: Date = .now) {
     guard !remote, pending == nil else { return }

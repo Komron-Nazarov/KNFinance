@@ -190,15 +190,20 @@ struct MarkBadge: View {
   let symbol: String
   var size: CGFloat = 40
   var round = false
+  @Environment(\.colorScheme) private var scheme
 
   var body: some View {
-    let fill = LinearGradient(colors: [Color(white: 0.22), Color(white: 0.07)],
+    let dark = scheme == .dark
+    // В светлой теме — светлая «фарфоровая» подложка с тёмным символом, в тёмной — графит.
+    let fill = LinearGradient(colors: dark ? [Color(white: 0.22), Color(white: 0.07)]
+                                           : [.white, Color(white: 0.9)],
                               startPoint: .topLeading, endPoint: .bottomTrailing)
-    let edge = LinearGradient(colors: [Ink.platinum.opacity(0.9), Ink.platinum.opacity(0.15)],
+    let edge = LinearGradient(colors: dark ? [Ink.platinum.opacity(0.9), Ink.platinum.opacity(0.15)]
+                                           : [Color.black.opacity(0.14), Color.black.opacity(0.04)],
                               startPoint: .topLeading, endPoint: .bottomTrailing)
     Image(systemName: symbol)
       .font(.system(size: size * 0.4, weight: .semibold))
-      .foregroundStyle(.white)
+      .foregroundStyle(dark ? Color.white : Color(white: 0.12))
       .frame(width: size, height: size)
       .background {
         if round {
