@@ -174,7 +174,11 @@ struct ScanQR: View {
                   message = $0
                 })
             } else {
-              Image("Monogram").resizable().scaledToFit().frame(width: 80).opacity(0.65)
+              Color.white.opacity(0.72)
+                .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
+                .frame(width: 86, height: 86)
+                .shadow(color: Ink.red.opacity(0.5), radius: 18)
+                .accessibilityHidden(true)
             }
             TimelineView(.animation(minimumInterval: 1 / 24, paused: reduce || accepted)) {
               tick in

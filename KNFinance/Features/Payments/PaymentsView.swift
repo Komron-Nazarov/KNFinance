@@ -29,7 +29,7 @@ struct PaymentsSection: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       if !bank.templates.isEmpty {
-        Text("Шаблоны").font(.title3.bold())
+        SectionTitle("Шаблоны")
         ScrollView(.horizontal) {
           HStack(spacing: 10) {
             ForEach(bank.templates) { template in
@@ -41,71 +41,85 @@ struct PaymentsSection: View {
                   }
                 }
             }
-          }.padding(.horizontal, 20)
+          }.padding(.horizontal, 20).padding(.vertical, 2)
         }
         .scrollIndicators(.hidden).padding(.horizontal, -20)
       }
 
-      Text("Оплата услуг").font(.title3.bold())
+      SectionTitle("Оплата услуг").padding(.top, 6)
       Button { open(PaymentDraft()) } label: { topUpBanner }
         .buttonStyle(PressScaleStyle())
         .accessibilityIdentifier("payments.topup")
 
-      LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-        ForEach(PaymentGroup.allCases.filter { $0 != .mobile }) { group in
+      VStack(spacing: 0) {
+        let groups = PaymentGroup.allCases.filter { $0 != .mobile }
+        ForEach(Array(groups.enumerated()), id: \.element) { index, group in
           NavigationLink {
             ProviderList(group: group, open: open).bankEntrance()
           } label: {
-            GroupTile(group: group)
-          }.buttonStyle(PressScaleStyle())
+            GroupRow(group: group)
+          }.buttonStyle(.plain)
+          if index < groups.count - 1 { Divider().overlay(Ink.hairline).padding(.leading, 66) }
         }
       }
+      .card(22)
     }
   }
 
+  /// Пополнение телефона: графитовая плитка с красным свечением и монограммами операторов.
   private var topUpBanner: some View {
     HStack(spacing: 14) {
-      Image(systemName: "iphone.gen3.radiowaves.left.and.right")
-        .font(.system(size: 22, weight: .semibold))
-        .frame(width: 48, height: 48)
-        .background(.white.opacity(0.16), in: .rect(cornerRadius: 14, style: .continuous))
+      ZStack {
+        ForEach(Array(Provider.all.filter { $0.group == .mobile }.enumerated()), id: \.element.id) { index, provider in
+          Text(provider.mark ?? "")
+            .font(.system(size: 12, weight: .bold, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(width: 26, height: 26)
+            .background(Circle().fill(Color(white: 0.16)))
+            .overlay(Circle().strokeBorder(Ink.gold.opacity(0.6), lineWidth: 0.75))
+            .offset(x: CGFloat(index) * 13 - 19)
+        }
+      }
+      .frame(width: 66, height: 30)
       VStack(alignment: .leading, spacing: 3) {
         Text("Пополнить телефон").font(.headline)
-        Text("Tcell, MegaFon, Babilon-Mobile, ZET-Mobile").font(.caption).opacity(0.8)
-          .lineLimit(1).minimumScaleFactor(0.8)
+        Text("Оператор определится по номеру").font(.caption).foregroundStyle(.white.opacity(0.6))
       }
       Spacer(minLength: 4)
-      Text("0%").font(.caption.weight(.bold))
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(.white.opacity(0.18), in: Capsule())
+      Image(systemName: "arrow.up.right").font(.system(size: 14, weight: .bold))
+        .frame(width: 32, height: 32)
+        .background(Ink.red.gradient, in: Circle())
     }
     .foregroundStyle(.white)
     .padding(16)
     .background {
-      LinearGradient(
-        colors: [Color(red: 0.36, green: 0.16, blue: 0.70), Color(red: 0.62, green: 0.22, blue: 0.80)],
-        startPoint: .leading, endPoint: .trailing)
+      ZStack {
+        LinearGradient(colors: [Color(white: 0.13), Color(white: 0.05)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+        RadialGradient(colors: [Ink.red.opacity(0.45), .clear],
+                       center: .bottomTrailing, startRadius: 0, endRadius: 190)
+      }
     }
-    .clipShape(.rect(cornerRadius: 20, style: .continuous))
+    .clipShape(.rect(cornerRadius: 22, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+      .strokeBorder(.white.opacity(0.10), lineWidth: 0.5))
   }
 }
 
 private struct TemplateChip: View {
   let template: PaymentTemplate
   var body: some View {
-    let tint = template.provider?.tint ?? Ink.red
-    VStack(alignment: .leading, spacing: 10) {
-      Image(systemName: template.provider?.symbol ?? "doc.text")
-        .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-        .frame(width: 34, height: 34)
-        .background(tint.gradient, in: Circle())
+    VStack(alignment: .leading, spacing: 12) {
+      if let provider = template.provider {
+        ProviderBadge(provider: provider, size: 34)
+      }
       VStack(alignment: .leading, spacing: 2) {
         Text(template.name).font(.subheadline.weight(.semibold)).lineLimit(1)
         Text(money(template.amount)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
       }
     }
     .padding(12).frame(width: 128, alignment: .leading)
-    .background(Ink.surface, in: .rect(cornerRadius: 18, style: .continuous))
+    .card(18)
   }
 }
 
@@ -118,24 +132,21 @@ func providersCount(_ count: Int) -> String {
   return "\(count) \(word)"
 }
 
-private struct GroupTile: View {
+private struct GroupRow: View {
   let group: PaymentGroup
   var body: some View {
-    HStack(spacing: 10) {
-      Image(systemName: group.symbol).font(.system(size: 16, weight: .semibold))
-        .foregroundStyle(Ink.red)
-        .frame(width: 38, height: 38)
-        .background(Ink.red.opacity(0.12), in: Circle())
+    HStack(spacing: 14) {
+      GlyphBadge(symbol: group.symbol, size: 38)
       VStack(alignment: .leading, spacing: 2) {
-        Text(group.shortTitle).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        Text(group.title).font(.subheadline.weight(.semibold))
         Text(providersCount(Provider.all.filter { $0.group == group }.count))
-          .font(.caption2).foregroundStyle(.secondary)
+          .font(.caption).foregroundStyle(.secondary)
       }
       Spacer(minLength: 0)
+      Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
     }
-    .padding(12)
-    .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-    .background(Ink.surface, in: .rect(cornerRadius: 18, style: .continuous))
+    .padding(.horizontal, 14).padding(.vertical, 12)
+    .contentShape(Rectangle())
   }
 }
 
@@ -145,38 +156,58 @@ struct ProviderList: View {
   let open: (PaymentDraft) -> Void
 
   var body: some View {
-    List {
-      ForEach(Provider.all.filter { $0.group == group }) { provider in
-        Button { open(PaymentDraft(provider: provider)) } label: {
-          HStack(spacing: 12) {
-            ProviderBadge(provider: provider, size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-              Text(provider.name).font(.headline)
-              Text("Без комиссии · " + provider.fieldTitle.lowercased())
-                .font(.caption).foregroundStyle(.secondary)
+    ScrollView {
+      VStack(spacing: 0) {
+        let providers = Provider.all.filter { $0.group == group }
+        ForEach(Array(providers.enumerated()), id: \.element.id) { index, provider in
+          Button { open(PaymentDraft(provider: provider)) } label: {
+            HStack(spacing: 14) {
+              ProviderBadge(provider: provider, size: 42)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(provider.name).font(.headline)
+                Text("Без комиссии · " + provider.fieldTitle.lowercased())
+                  .font(.caption).foregroundStyle(.secondary)
+              }
+              Spacer()
+              Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
-            Spacer()
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-          }.contentShape(Rectangle())
+            .padding(14).contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          if index < providers.count - 1 { Divider().overlay(Ink.hairline).padding(.leading, 70) }
         }
-        .buttonStyle(.plain)
-        .listRowBackground(Ink.surface)
       }
+      .card(22)
+      .padding(20)
     }
-    .scrollContentBackground(.hidden).background(Ink.background)
+    .background(Ink.background)
     .navigationTitle(group.title)
   }
 }
 
+/// Значок поставщика в стиле бренда: графитовый сквиркл с золотой гранью.
 struct ProviderBadge: View {
   let provider: Provider
   var size: CGFloat = 44
   var body: some View {
-    Image(systemName: provider.symbol)
-      .font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(.white)
-      .frame(width: size, height: size)
-      .background(provider.tint.gradient, in: .rect(cornerRadius: size * 0.3, style: .continuous))
-      .accessibilityHidden(true)
+    let shape = RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
+    Group {
+      if let mark = provider.mark {
+        Text(mark).font(.system(size: size * 0.42, weight: .bold, design: .rounded))
+      } else {
+        Image(systemName: provider.symbol).font(.system(size: size * 0.38, weight: .semibold))
+      }
+    }
+    .foregroundStyle(.white)
+    .frame(width: size, height: size)
+    .background {
+      shape.fill(LinearGradient(colors: [Color(white: 0.22), Color(white: 0.07)],
+                                startPoint: .topLeading, endPoint: .bottomTrailing))
+        .overlay(shape.strokeBorder(
+          LinearGradient(colors: [Ink.gold.opacity(0.9), Ink.gold.opacity(0.15)],
+                         startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8))
+    }
+    .accessibilityHidden(true)
   }
 }
 
@@ -193,6 +224,7 @@ struct PaymentForm: View {
   @State private var error: String?
   @State private var paying = false
   @State private var saved = false
+  @State private var card = CardKind.physical
   @FocusState private var focus: Field?
   private enum Field { case account, amount }
 
@@ -222,7 +254,7 @@ struct PaymentForm: View {
     guard normalized != nil else { return "Проверьте \(provider.fieldTitle.lowercased())." }
     guard !input.isEmpty else { return "Введите сумму." }
     guard let amount else { return "Сумма с точностью до двух знаков." }
-    if amount > bank.balance { return "Недостаточно средств." }
+    if amount > bank.cardBalance(card) { return "На карте «\(card.name)» недостаточно средств." }
     if let limit = bank.dailyLimit, amount > limit - bank.spentToday() {
       return "Сумма превышает суточный лимит."
     }
@@ -244,8 +276,7 @@ struct PaymentForm: View {
             } label: {
               Label(saved ? "Шаблон сохранён" : "Сохранить как шаблон",
                     systemImage: saved ? "checkmark" : "star")
-                .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)
-                .background(Ink.surface, in: .rect(cornerRadius: 14))
+                .secondaryAction()
             }
             .buttonStyle(PressScaleStyle()).disabled(saved)
             .sensoryFeedback(.success, trigger: saved)
@@ -253,6 +284,7 @@ struct PaymentForm: View {
             header
             accountField
             amountField
+            CardSourcePicker(bank: bank, selection: $card)
             summary
             if let error { Label(error, systemImage: "exclamationmark.circle").foregroundStyle(Ink.red) }
             Button(action: pay) {
@@ -290,7 +322,7 @@ struct PaymentForm: View {
       } else {
         Image(systemName: "iphone.gen3").font(.system(size: 22, weight: .semibold))
           .frame(width: 52, height: 52)
-          .background(Ink.surface, in: .rect(cornerRadius: 16, style: .continuous))
+          .card(18)
       }
       VStack(alignment: .leading, spacing: 3) {
         Text(provider?.name ?? "Оператор определится по номеру").font(.headline)
@@ -316,11 +348,11 @@ struct PaymentForm: View {
             if old == .account, isPhone { account = Self.groupPhone(account) }
           }
         if normalized != nil {
-          Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+          Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.positive)
             .transition(.scale.combined(with: .opacity))
         }
       }
-      .padding(16).background(Ink.surface, in: .rect(cornerRadius: 16, style: .continuous))
+      .padding(16).card(18)
       .animation(reduce ? nil : .spring(duration: 0.3), value: normalized != nil)
     }
   }
@@ -331,14 +363,14 @@ struct PaymentForm: View {
         .font(.system(size: 30, weight: .bold, design: .rounded))
         .multilineTextAlignment(.center).keyboardType(.decimalPad)
         .focused($focus, equals: .amount)
-        .padding(16).background(Ink.surface, in: .rect(cornerRadius: 16, style: .continuous))
+        .padding(16).card(18)
         .accessibilityIdentifier("payment.amount")
       HStack(spacing: 8) {
         ForEach([10, 20, 50, 100], id: \.self) { value in
           Button { input = String(value) } label: {
             Text("\(value) с.").font(.subheadline.weight(.semibold))
               .frame(maxWidth: .infinity).padding(.vertical, 10)
-              .background(Ink.surface, in: Capsule())
+              .background(Ink.raised, in: Capsule())
           }.buttonStyle(PressScaleStyle())
         }
       }
@@ -347,7 +379,7 @@ struct PaymentForm: View {
 
   private var summary: some View {
     VStack(spacing: 8) {
-      LabeledContent("Доступно", value: money(bank.balance))
+      LabeledContent("На карте", value: money(bank.cardBalance(card)))
       if let limit = bank.dailyLimit {
         LabeledContent("Лимит на сегодня", value: money(max(0, limit - bank.spentToday())))
       }
@@ -382,7 +414,7 @@ struct PaymentForm: View {
         return
       }
       do {
-        let op = try bank.pay(provider, account: account, amount: amount)
+        let op = try bank.pay(provider, account: account, amount: amount, card: card)
         withAnimation(reduce ? nil : .easeOut(duration: 0.25)) { receipt = op }
       } catch { self.error = error.localizedDescription }
     }

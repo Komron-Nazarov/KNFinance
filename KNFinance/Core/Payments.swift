@@ -45,8 +45,6 @@ struct Provider: Identifiable, Hashable {
   let name: String
   let group: PaymentGroup
   let field: Field
-  /// Фирменный цвет плитки (демо).
-  let tint: Color
   let symbol: String
 
   var fieldTitle: String {
@@ -91,31 +89,30 @@ struct Provider: Identifiable, Hashable {
 
   var recipientID: String { "pay." + id }
 
+  /// Буква-монограмма для операторов связи.
+  var mark: String? { group == .mobile ? String(name.prefix(1)) : nil }
+
   static let all: [Provider] = [
-    Provider(id: "tcell", name: "Tcell", group: .mobile, field: .phone,
-             tint: Color(red: 0.55, green: 0.18, blue: 0.62), symbol: "antenna.radiowaves.left.and.right"),
-    Provider(id: "megafon", name: "MegaFon", group: .mobile, field: .phone,
-             tint: Color(red: 0.0, green: 0.66, blue: 0.42), symbol: "antenna.radiowaves.left.and.right"),
-    Provider(id: "babilon-m", name: "Babilon-Mobile", group: .mobile, field: .phone,
-             tint: Color(red: 0.86, green: 0.12, blue: 0.20), symbol: "antenna.radiowaves.left.and.right"),
-    Provider(id: "zet", name: "ZET-Mobile", group: .mobile, field: .phone,
-             tint: Color(red: 0.10, green: 0.42, blue: 0.86), symbol: "antenna.radiowaves.left.and.right"),
+    Provider(id: "tcell", name: "Tcell", group: .mobile, field: .phone, symbol: "antenna.radiowaves.left.and.right"),
+    Provider(id: "megafon", name: "MegaFon", group: .mobile, field: .phone, symbol: "antenna.radiowaves.left.and.right"),
+    Provider(id: "babilon-m", name: "Babilon-Mobile", group: .mobile, field: .phone, symbol: "antenna.radiowaves.left.and.right"),
+    Provider(id: "zet", name: "ZET-Mobile", group: .mobile, field: .phone, symbol: "antenna.radiowaves.left.and.right"),
     Provider(id: "home-net", name: "Домашний интернет", group: .internet,
-             field: .account(digits: 6...10), tint: Color(red: 0.20, green: 0.50, blue: 0.95), symbol: "wifi"),
+             field: .account(digits: 6...10), symbol: "wifi"),
     Provider(id: "fiber", name: "Оптоволокно", group: .internet,
-             field: .account(digits: 6...10), tint: Color(red: 0.36, green: 0.30, blue: 0.90), symbol: "network"),
+             field: .account(digits: 6...10), symbol: "network"),
     Provider(id: "power", name: "Электроэнергия", group: .utilities,
-             field: .account(digits: 8...12), tint: Color(red: 0.98, green: 0.66, blue: 0.10), symbol: "bolt.fill"),
+             field: .account(digits: 8...12), symbol: "bolt.fill"),
     Provider(id: "water", name: "Водоснабжение", group: .utilities,
-             field: .account(digits: 6...12), tint: Color(red: 0.10, green: 0.62, blue: 0.90), symbol: "drop.fill"),
+             field: .account(digits: 6...12), symbol: "drop.fill"),
     Provider(id: "gas", name: "Газ", group: .utilities,
-             field: .account(digits: 6...12), tint: Color(red: 0.95, green: 0.42, blue: 0.16), symbol: "flame.fill"),
+             field: .account(digits: 6...12), symbol: "flame.fill"),
     Provider(id: "tv", name: "Цифровое ТВ", group: .tv,
-             field: .account(digits: 6...10), tint: Color(red: 0.30, green: 0.30, blue: 0.36), symbol: "tv.fill"),
+             field: .account(digits: 6...10), symbol: "tv.fill"),
     Provider(id: "tax", name: "Налоги и сборы", group: .government,
-             field: .account(digits: 9...12), tint: Color(red: 0.16, green: 0.40, blue: 0.30), symbol: "building.columns.fill"),
+             field: .account(digits: 9...12), symbol: "building.columns.fill"),
     Provider(id: "fines", name: "Штрафы ГАИ", group: .government,
-             field: .account(digits: 8...12), tint: Color(red: 0.40, green: 0.40, blue: 0.48), symbol: "car.fill"),
+             field: .account(digits: 8...12), symbol: "car.fill"),
   ]
 
   static func with(recipient: String) -> Provider? {
@@ -169,17 +166,18 @@ enum SpendCategory: String, CaseIterable, Identifiable {
     }
   }
 
+  /// Оттенки только из палитры бренда: красный, золото, серебро, графит.
   var tint: Color {
     switch self {
-    case .transfers: Color(red: 0.88, green: 0.0, blue: 0.14)
-    case .mobile: Color(red: 0.55, green: 0.30, blue: 0.95)
-    case .internet: Color(red: 0.20, green: 0.50, blue: 0.95)
-    case .utilities: Color(red: 0.98, green: 0.62, blue: 0.10)
-    case .entertainment: Color(red: 0.95, green: 0.30, blue: 0.60)
-    case .government: Color(red: 0.20, green: 0.62, blue: 0.45)
-    case .shopping: Color(red: 0.10, green: 0.70, blue: 0.75)
-    case .income: Color(red: 0.18, green: 0.72, blue: 0.36)
-    case .refund: Color(red: 0.45, green: 0.60, blue: 0.70)
+    case .transfers: Ink.red
+    case .mobile: Ink.gold
+    case .internet: Ink.silver
+    case .utilities: Color(red: 0.62, green: 0.0, blue: 0.11)
+    case .entertainment: Color(red: 0.72, green: 0.56, blue: 0.32)
+    case .government: Color(red: 0.42, green: 0.44, blue: 0.50)
+    case .shopping: Color(red: 0.86, green: 0.36, blue: 0.40)
+    case .income: Ink.positive
+    case .refund: Ink.silver
     }
   }
 }

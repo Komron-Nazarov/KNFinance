@@ -54,11 +54,11 @@ struct CardControls: View {
       .padding(.horizontal, 14).padding(.vertical, 10)
       if bank.dailyLimit != nil {
         ProgressView(value: limitProgress)
-          .tint(limitProgress > 0.85 ? Ink.red : .green)
+          .tint(limitProgress > 0.85 ? Ink.red : Ink.gold)
           .padding(.horizontal, 14).padding(.bottom, 12)
       }
     }
-    .background(Ink.surface, in: .rect(cornerRadius: 18, style: .continuous))
+    .card(18)
     .disabled(bank.isLocked(card))
     .opacity(bank.isLocked(card) ? 0.55 : 1)
     .task(id: card) { load() }

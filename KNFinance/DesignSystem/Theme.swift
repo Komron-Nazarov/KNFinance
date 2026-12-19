@@ -1,0 +1,62 @@
+//
+//  Theme.swift
+//  KNFinance
+//
+//  Палитра бренда: чёрный графит, фирменный красный, золото и серебро карт.
+//
+
+import SwiftUI
+import UIKit
+
+enum AppTheme: String, CaseIterable {
+  case system, light, dark
+  var title: String {
+    switch self {
+    case .system: "Системная"
+    case .light: "Светлая"
+    case .dark: "Тёмная"
+    }
+  }
+  var scheme: ColorScheme? {
+    switch self {
+    case .system: nil
+    case .light: .light
+    case .dark: .dark
+    }
+  }
+}
+
+enum Ink {
+  private static func dynamic(light: UIColor, dark: UIColor) -> Color {
+    Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+  }
+  private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> UIColor {
+    UIColor(red: r / 255, green: g / 255, blue: b / 255, alpha: 1)
+  }
+
+  /// Фон: тёплая слоновая кость днём, глубокий графит ночью.
+  static let background = dynamic(light: rgb(246, 245, 242), dark: rgb(9, 9, 11))
+  /// Поверхность карточек.
+  static let surface = dynamic(light: .white, dark: rgb(21, 21, 24))
+  /// Приподнятая поверхность: поля ввода, клавиши.
+  static let raised = dynamic(light: rgb(238, 236, 232), dark: rgb(31, 31, 35))
+  /// Тонкая линия-обводка.
+  static let hairline = dynamic(
+    light: UIColor(white: 0, alpha: 0.07), dark: UIColor(white: 1, alpha: 0.08))
+
+  /// Фирменный красный KN.
+  static let red = Color(red: 224 / 255, green: 0, blue: 36 / 255)
+  static let redDeep = Color(red: 0.45, green: 0, blue: 0.08)
+  /// Золото премиальной карты.
+  static let gold = dynamic(light: rgb(160, 122, 58), dark: rgb(214, 180, 116))
+  /// Серебро электронной карты.
+  static let silver = dynamic(light: rgb(122, 128, 140), dark: rgb(190, 196, 206))
+  static let graphite = Color(red: 0.11, green: 0.11, blue: 0.13)
+
+  /// Поступления: золото вместо «кислотного» зелёного.
+  static let positive = gold
+
+  /// Градиент фирменного кольца (красный → золото).
+  static let signature = AngularGradient(
+    colors: [red, Color(red: 0.84, green: 0.70, blue: 0.45), red], center: .center)
+}

@@ -38,7 +38,7 @@ struct GoalCard: View {
         } else {
           Text("Создать цель").font(.headline)
         }
-      }.padding(16).background(Ink.surface, in: .rect(cornerRadius: 18)).contentShape(Rectangle())
+      }.padding(16).card(18).contentShape(Rectangle())
     }.buttonStyle(.plain).accessibilityIdentifier("home.goal")
       .sheet(isPresented: $editing) {
         GoalEditor(goal: goal) { stored = try JSONEncoder().encode($0) }
@@ -125,27 +125,27 @@ struct HomeShortcuts: View {
   var body: some View {
     ScrollView(.horizontal) {
       HStack(alignment: .top, spacing: 14) {
-        Button(action: topUp) { bubble("Связь", "iphone.gen3", [Color(red: 0.55, green: 0.30, blue: 0.95), Ink.red]) }
+        Button(action: topUp) { bubble("Связь", "iphone.gen3") }
           .accessibilityIdentifier("shortcut.mobile")
         NavigationLink {
           ProviderList(group: .utilities, open: pay).bankEntrance()
         } label: {
-          bubble("ЖКХ", "house.fill", [Color(red: 0.98, green: 0.62, blue: 0.10), Ink.red])
+          bubble("ЖКХ", "house.fill")
         }
         NavigationLink {
           AnalyticsView(bank: bank)
         } label: {
-          bubble("Аналитика", "chart.pie.fill", [Ink.red, Color(red: 0.95, green: 0.30, blue: 0.60)])
+          bubble("Аналитика", "chart.pie.fill")
         }
         NavigationLink {
           RatesView()
         } label: {
-          bubble("Курсы", "dollarsign.arrow.circlepath", [Color(red: 0.18, green: 0.72, blue: 0.36), Color(red: 0.10, green: 0.62, blue: 0.90)])
+          bubble("Курсы", "dollarsign.arrow.circlepath")
         }
         NavigationLink {
           ProviderList(group: .internet, open: pay).bankEntrance()
         } label: {
-          bubble("Интернет", "wifi", [Color(red: 0.20, green: 0.50, blue: 0.95), Color(red: 0.36, green: 0.30, blue: 0.90)])
+          bubble("Интернет", "wifi")
         }
       }
       .padding(.horizontal, 22).padding(.vertical, 2)
@@ -155,18 +155,15 @@ struct HomeShortcuts: View {
     .buttonStyle(PressScaleStyle())
   }
 
-  private func bubble(_ title: String, _ symbol: String, _ colors: [Color]) -> some View {
+  private func bubble(_ title: String, _ symbol: String) -> some View {
     VStack(spacing: 7) {
       Image(systemName: symbol)
-        .font(.system(size: 20, weight: .semibold))
+        .font(.system(size: 19, weight: .regular))
         .foregroundStyle(Color.primary)
         .frame(width: 56, height: 56)
         .background(Ink.surface, in: Circle())
         .padding(3)
-        .overlay {
-          Circle().strokeBorder(
-            AngularGradient(colors: colors + [colors[0]], center: .center), lineWidth: 2.5)
-        }
+        .overlay { Circle().strokeBorder(Ink.signature, lineWidth: 1.6) }
       Text(title).font(.caption.weight(.medium)).lineLimit(1)
     }
     .frame(width: 70)

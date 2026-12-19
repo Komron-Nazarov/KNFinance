@@ -42,7 +42,7 @@ struct AnalyticsView: View {
         monthSwitcher
         donut.bankEntrance()
         HStack(spacing: 10) {
-          totalTile("Поступления", income, tint: .green, symbol: "arrow.down.left")
+          totalTile("Поступления", income, tint: Ink.positive, symbol: "arrow.down.left")
           totalTile("Расходы", total, tint: Ink.red, symbol: "arrow.up.right")
         }.bankEntrance(delay: 0.08)
         if !spends.isEmpty {
@@ -54,7 +54,7 @@ struct AnalyticsView: View {
             }
           }
           .padding(.vertical, 4)
-          .background(Ink.surface, in: .rect(cornerRadius: 20, style: .continuous))
+          .card(20)
           .bankEntrance(delay: 0.14)
         }
       }
@@ -134,7 +134,7 @@ struct AnalyticsView: View {
       Text(money(value)).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
     }
     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-    .background(Ink.surface, in: .rect(cornerRadius: 18, style: .continuous))
+    .card(18)
   }
 
   private func row(_ spend: CategorySpend) -> some View {
@@ -206,7 +206,7 @@ struct SpendingSummaryCard: View {
       }
     }
     .padding(16)
-    .background(Ink.surface, in: .rect(cornerRadius: 20, style: .continuous))
+    .card(20)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("home.spending")
   }

@@ -57,7 +57,7 @@ struct CashflowChart: View {
         let flow = selection
         let incoming = flow?.incoming ?? flows.reduce(0) { $0 + $1.incoming }
         let outgoing = flow?.outgoing ?? flows.reduce(0) { $0 + $1.outgoing }
-        Text("+\(money(incoming))").foregroundStyle(Color.green)
+        Text("+\(money(incoming))").foregroundStyle(Ink.positive)
         Text("−\(money(outgoing))").foregroundStyle(Ink.red)
       }
       .font(.caption.weight(.semibold)).monospacedDigit()
@@ -86,7 +86,7 @@ struct CashflowChart: View {
             .zIndex(-1)
         }
       }
-      .chartForegroundStyleScale(["Входящие": Color.green, "Исходящие": Ink.red])
+      .chartForegroundStyleScale(["Входящие": Ink.positive, "Исходящие": Ink.red])
       .chartLegend(.hidden)
       .chartXSelection(value: $selected)
       .chartXAxis {

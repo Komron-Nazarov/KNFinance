@@ -72,11 +72,13 @@ struct BankNavigationBar: View {
               startPoint: .topLeading, endPoint: .bottomTrailing),
             in: Circle()
           )
-          .overlay(Circle().strokeBorder(.white.opacity(0.22)))
+          .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.75))
+          .padding(4)
+          .overlay(Circle().strokeBorder(Ink.signature, lineWidth: 1.2).opacity(0.9))
           .contentShape(Circle())
       }
       .buttonStyle(ScannerPressStyle())
-      .shadow(color: .black.opacity(0.18), radius: 4, y: 3)
+      .shadow(color: Ink.red.opacity(0.35), radius: 10, y: 4)
       .offset(y: -35)
       .frame(width: 88)
       .accessibilityLabel("QR-сканер")
@@ -90,11 +92,12 @@ struct BankNavigationBar: View {
     .background {
       if width > 0, let index = sections.firstIndex(of: selection) ?? finger.map(nearest) {
         GeometryReader { geometry in
-          Capsule().fill(Color.primary.opacity(scheme == .dark ? 0.64 : 0.46))
-            .frame(width: min(24, cell * 0.38), height: 2.5)
+          Capsule().fill(Ink.red)
+            .frame(width: finger == nil ? 5 : 14, height: 5)
+            .shadow(color: Ink.red.opacity(0.8), radius: 4)
             .position(
               x: min(center(3), max(center(0), finger ?? center(index))),
-              y: geometry.size.height - 4
+              y: geometry.size.height - 5
             )
             .animation(
               reduceMotion ? nil : .interactiveSpring(response: finger == nil ? 0.39 : 0.16, dampingFraction: 0.94),

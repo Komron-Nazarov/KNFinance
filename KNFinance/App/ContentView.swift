@@ -142,18 +142,10 @@ struct ContentView: View {
     Image(systemName: symbol).font(.system(size: 17, weight: .medium))
       .frame(width: 44, height: 44)
       .background(Ink.surface, in: Circle())
+      .overlay(Circle().strokeBorder(Ink.hairline, lineWidth: 0.5))
   }
 
-  private var demoCardBalance: Int64 {
-    let balance = bank.balance
-    let wallet = balance / 5
-    let premium = balance / 4
-    switch card {
-    case .wallet: return wallet
-    case .physical: return balance - wallet - premium
-    case .premium: return premium
-    }
-  }
+  private var demoCardBalance: Int64 { bank.cardBalance(card) }
 
   private var cardAccount: some View {
     HStack(spacing: 10) {
@@ -281,13 +273,24 @@ struct ContentView: View {
   }
 
   private func quickLabel(_ title: String, _ icon: String, primary: Bool = false) -> some View {
-    VStack(spacing: 6) {
-      // Фиксированная высота иконки и всей кнопки: все три кнопки теперь одного размера.
-      Image(systemName: icon).font(.headline).frame(height: 22)
+    VStack(spacing: 8) {
+      Image(systemName: icon).font(.system(size: 17, weight: .semibold)).frame(height: 22)
       Text(title).font(.subheadline.weight(.semibold)).fixedSize(horizontal: true, vertical: false)
-    }.padding(10).frame(maxWidth: .infinity, minHeight: 76)
-      .foregroundStyle(primary ? Color.white : Color.primary)
-      .background(primary ? Ink.red : Ink.surface, in: .rect(cornerRadius: 14))
+    }
+    .padding(10).frame(maxWidth: .infinity, minHeight: 78)
+    .foregroundStyle(primary ? Color.white : Color.primary)
+    .background {
+      let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+      if primary {
+        shape.fill(LinearGradient(
+          colors: [Color(red: 0.95, green: 0.08, blue: 0.22), Color(red: 0.62, green: 0, blue: 0.11)],
+          startPoint: .topLeading, endPoint: .bottomTrailing))
+          .overlay(shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
+          .shadow(color: Ink.red.opacity(0.35), radius: 12, y: 5)
+      } else {
+        shape.fill(Ink.surface).overlay(shape.strokeBorder(Ink.hairline, lineWidth: 0.5))
+      }
+    }
   }
 
   private func flipCard() {
@@ -342,7 +345,7 @@ struct ContentView: View {
             withAnimation(reduce ? nil : .easeInOut(duration: 0.28)) { bank.toggleCard(card) }
           }.buttonStyle(.bordered)
         }.padding().frame(maxWidth: .infinity, alignment: .leading)
-            .background(Ink.surface, in: .rect(cornerRadius: 18)).padding(.horizontal)
+            .card(18).padding(.horizontal)
           .bankEntrance(delay: 0.08)
         Text("Блокировка действует на карточные операции. Переводы со счёта остаются доступны.")
           .font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
@@ -391,7 +394,7 @@ struct ContentView: View {
             Button { settings = true } label: {
               profileLink("Демо-настройки", "slider.horizontal.3")
             }
-          }.background(Ink.surface, in: .rect(cornerRadius: 17))
+          }.card(17)
         }.bankEntrance(delay: 0.06)
 
         VStack(alignment: .leading, spacing: 8) {
@@ -423,7 +426,7 @@ struct ContentView: View {
             } label: {
               profileLink("Личный журнал", "book")
             }
-          }.background(Ink.surface, in: .rect(cornerRadius: 17))
+          }.card(17)
         }.bankEntrance(delay: 0.12)
       }.padding(20)
     }
@@ -475,7 +478,7 @@ struct ContentView: View {
       Text(title).font(.subheadline.weight(.semibold))
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(14).background(Ink.surface, in: .rect(cornerRadius: 16))
+    .padding(14).card(16)
     .accessibilityElement(children: .combine)
   }
 
@@ -650,7 +653,10 @@ struct ContentView: View {
       if phase != .active && !lock.isLocked { PrivacyShield() }
     }
     .animation(reduce ? nil : .easeOut(duration: 0.25), value: lock.isLocked)
-    .onChange(of: phase) { lock.scenePhaseChanged(to: phase) }
+    .onChange(of: phase) {
+      lock.scenePhaseChanged(to: phase)
+      if phase == .active { Task { await RatesStore.shared.refresh() } }
+    }
     .onChange(of: lock.isLocked) {
       if lock.isLocked {
         transfer = false; scanner = false; settings = false; revealDetails = false; paymentDraft = nil
@@ -707,35 +713,3 @@ private struct MonogramReveal: Shape {
   }
 }
 
-struct BankBackButton: View {
-  let title: String
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: action) {
-      Image(systemName: "chevron.left").frame(minWidth: 32, minHeight: 32)
-    }.accessibilityLabel(title)
-  }
-}
-
-extension View {
-  func bankEntrance(when ready: Bool = true, delay: Double = 0) -> some View {
-    modifier(BankEntrance(ready: ready, delay: delay))
-  }
-}
-
-private struct BankEntrance: ViewModifier {
-  let ready: Bool
-  let delay: Double
-  @Environment(\.accessibilityReduceMotion) private var reduce
-  @State private var appeared = false
-
-  func body(content: Content) -> some View {
-    let visible = reduce || (ready && appeared)
-    content
-      .opacity(visible ? 1 : 0)
-      .offset(y: visible ? 0 : 16)
-      .animation(reduce ? nil : .smooth(duration: 0.45).delay(delay), value: visible)
-      .onAppear { appeared = true }
-  }
-}

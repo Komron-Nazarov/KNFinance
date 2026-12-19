@@ -8,34 +8,6 @@
 import CoreMotion
 import SwiftUI
 
-enum AppTheme: String, CaseIterable {
-  case system, light, dark
-  var title: String {
-    switch self {
-    case .system: "Системная"
-    case .light: "Светлая"
-    case .dark: "Тёмная"
-    }
-  }
-  var scheme: ColorScheme? {
-    switch self {
-    case .system: nil
-    case .light: .light
-    case .dark: .dark
-    }
-  }
-}
-
-enum Ink {
-  static let background = Color(
-    uiColor: UIColor {
-      $0.userInterfaceStyle == .dark
-        ? UIColor(red: 10 / 255, green: 10 / 255, blue: 12 / 255, alpha: 1) : .white
-    })
-  static let surface = Color(uiColor: .secondarySystemBackground)
-  static let red = Color(red: 224 / 255, green: 0, blue: 36 / 255)
-}
-
 enum CardKind: String, CaseIterable {
   case wallet, physical, premium
   static func at(_ page: Int) -> Self {

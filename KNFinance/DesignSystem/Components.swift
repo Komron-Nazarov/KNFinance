@@ -1,0 +1,122 @@
+//
+//  Components.swift
+//  KNFinance
+//
+//  Общие элементы интерфейса.
+//
+
+import SwiftUI
+
+/// Общий стиль нажатия: лёгкое «проседание» и затухание для отключённых кнопок.
+struct PressScaleStyle: ButtonStyle {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+      .opacity(!isEnabled ? 0.5 : (configuration.isPressed ? 0.9 : 1))
+      .animation(
+        reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.75),
+        value: configuration.isPressed)
+  }
+}
+
+extension View {
+  /// Главная кнопка: красная капсула с мягким свечением.
+  func primaryAction() -> some View {
+    self.font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity)
+      .padding(.vertical, 16)
+      .background {
+        Capsule().fill(
+          LinearGradient(
+            colors: [Color(red: 0.95, green: 0.08, blue: 0.22), Ink.red, Color(red: 0.66, green: 0, blue: 0.12)],
+            startPoint: .top, endPoint: .bottom))
+          .overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 0.5))
+      }
+      .shadow(color: Ink.red.opacity(0.32), radius: 14, y: 6)
+  }
+
+  /// Карточка: поверхность, скругление и тонкая обводка.
+  func card(_ radius: CGFloat = 22, padding: CGFloat? = nil) -> some View {
+    self.padding(padding ?? 0)
+      .background {
+        RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Ink.surface)
+          .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .strokeBorder(Ink.hairline, lineWidth: 0.5))
+      }
+  }
+
+  /// Вторичная кнопка-капсула.
+  func secondaryAction() -> some View {
+    self.font(.headline).frame(maxWidth: .infinity).padding(.vertical, 15)
+      .background(Ink.raised, in: Capsule())
+      .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 0.5))
+  }
+
+  func bankEntrance(when ready: Bool = true, delay: Double = 0) -> some View {
+    modifier(BankEntrance(ready: ready, delay: delay))
+  }
+}
+
+/// Монохромный значок в круге: глиф бренда на приподнятой поверхности.
+struct GlyphBadge: View {
+  let symbol: String
+  var size: CGFloat = 40
+  var tint: Color = .primary
+  var filled = false
+
+  var body: some View {
+    Image(systemName: symbol)
+      .font(.system(size: size * 0.38, weight: .semibold))
+      .foregroundStyle(filled ? Color.white : tint)
+      .frame(width: size, height: size)
+      .background {
+        Circle().fill(filled ? AnyShapeStyle(Ink.red.gradient) : AnyShapeStyle(Ink.raised))
+          .overlay(Circle().strokeBorder(Ink.hairline, lineWidth: 0.5))
+      }
+      .accessibilityHidden(true)
+  }
+}
+
+/// Заголовок раздела: строчный, с разрядкой, как на гравировке карты.
+struct SectionTitle: View {
+  let text: String
+  var trailing: AnyView? = nil
+  init(_ text: String) { self.text = text }
+  var body: some View {
+    Text(text.uppercased())
+      .font(.caption.weight(.semibold)).tracking(1.6)
+      .foregroundStyle(.secondary)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, 4)
+  }
+}
+
+struct BankBackButton: View {
+  let title: String
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: "chevron.left").frame(minWidth: 32, minHeight: 32)
+    }.accessibilityLabel(title)
+  }
+}
+
+private struct BankEntrance: ViewModifier {
+  let ready: Bool
+  let delay: Double
+  @Environment(\.accessibilityReduceMotion) private var reduce
+  @State private var appeared = false
+
+  func body(content: Content) -> some View {
+    let visible = reduce || (ready && appeared)
+    content
+      .opacity(visible ? 1 : 0)
+      .offset(y: visible ? 0 : 14)
+      .blur(radius: visible ? 0 : 6)
+      .animation(reduce ? nil : .smooth(duration: 0.55).delay(delay), value: visible)
+      .onAppear { appeared = true }
+  }
+}

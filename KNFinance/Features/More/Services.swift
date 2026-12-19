@@ -37,36 +37,46 @@ struct Services: View {
         VStack(alignment: .leading, spacing: 20) {
           NavigationLink(value: ServicePage.receive) {
             HStack(spacing: 18) {
-              Image(systemName: "qrcode").font(.system(size: 42, weight: .medium))
-                .padding(12).background(.white, in: .rect(cornerRadius: 14)).foregroundStyle(.black)
+              Image(systemName: "qrcode").font(.system(size: 38, weight: .regular))
+                .padding(12).background(.white, in: .rect(cornerRadius: 16, style: .continuous))
+                .foregroundStyle(.black)
               VStack(alignment: .leading, spacing: 4) {
                 Text("Мой QR").font(.title2.bold())
-                Text("Для входящих переводов").font(.subheadline)
+                Text("Для входящих переводов").font(.subheadline).opacity(0.6)
               }
               Spacer()
+              Image(systemName: "arrow.up.right").font(.system(size: 14, weight: .bold))
+                .frame(width: 32, height: 32).background(Ink.red.gradient, in: Circle())
             }.padding(20).foregroundStyle(.white)
-              .background(
-                LinearGradient(
-                  colors: [Color(white: 0.10), Color(red: 0.34, green: 0.10, blue: 0.18)],
-                  startPoint: .leading, endPoint: .trailing), in: .rect(cornerRadius: 24))
+              .background {
+                ZStack {
+                  LinearGradient(colors: [Color(white: 0.14), Color(white: 0.04)],
+                                 startPoint: .topLeading, endPoint: .bottomTrailing)
+                  RadialGradient(colors: [Ink.red.opacity(0.45), .clear], center: .topTrailing,
+                                 startRadius: 0, endRadius: 240)
+                }
+              }
+              .clipShape(.rect(cornerRadius: 26, style: .continuous))
+              .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(.white.opacity(0.10), lineWidth: 0.5))
           }.accessibilityLabel("Мой QR").bankEntrance()
           Button(action: scan) {
             serviceRow("QR-сканер", icon: "viewfinder")
-          }.bankEntrance(delay: 0.06)
-          Text("Финансы").font(.title3.bold())
+          }.card(20).bankEntrance(delay: 0.06)
+          SectionTitle("Финансы")
           VStack(spacing: 0) {
             ForEach([ServicePage.analytics, .rates], id: \.self) { page in
               NavigationLink(value: page) { serviceRow(page.rawValue, icon: page.icon) }
               if page != .rates { Divider().padding(.leading, 64) }
             }
-          }.background(Ink.surface, in: .rect(cornerRadius: 20)).bankEntrance(delay: 0.09)
-          Text("Приложение").font(.title3.bold())
+          }.card(20).bankEntrance(delay: 0.09)
+          SectionTitle("Приложение")
           VStack(spacing: 0) {
             ForEach([ServicePage.settings, .preferences, .help], id: \.self) { page in
               NavigationLink(value: page) { serviceRow(page.rawValue, icon: page.icon) }
               if page != .help { Divider().padding(.leading, 64) }
             }
-          }.background(Ink.surface, in: .rect(cornerRadius: 20)).bankEntrance(delay: 0.12)
+          }.card(20).bankEntrance(delay: 0.12)
         }.padding(20)
       }.background(Ink.background).buttonStyle(.plain).navigationTitle("Ещё")
         .navigationDestination(for: ServicePage.self) { page in
@@ -92,12 +102,11 @@ struct Services: View {
   }
   private func serviceRow(_ name: String, icon: String) -> some View {
     HStack(spacing: 12) {
-      Image(systemName: icon).frame(width: 32, height: 32)
-        .background(.primary.opacity(0.06), in: Circle())
-      Text(name).font(.headline)
+      GlyphBadge(symbol: icon, size: 36)
+      Text(name).font(.subheadline.weight(.semibold))
       Spacer()
-      Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-    }.padding(14).background(Ink.surface, in: .rect(cornerRadius: 18))
+      Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+    }.padding(.horizontal, 14).padding(.vertical, 11).contentShape(Rectangle())
   }
   private func link(_ page: ServicePage) -> some View {
     NavigationLink(value: page) { Label(page.rawValue, systemImage: page.icon) }

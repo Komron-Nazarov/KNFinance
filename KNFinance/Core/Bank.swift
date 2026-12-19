@@ -27,6 +27,8 @@ struct Operation: Identifiable, Codable, Equatable {
   let title, date: String
   /// Реквизит платежа (телефон или лицевой счёт); у переводов отсутствует.
   var detail: String? = nil
+  /// Карта списания или зачисления (только локальный режим); `nil` — общий счёт.
+  var card: String? = nil
   var time: Date { ISO8601DateFormatter().date(from: date) ?? .distantPast }
   func signed(_ p: Profile) -> Int64 { recipient == p.rawValue ? amount : -amount }
   func counterparty(_ p: Profile) -> String {
@@ -55,6 +57,7 @@ struct Operation: Identifiable, Codable, Equatable {
   private(set) var blocked: [String: Bool]
   private(set) var limits: [String: Int64]
   private(set) var templates: [PaymentTemplate] = []
+  private(set) var moves: [CardMove] = []
   private func lockKey(_ card: CardKind) -> String {
     card == .wallet ? profile.rawValue : profile.rawValue + "." + card.rawValue
   }
@@ -137,12 +140,12 @@ struct Operation: Identifiable, Codable, Equatable {
       problem = "Нет связи с API. Данные обновятся при подключении."
     }
   }
-  func submit(amount: Int64, recipient: Profile) async throws -> Operation {
+  func submit(amount: Int64, recipient: Profile, card: CardKind? = nil) async throws -> Operation {
     guard !sending, pending == nil, ready else { throw BankError("Дождитесь обновления счёта.") }
     try checkLimit(amount)
     let id = UUID().uuidString
     if !remote {
-      let result = try sendLocal(amount: amount, recipient: recipient, key: id)
+      let result = try sendLocal(amount: amount, recipient: recipient, key: id, card: card)
       feedback += 1
       return result
     }
@@ -176,7 +179,9 @@ struct Operation: Identifiable, Codable, Equatable {
       throw BankError("Проверяем статус перевода. При восстановлении связи появится квитанция.")
     }
   }
-  func sendLocal(amount: Int64, recipient: Profile, key: String) throws -> Operation {
+  func sendLocal(amount: Int64, recipient: Profile, key: String, card: CardKind? = nil) throws
+    -> Operation
+  {
     if let existing = entries.first(where: { $0.id == key }) {
       guard existing.sender == profile.rawValue, existing.recipient == recipient.rawValue,
         existing.amount == amount
@@ -187,9 +192,11 @@ struct Operation: Identifiable, Codable, Equatable {
       throw BankError("Проверьте сумму и доступный остаток.")
     }
     try checkLimit(amount)
+    try checkCard(card, amount: amount)
     let op = Operation(
       id: key, sender: profile.rawValue, recipient: recipient.rawValue,
-      amount: amount, title: "Перевод", date: ISO8601DateFormatter().string(from: Date()))
+      amount: amount, title: "Перевод", date: ISO8601DateFormatter().string(from: Date()),
+      card: card?.rawValue)
     try append(op)
     return op
   }
@@ -205,7 +212,7 @@ struct Operation: Identifiable, Codable, Equatable {
   /// Оплата услуги со счёта. Повтор с тем же ключом возвращает исходную операцию.
   func pay(
     _ provider: Provider, account: String, amount: Int64, key: String = UUID().uuidString,
-    now: Date = .now
+    card: CardKind? = nil, now: Date = .now
   ) throws -> Operation {
     guard !remote else {
       throw BankError("Оплата услуг доступна в режиме «На устройстве».")
@@ -217,13 +224,66 @@ struct Operation: Identifiable, Codable, Equatable {
     guard ready, problem == nil, amount > 0 else { throw BankError("Проверьте сумму.") }
     guard amount <= balance else { throw BankError("Недостаточно средств на счёте.") }
     try checkLimit(amount, now: now)
+    try checkCard(card, amount: amount)
     let op = Operation(
       id: key, sender: profile.rawValue, recipient: provider.recipientID, amount: amount,
       title: provider.name, date: ISO8601DateFormatter().string(from: now),
-      detail: provider.format(normalized))
+      detail: provider.format(normalized), card: card?.rawValue)
     try append(op)
     feedback += 1
     return op
+  }
+
+  // MARK: Карты
+
+  /// Остаток на карте. Общие операции делятся между картами как раньше,
+  /// операции с выбранной картой и переводы между своими картами меняют только её.
+  func cardBalance(_ card: CardKind) -> Int64 {
+    let ops = history
+    let shared = ops.filter { $0.card == nil }.reduce(0) { $0 + $1.signed(profile) }
+    let wallet = shared / 5
+    let premium = shared / 4
+    var value: Int64
+    switch card {
+    case .wallet: value = wallet
+    case .physical: value = shared - wallet - premium
+    case .premium: value = premium
+    }
+    value += ops.filter { $0.card == card.rawValue }.reduce(0) { $0 + $1.signed(profile) }
+    for move in moves {
+      if move.to == card.rawValue { value += move.amount }
+      if move.from == card.rawValue { value -= move.amount }
+    }
+    return value
+  }
+
+  private func checkCard(_ card: CardKind?, amount: Int64) throws {
+    guard let card else { return }
+    guard !isLocked(card) else { throw BankError("Карта «\(card.name)» заблокирована.") }
+    guard amount <= cardBalance(card) else {
+      throw BankError("На карте «\(card.name)» недостаточно средств.")
+    }
+  }
+
+  private var movesKey: String { "bank.moves." + profile.rawValue }
+
+  /// Перевод между своими картами: общий баланс счёта не меняется.
+  @discardableResult
+  func move(_ amount: Int64, from: CardKind, to: CardKind, now: Date = .now) throws -> CardMove {
+    guard from != to else { throw BankError("Выберите разные карты.") }
+    guard amount > 0 else { throw BankError("Введите сумму.") }
+    guard !isLocked(to) else { throw BankError("Карта «\(to.name)» заблокирована.") }
+    try checkCard(from, amount: amount)
+    let item = CardMove(from: from.rawValue, to: to.rawValue, amount: amount, date: now)
+    moves.insert(item, at: 0)
+    defaults.set(try JSONEncoder().encode(moves), forKey: movesKey)
+    feedback += 1
+    return item
+  }
+
+  private func loadMoves() {
+    moves = defaults.data(forKey: movesKey)
+      .flatMap { try? JSONDecoder().decode([CardMove].self, from: $0) } ?? []
   }
 
   // MARK: Лимиты
@@ -255,6 +315,7 @@ struct Operation: Identifiable, Codable, Equatable {
   private var templatesKey: String { "bank.templates." + profile.rawValue }
 
   private func loadTemplates() {
+    loadMoves()
     templates = defaults.data(forKey: templatesKey)
       .flatMap { try? JSONDecoder().decode([PaymentTemplate].self, from: $0) } ?? []
   }
@@ -277,6 +338,15 @@ struct Operation: Identifiable, Codable, Equatable {
     blocked[lockKey(card)] = !isLocked(card)
     defaults.set(blocked, forKey: "bank.cards")
   }
+}
+
+/// Перевод между своими картами.
+struct CardMove: Codable, Identifiable, Equatable {
+  var id = UUID()
+  let from: String
+  let to: String
+  let amount: Int64
+  let date: Date
 }
 
 struct BankError: LocalizedError {

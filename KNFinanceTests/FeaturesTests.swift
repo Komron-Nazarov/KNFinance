@@ -80,6 +80,39 @@ import Testing
     #expect(restored.templates.isEmpty)
   }
 
+  @Test func ownTransfersMoveMoneyBetweenCardsOnly() throws {
+    let (bank, defaults) = makeBank()
+    let before = CardKind.allCases.map { bank.cardBalance($0) }
+    #expect(before.reduce(0, +) == bank.balance)
+    try bank.move(10_000, from: .physical, to: .premium)
+    #expect(bank.balance == 248_000)
+    #expect(bank.cardBalance(.physical) == before[1] - 10_000)
+    #expect(bank.cardBalance(.premium) == before[2] + 10_000)
+    #expect(throws: BankError.self) { try bank.move(1, from: .wallet, to: .wallet) }
+    #expect(throws: BankError.self) { try bank.move(999_999, from: .wallet, to: .physical) }
+    bank.toggleCard(.premium)
+    #expect(throws: BankError.self) { try bank.move(100, from: .physical, to: .premium) }
+    let restored = Bank(defaults: defaults)
+    #expect(restored.cardBalance(.physical) == before[1] - 10_000)
+  }
+
+  @Test func paymentsDebitTheChosenCard() throws {
+    let (bank, _) = makeBank()
+    let wallet = bank.cardBalance(.wallet)
+    let premium = bank.cardBalance(.premium)
+    _ = try bank.pay(try provider("tcell"), account: "931234567", amount: 1_000, card: .wallet)
+    #expect(bank.cardBalance(.wallet) == wallet - 1_000)
+    #expect(bank.cardBalance(.premium) == premium)
+    #expect(CardKind.allCases.map { bank.cardBalance($0) }.reduce(0, +) == bank.balance)
+    #expect(throws: BankError.self) {
+      try bank.sendLocal(amount: wallet, recipient: .somon, key: "big", card: .wallet)
+    }
+    bank.toggleCard(.premium)
+    #expect(throws: BankError.self) {
+      try bank.pay(try provider("tcell"), account: "931234567", amount: 1, card: .premium)
+    }
+  }
+
   @Test func remoteModeRejectsPayments() throws {
     let (bank, _) = makeBank()
     bank.configure(profile: .komron, remote: true, address: "http://127.0.0.1:1")
@@ -119,11 +152,29 @@ import Testing
     #expect(spends[1].amount == 1_500 && spends[1].count == 2)
   }
 
-  @Test func currencyConversionUsesSpread() throws {
-    let usd = try #require(CurrencyRate.all.first { $0.code == "USD" })
+  @Test func currencyConversionUsesSpread() {
+    let usd = CurrencyRate(code: "USD", name: "Доллар США", mid: 10)
     #expect(CurrencyRate.convert(100, from: .tjs, to: .tjs) == 100)
-    #expect(abs(CurrencyRate.convert(100, from: usd, to: .tjs) - 1_088) < 0.001)
-    #expect(abs(CurrencyRate.convert(1_102, from: .tjs, to: usd) - 100) < 0.001)
+    #expect(abs(CurrencyRate.convert(100, from: usd, to: .tjs) - 994) < 0.001)
+    #expect(abs(CurrencyRate.convert(1_006, from: .tjs, to: usd) - 100) < 0.001)
+  }
+
+  @Test func liveRatesAreParsedAndCached() throws {
+    let json = Data(#"{"result":"success","base_code":"TJS","rates":{"TJS":1,"USD":0.1,"EUR":0.08,"RUB":8.0,"CNY":0.5}}"#.utf8)
+    let mids = try RatesStore.parse(json)
+    #expect(abs((mids["USD"] ?? 0) - 10) < 0.0001)
+    #expect(abs((mids["RUB"] ?? 0) - 0.125) < 0.0001)
+    #expect(throws: (any Error).self) { try RatesStore.parse(Data(#"{"result":"error","rates":{}}"#.utf8)) }
+    let name = "rates-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: name))
+    let store = RatesStore(defaults: defaults)
+    #expect(store.source == .fallback && store.isStale)
+    store.apply(mids, at: .now)
+    store.apply(["USD": 10.2], at: .now)
+    #expect(store.history["USD"] == [10, 10.2])
+    let restored = RatesStore(defaults: defaults)
+    #expect(restored.source == .cached && !restored.isStale)
+    #expect(restored.rates.first { $0.code == "USD" }.map { abs($0.sell - 10.2 * 1.006) < 0.0001 } == true)
   }
 
   @Test func statementIsAValidPDF() throws {
