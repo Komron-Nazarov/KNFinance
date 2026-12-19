@@ -186,6 +186,65 @@ enum SpendCategory: String, CaseIterable, Identifiable {
 
 }
 
+/// Фильтр истории по способу оплаты.
+enum PaymentMethodFilter: Hashable, CaseIterable {
+  case all, card(CardKind), account, phone
+
+  static var allCases: [PaymentMethodFilter] {
+    [.all] + CardKind.allCases.map { .card($0) } + [.account, .phone]
+  }
+
+  var title: String {
+    switch self {
+    case .all: "Все способы"
+    case .card(let card): "Карта " + card.name
+    case .account: "Счёт"
+    case .phone: "По номеру"
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .all: "square.stack"
+    case .card: "creditcard"
+    case .account: "building.columns"
+    case .phone: "phone"
+    }
+  }
+
+  func matches(_ op: Operation) -> Bool {
+    switch self {
+    case .all: true
+    case .card(let card): op.card == card.rawValue
+    case .account: op.card == nil && !op.recipient.hasPrefix("phone:")
+    case .phone: op.recipient.hasPrefix("phone:")
+    }
+  }
+}
+
+/// Фильтр истории по периоду.
+enum PeriodFilter: String, CaseIterable, Hashable {
+  case all = "За всё время"
+  case today = "Сегодня"
+  case week = "7 дней"
+  case month = "Этот месяц"
+  case quarter = "3 месяца"
+
+  func contains(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> Bool {
+    switch self {
+    case .all: return true
+    case .today: return calendar.isDate(date, inSameDayAs: now)
+    case .week:
+      guard let start = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now)) else { return true }
+      return date >= start
+    case .month: return calendar.isDate(date, equalTo: now, toGranularity: .month)
+    case .quarter:
+      guard let start = calendar.date(byAdding: .month, value: -3, to: now) else { return true }
+      return date >= start
+    }
+  }
+}
+
 extension Operation {
   /// Способ оплаты или зачисления для истории: карта, счёт, номер телефона.
   func method(for profile: Profile) -> String {

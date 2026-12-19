@@ -14,12 +14,12 @@ struct ContentView: View {
     #if DEBUG
       let suiteName = ProcessInfo.processInfo.environment["KN_UI_SUITE"]
       let suite = suiteName.flatMap(UserDefaults.init(suiteName:))
-      _bank = State(initialValue: Bank(defaults: suite ?? .standard))
+      _bank = State(initialValue: Bank(defaults: suite ?? .standard, showcase: suite == nil))
       _hideBalance = AppStorage(wrappedValue: false, "home.hideBalance", store: suite ?? .standard)
       let service = "com.knfinance.lock" + (suiteName.map { "." + $0 } ?? "")
       _lock = State(initialValue: AppLock(defaults: suite ?? .standard, store: KeychainStore(service: service)))
     #else
-      _bank = State(initialValue: Bank())
+      _bank = State(initialValue: Bank(showcase: true))
       _lock = State(initialValue: AppLock(defaults: .standard, store: KeychainStore(service: "com.knfinance.lock")))
     #endif
   }

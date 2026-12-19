@@ -183,3 +183,31 @@ extension EnvironmentValues {
   /// Экран не виден (другая вкладка): фоновые анимации карт ставятся на паузу ради скорости и батареи.
   @Entry var bankOffscreen = false
 }
+
+/// Фирменный значок как у поставщиков в «Платежах»: графитовая подложка,
+/// белый символ и тонкая платиновая грань.
+struct MarkBadge: View {
+  let symbol: String
+  var size: CGFloat = 40
+  var round = false
+
+  var body: some View {
+    let fill = LinearGradient(colors: [Color(white: 0.22), Color(white: 0.07)],
+                              startPoint: .topLeading, endPoint: .bottomTrailing)
+    let edge = LinearGradient(colors: [Ink.platinum.opacity(0.9), Ink.platinum.opacity(0.15)],
+                              startPoint: .topLeading, endPoint: .bottomTrailing)
+    Image(systemName: symbol)
+      .font(.system(size: size * 0.4, weight: .semibold))
+      .foregroundStyle(.white)
+      .frame(width: size, height: size)
+      .background {
+        if round {
+          Circle().fill(fill).overlay(Circle().strokeBorder(edge, lineWidth: 0.8))
+        } else {
+          let shape = RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
+          shape.fill(fill).overlay(shape.strokeBorder(edge, lineWidth: 0.8))
+        }
+      }
+      .accessibilityHidden(true)
+  }
+}

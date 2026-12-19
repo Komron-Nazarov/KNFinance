@@ -147,10 +147,7 @@ struct AnalyticsView: View {
     let share = total > 0 ? Double(spend.amount) / Double(total) : 0
     let chosen = selectedCategory == spend.category
     return HStack(spacing: 12) {
-      Image(systemName: spend.category.symbol).font(.system(size: 15, weight: .semibold))
-        .foregroundStyle(.white).frame(width: 36, height: 36)
-        .background(LinearGradient(colors: spend.category.tone, startPoint: .bottomLeading, endPoint: .topTrailing),
-                    in: .rect(cornerRadius: 11, style: .continuous))
+      MarkBadge(symbol: spend.category.symbol, size: 36)
       VStack(alignment: .leading, spacing: 6) {
         HStack {
           Text(spend.category.title).font(.subheadline.weight(chosen ? .bold : .semibold))

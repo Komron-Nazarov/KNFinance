@@ -68,9 +68,10 @@ struct Operation: Identifiable, Codable, Equatable {
     }
   }
   var balance: Int64 { history.reduce(0) { $0 + $1.signed(profile) } }
-  init(defaults: UserDefaults = .standard, session: URLSession = .shared) {
+  init(defaults: UserDefaults = .standard, session: URLSession = .shared, showcase: Bool = false) {
     self.session = session
     self.defaults = defaults
+    prefersShowcase = showcase
     remote = defaults.bool(forKey: "bank.remote")
     address = defaults.string(forKey: "bank.address") ?? "http://127.0.0.1:18765"
     profile = Profile(rawValue: defaults.string(forKey: "bank.profile") ?? "") ?? .komron
@@ -92,14 +93,34 @@ struct Operation: Identifiable, Codable, Equatable {
     if !remote { loadLocal() }
     loadTemplates()
   }
+  /// При первом запуске вместо короткого seed.json показываем насыщенную демо-историю.
+  private let prefersShowcase: Bool
+
   private func loadLocal() {
     do {
-      let data =
-        try defaults.data(forKey: "bank.local.v1")
-        ?? Data(contentsOf: Bundle.main.url(forResource: "seed", withExtension: "json")!)
-      entries = try JSONDecoder().decode([Operation].self, from: data)
+      if let saved = defaults.data(forKey: "bank.local.v1") {
+        entries = try JSONDecoder().decode([Operation].self, from: saved)
+      } else if prefersShowcase {
+        entries = Showcase.operations()
+      } else {
+        let data = try Data(contentsOf: Bundle.main.url(forResource: "seed", withExtension: "json")!)
+        entries = try JSONDecoder().decode([Operation].self, from: data)
+      }
       ready = true
     } catch { problem = "Не удалось прочитать историю." }
+  }
+
+  /// Заменяет локальную историю демо-данными для показа (переводы, платежи, покупки за три месяца).
+  func loadShowcase(now: Date = .now) {
+    guard !remote, pending == nil else { return }
+    let ops = Showcase.operations(now: now)
+    defaults.set(try? JSONEncoder().encode(ops), forKey: "bank.local.v1")
+    moves = []
+    defaults.removeObject(forKey: "bank.moves." + profile.rawValue)
+    entries = ops
+    ready = true
+    problem = nil
+    feedback += 1
   }
   func configure(profile: Profile, remote: Bool, address: String) {
     guard pending == nil, !sending else { return }

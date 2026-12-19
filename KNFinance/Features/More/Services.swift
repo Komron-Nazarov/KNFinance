@@ -58,20 +58,10 @@ enum ServicePage: String, CaseIterable {
 /// Значок с градиентом услуги на мягкой подложке.
 struct ToneBadge: View {
   let symbol: String
-  let tone: [Color]
+  var tone: [Color] = []
   var size: CGFloat = 40
 
-  var body: some View {
-    let gradient = LinearGradient(colors: tone, startPoint: .top, endPoint: .bottom)
-    Image(systemName: symbol)
-      .font(.system(size: size * 0.42, weight: .semibold))
-      .foregroundStyle(.white)
-      .frame(width: size, height: size)
-      .background {
-        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(gradient)
-      }
-      .accessibilityHidden(true)
-  }
+  var body: some View { MarkBadge(symbol: symbol, size: size) }
 }
 
 struct Services: View {

@@ -88,3 +88,29 @@ import Testing
     #expect(incoming.method(for: .komron) == "На счёт")
   }
 }
+
+@MainActor struct ShowcaseTests {
+  @Test func showcaseIsRichAndConsistent() throws {
+    let now = try #require(ISO8601DateFormatter().date(from: "2026-12-19T17:00:00Z"))
+    let ops = Showcase.operations(now: now)
+    #expect(ops.count > 250)
+    #expect(Set(ops.map(\.id)).count == ops.count)
+    #expect(ops.allSatisfy { $0.time <= now })
+    let categories = Set(ops.map { $0.category(for: .komron) })
+    #expect(categories.isSuperset(of: [.shopping, .mobile, .internet, .utilities, .transfers, .income]))
+    #expect(ops.contains { $0.recipient.hasPrefix("phone:") })
+  }
+
+  @Test func showcaseKeepsEveryCardPositive() {
+    for profile in Profile.allCases {
+      let name = "showcase-\(UUID().uuidString)"
+      let defaults = UserDefaults(suiteName: name)!
+      defaults.set(profile.rawValue, forKey: "bank.profile")
+      let bank = Bank(defaults: defaults, showcase: true)
+      #expect(bank.history.count > 50)
+      #expect(bank.balance > 0)
+      for card in CardKind.allCases { #expect(bank.cardBalance(card) > 0, "\(profile) \(card)") }
+      defaults.removePersistentDomain(forName: name)
+    }
+  }
+}

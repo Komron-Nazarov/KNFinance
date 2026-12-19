@@ -72,6 +72,8 @@ struct HistoryView: View {
     case outgoing = "Исходящие"
   }
   @State private var direction = Direction.all
+  @State private var period = PeriodFilter.all
+  @State private var method = PaymentMethodFilter.all
   @State private var query = ""
   @State private var barReady = false
   @State private var statement: URL?
@@ -118,6 +120,7 @@ struct HistoryView: View {
     let matches = bank.history.filter {
       let incoming = $0.recipient == bank.profile.rawValue
       return (direction == .all || (direction == .incoming) == incoming)
+        && period.contains($0.time) && method.matches($0)
         && (search.isEmpty
           || [$0.title, $0.counterparty(bank.profile), money($0.amount), $0.id].joined(
             separator: " "
@@ -163,10 +166,44 @@ struct HistoryView: View {
           Picker("Направление", selection: $direction) {
             ForEach(Direction.allCases, id: \.self) { Text($0.rawValue).tag($0) }
           }.pickerStyle(.segmented)
+          HStack(spacing: 8) {
+            Menu {
+              Picker("Период", selection: $period) {
+                ForEach(PeriodFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+              }
+            } label: {
+              filterChip(period.rawValue, "calendar", active: period != .all)
+            }
+            .accessibilityIdentifier("history.period")
+            Menu {
+              Picker("Способ оплаты", selection: $method) {
+                ForEach(PaymentMethodFilter.allCases, id: \.self) { item in
+                  Label(item.title, systemImage: item.symbol).tag(item)
+                }
+              }
+            } label: {
+              filterChip(method.title, method.symbol, active: method != .all)
+            }
+            .accessibilityIdentifier("history.method")
+            if period != .all || method != .all {
+              Button {
+                period = .all
+                method = .all
+              } label: {
+                Image(systemName: "xmark").font(.caption.weight(.bold))
+                  .frame(width: 30, height: 30).background(Ink.raised, in: Circle())
+              }
+              .buttonStyle(.plain)
+              .accessibilityLabel("Сбросить фильтры")
+            }
+          }
+          .animation(reduce ? nil : .snappy(duration: 0.2), value: period)
+          .animation(reduce ? nil : .snappy(duration: 0.2), value: method)
         }.padding(.vertical, 8).bankEntrance().listRowBackground(Ink.surface)
       }
       if matches.isEmpty {
-        Text(search.isEmpty ? "Пока нет операций" : "Операций по запросу не найдено")
+        Text(!search.isEmpty || period != .all || method != .all
+             ? "Операций по фильтру не найдено" : "Пока нет операций")
           .foregroundStyle(.secondary)
       }
       ForEach(groups.keys.sorted(by: >), id: \.self) { day in
@@ -194,6 +231,17 @@ struct HistoryView: View {
       }
     }
   }
+}
+
+private func filterChip(_ title: String, _ symbol: String, active: Bool) -> some View {
+  HStack(spacing: 6) {
+    Image(systemName: symbol).font(.caption.weight(.semibold))
+    Text(title).font(.caption.weight(.semibold)).lineLimit(1)
+    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.6)
+  }
+  .foregroundStyle(active ? Color.white : Color.primary)
+  .padding(.horizontal, 12).padding(.vertical, 8)
+  .background(active ? AnyShapeStyle(Ink.red.gradient) : AnyShapeStyle(Ink.raised), in: Capsule())
 }
 
 /// Квитанция в виде фирменного чека с перфорацией и печатью KN.

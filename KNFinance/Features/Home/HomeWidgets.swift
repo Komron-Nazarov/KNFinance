@@ -180,13 +180,10 @@ struct HomeShortcuts: View {
   }
 
   private func bubble(_ title: String, _ symbol: String, _ tone: [Color], _ index: Int) -> some View {
-    let gradient = LinearGradient(colors: tone, startPoint: .top, endPoint: .bottom)
+    let gradient = LinearGradient(colors: [Ink.red, Ink.platinum.opacity(0.6)],
+                                  startPoint: .topTrailing, endPoint: .bottomLeading)
     return VStack(spacing: 7) {
-      Image(systemName: symbol)
-        .font(.system(size: 19, weight: .medium))
-        .foregroundStyle(tone[0])
-        .frame(width: 56, height: 56)
-        .background(Circle().fill(Ink.surface).overlay(Circle().fill(tone[0].opacity(0.08))))
+      MarkBadge(symbol: symbol, size: 56, round: true)
         .padding(3)
         .overlay {
           Circle().trim(from: 0, to: appeared || reduce ? 1 : 0)
