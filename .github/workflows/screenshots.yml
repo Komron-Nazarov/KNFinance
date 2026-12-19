@@ -1,0 +1,58 @@
+name: Screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      appearance:
+        description: "light или dark"
+        default: dark
+
+jobs:
+  shots:
+    name: Скриншоты экранов
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Симулятор
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if '27-2' in k for x in v if x['name']=='iPhone 18 Pro'))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance "${{ inputs.appearance || 'dark' }}"
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+      - name: Съёмка
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme KNFinance -destination "id=$UDID" \
+            -only-testing:KNFinanceUITests/ScreenshotTests -parallel-testing-enabled NO \
+            -resultBundlePath Shots.xcresult CODE_SIGNING_ALLOWED=NO | tail -40
+      - name: Экспорт
+        if: always()
+        run: |
+          mkdir -p shots
+          xcrun xcresulttool export attachments --path Shots.xcresult --output-path shots
+          cd shots
+          python3 - <<'PY'
+          import json, subprocess, base64, os
+          manifest = json.load(open("manifest.json"))
+          for test in manifest:
+              for item in test.get("attachments", []):
+                  name = item.get("suggestedHumanReadableName", item["exportedFileName"])
+                  src = item["exportedFileName"]
+                  out = os.path.splitext(src)[0] + ".jpg"
+                  subprocess.run(["sips", "-Z", "1000", "-s", "format", "jpeg", "-s", "formatOptions", "62", src, "--out", out], check=True, capture_output=True)
+                  print("=====SHOT " + name, flush=True)
+                  data = base64.b64encode(open(out, "rb").read()).decode()
+                  for i in range(0, len(data), 4000):
+                      print(data[i:i+4000], flush=True)
+                  print("=====END", flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots/*.png
