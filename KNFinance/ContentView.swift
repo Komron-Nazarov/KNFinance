@@ -349,7 +349,10 @@ struct ContentView: View {
         Text("Управление картой").font(.headline).padding(.horizontal).padding(.top, 6)
         CardControls(bank: bank, card: card).padding(.horizontal).bankEntrance(delay: 0.14)
       }.padding(.vertical)
-    }.background(Ink.background).navigationTitle("Карта")
+    }
+    // Запас снизу, чтобы настройки карты не прятались под док.
+    .contentMargins(.bottom, 90, for: .scrollContent)
+    .background(Ink.background).navigationTitle("Карта")
   }
 
   private var profileScreen: some View {
@@ -575,6 +578,10 @@ struct ContentView: View {
       guard !introFinished else { return }
       guard !reduce else { introFinished = true; return }
       withAnimation(.linear(duration: 1.15)) { introProgress = 1 }
+      #if DEBUG
+        // Для скриншотов: заставка остаётся на экране с полностью нарисованным логотипом.
+        if ProcessInfo.processInfo.environment["KN_INTRO_HOLD"] != nil { return }
+      #endif
       do {
         try await Task.sleep(for: .milliseconds(760))
         withAnimation(.easeInOut(duration: 0.78)) { introGlint = true }

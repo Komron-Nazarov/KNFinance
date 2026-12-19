@@ -21,38 +21,53 @@ import XCTest
     if element.waitForExistence(timeout: timeout) { element.tap() }
   }
 
+  private func scroll(_ app: XCUIApplication, up: Bool = true) {
+    let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.82))
+    let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.25))
+    if up {
+      low.press(forDuration: 0.05, thenDragTo: high)
+    } else {
+      high.press(forDuration: 0.05, thenDragTo: low)
+    }
+  }
+
   func testScreens() {
+    let suite = "shots." + UUID().uuidString
     let app = XCUIApplication()
-    app.launchEnvironment["KN_UI_SUITE"] = "shots." + UUID().uuidString
+    app.launchEnvironment["KN_UI_SUITE"] = suite
+    app.launchEnvironment["KN_INTRO_HOLD"] = "1"
+    app.launch()
+    // Заставка с полностью нарисованным логотипом.
+    Thread.sleep(forTimeInterval: 2.6)
+    shot("01-Intro")
+    app.terminate()
+
+    app.launchEnvironment["KN_INTRO_HOLD"] = nil
     app.launch()
     let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
-
-    // Заставка с логотипом.
-    Thread.sleep(forTimeInterval: 0.7)
-    shot("01-Intro")
     _ = app.staticTexts["balance"].waitForExistence(timeout: 6)
     Thread.sleep(forTimeInterval: 1.6)
     shot("02-Home")
-    app.swipeUp()
-    Thread.sleep(forTimeInterval: 0.6)
+    scroll(app)
+    Thread.sleep(forTimeInterval: 0.8)
     shot("03-Home-Scrolled")
-    app.swipeDown()
+    scroll(app, up: false)
 
     tapIfExists(app.descendants(matching: .any)["cardCarousel"].firstMatch)
     Thread.sleep(forTimeInterval: 1.0)
     shot("04-Card")
-    app.swipeUp()
-    Thread.sleep(forTimeInterval: 0.5)
+    scroll(app)
+    Thread.sleep(forTimeInterval: 0.8)
     shot("05-Card-Controls")
     app.navigationBars.buttons.firstMatch.tap()
 
     tabs.buttons["Платежи"].tap()
     Thread.sleep(forTimeInterval: 1.0)
     shot("06-Payments")
-    app.swipeUp()
-    Thread.sleep(forTimeInterval: 0.5)
+    scroll(app)
+    Thread.sleep(forTimeInterval: 0.8)
     shot("07-Payments-Scrolled")
-    app.swipeDown()
+    scroll(app, up: false)
     tapIfExists(app.buttons["payments.topup"])
     let phone = app.textFields["payment.account"]
     if phone.waitForExistence(timeout: 4) {
@@ -97,17 +112,18 @@ import XCTest
     let toggle = app.switches["security.pin"].firstMatch
     if toggle.waitForExistence(timeout: 3) {
       toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
-      _ = app.buttons["pin.2"].firstMatch.waitForExistence(timeout: 4)
+      _ = app.buttons["2"].firstMatch.waitForExistence(timeout: 4)
       shot("16b-PIN-Setup")
       for digit in [2, 5, 8, 0, 2, 5, 8, 0] {
-        app.buttons["pin.\(digit)"].firstMatch.tap()
+        app.buttons["\(digit)"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 0.15)
       }
       Thread.sleep(forTimeInterval: 0.8)
       app.terminate()
       app.launch()
       Thread.sleep(forTimeInterval: 3.2)
       shot("17-Lock")
-      for digit in [2, 5, 8] { app.buttons["pin.\(digit)"].firstMatch.tap() }
+      for digit in [2, 5, 8] { app.buttons["\(digit)"].firstMatch.tap() }
       shot("18-Lock-Entering")
     }
   }

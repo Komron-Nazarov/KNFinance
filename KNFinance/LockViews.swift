@@ -188,7 +188,8 @@ struct PINSetup: View {
         Spacer(minLength: 12)
       }
       .padding(24)
-      .background(Ink.background)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(Ink.background.ignoresSafeArea())
       .sensoryFeedback(.error, trigger: failed)
       .navigationTitle("PIN-код").navigationBarTitleDisplayMode(.inline)
       .toolbar {

@@ -51,7 +51,7 @@ struct CashflowChart: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text(selection.map { $0.day.formatted(.dateTime.day().month(.wide)) } ?? "За 7 дней")
+        Text(selection.map { $0.day.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "ru_RU"))) } ?? "За 7 дней")
           .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
         Spacer()
         let flow = selection
@@ -91,7 +91,7 @@ struct CashflowChart: View {
       .chartXSelection(value: $selected)
       .chartXAxis {
         AxisMarks(values: .stride(by: .day)) {
-          AxisValueLabel(format: .dateTime.weekday(.narrow), centered: true)
+          AxisValueLabel(format: .dateTime.weekday(.narrow).locale(Locale(identifier: "ru_RU")), centered: true)
         }
       }
       .chartYAxis {

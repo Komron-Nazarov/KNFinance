@@ -51,7 +51,7 @@ struct PaymentsSection: View {
         .buttonStyle(PressScaleStyle())
         .accessibilityIdentifier("payments.topup")
 
-      LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
+      LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
         ForEach(PaymentGroup.allCases.filter { $0 != .mobile }) { group in
           NavigationLink {
             ProviderList(group: group, open: open).bankEntrance()
@@ -112,16 +112,20 @@ private struct TemplateChip: View {
 private struct GroupTile: View {
   let group: PaymentGroup
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Image(systemName: group.symbol).font(.system(size: 17, weight: .semibold))
+    HStack(spacing: 10) {
+      Image(systemName: group.symbol).font(.system(size: 16, weight: .semibold))
         .foregroundStyle(Ink.red)
         .frame(width: 38, height: 38)
         .background(Ink.red.opacity(0.12), in: Circle())
-      Text(group.title).font(.footnote.weight(.semibold)).lineLimit(2)
-        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(group.title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        Text("\(Provider.all.filter { $0.group == group }.count) поставщ.")
+          .font(.caption2).foregroundStyle(.secondary)
+      }
+      Spacer(minLength: 0)
     }
     .padding(12)
-    .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
+    .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
     .background(Ink.surface, in: .rect(cornerRadius: 18, style: .continuous))
   }
 }
@@ -187,7 +191,8 @@ struct PaymentForm: View {
     self.bank = bank
     self.authorize = authorize
     _fixed = State(initialValue: draft.provider)
-    _account = State(initialValue: draft.account)
+    let phone = draft.provider == nil || draft.provider?.field == .phone
+    _account = State(initialValue: phone ? Self.groupPhone(draft.account) : draft.account)
     _input = State(initialValue: draft.amount)
   }
 
@@ -297,6 +302,11 @@ struct PaymentForm: View {
           .keyboardType(.numberPad).textContentType(isPhone ? .telephoneNumber : nil)
           .focused($focus, equals: .account)
           .accessibilityIdentifier("payment.account")
+          .onChange(of: account) { _, value in
+            guard isPhone else { return }
+            let grouped = Self.groupPhone(value)
+            if grouped != value { account = grouped }
+          }
         if normalized != nil {
           Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             .transition(.scale.combined(with: .opacity))
@@ -339,6 +349,17 @@ struct PaymentForm: View {
       }
     }
     .font(.subheadline).monospacedDigit()
+  }
+
+  /// «931234567» → «93 123 45 67» прямо во время ввода.
+  static func groupPhone(_ input: String) -> String {
+    let digits = Array(Provider.digits(input).prefix(9))
+    var result = ""
+    for (index, digit) in digits.enumerated() {
+      if [2, 5, 7].contains(index) { result.append(" ") }
+      result.append(digit)
+    }
+    return result
   }
 
   private func pay() {
