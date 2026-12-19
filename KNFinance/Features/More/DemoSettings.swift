@@ -36,19 +36,6 @@ struct DemoSettings: View {
           Text("На iPhone укажите адрес компьютера в общей сети Wi-Fi.").font(.footnote)
         }
         if bank.pending != nil { Text("Настройки доступны после проверки перевода.") }
-        if !bank.remote {
-          Section {
-            Button {
-              bank.loadShowcase()
-              dismiss()
-            } label: {
-              Label("Заполнить демо-данными", systemImage: "sparkles.rectangle.stack")
-            }
-            .accessibilityIdentifier("demo.showcase")
-          } footer: {
-            Text("Три месяца операций для показа: зарплата, покупки, платежи, переводы по номеру и между профилями. Текущая локальная история будет заменена.")
-          }
-        }
       }.navigationTitle("Демо-настройки")
         .toolbar {
           ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Закрыть") { dismiss() } }

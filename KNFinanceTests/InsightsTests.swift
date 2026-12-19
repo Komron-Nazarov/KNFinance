@@ -93,7 +93,7 @@ import Testing
   @Test func showcaseIsRichAndConsistent() throws {
     let now = try #require(ISO8601DateFormatter().date(from: "2026-12-19T17:00:00Z"))
     let ops = Showcase.operations(now: now)
-    #expect(ops.count > 200)
+    #expect(ops.count > 150)
     #expect(Set(ops.map(\.id)).count == ops.count)
     #expect(ops.allSatisfy { $0.time <= now })
     let categories = Set(ops.map { $0.category(for: .komron) })

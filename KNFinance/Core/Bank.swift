@@ -90,9 +90,15 @@ struct Operation: Identifiable, Codable, Equatable {
         return
       }
     }
+    if showcase && !remote && !defaults.bool(forKey: Self.showcaseKey) {
+      // Один раз заменяем стартовую историю на демо-данные для показа.
+      defaults.set(try? JSONEncoder().encode(Showcase.operations()), forKey: "bank.local.v1")
+      defaults.set(true, forKey: Self.showcaseKey)
+    }
     if !remote { loadLocal() }
     loadTemplates()
   }
+  private static let showcaseKey = "bank.showcase.v2"
   /// При первом запуске вместо короткого seed.json показываем насыщенную демо-историю.
   private let prefersShowcase: Bool
 

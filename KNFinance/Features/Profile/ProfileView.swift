@@ -130,7 +130,7 @@ struct ProfileView: View {
         Text(bank.profile.cardholder).font(.caption2.weight(.semibold)).tracking(1.4).opacity(0.6)
         HStack(spacing: 5) {
           Image(systemName: "checkmark.seal.fill").font(.caption2)
-          Text("Premium · клиент с 2024").font(.caption2.weight(.semibold))
+          Text("Premium").font(.caption2.weight(.semibold))
         }
         .padding(.horizontal, 8).padding(.vertical, 4)
         .background(.white.opacity(0.1), in: Capsule())
