@@ -156,6 +156,7 @@ struct ProfileView: View {
     .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
       .strokeBorder(LinearGradient(colors: [.white.opacity(0.2), .white.opacity(0.02)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.7))
+    .float3D(amplitude: 3.5, radius: 26)
   }
 
   private var stats: some View {
@@ -209,7 +210,7 @@ struct ProfileView: View {
   // MARK: - Строки
 
   private func group(@ViewBuilder _ content: () -> some View) -> some View {
-    VStack(spacing: 0, content: content).card(20)
+    VStack(spacing: 0, content: content).card(20).depthScroll()
   }
 
   private var divider: some View { Divider().overlay(Ink.hairline).padding(.leading, 58) }

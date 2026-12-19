@@ -146,7 +146,7 @@ struct RatesView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 18) {
-        converter.bankEntrance()
+        converter.float3D(amplitude: 3).bankEntrance()
         HStack {
           SectionTitle("Курсы KNFinance")
           Spacer()
@@ -154,7 +154,7 @@ struct RatesView: View {
         }
         VStack(spacing: 0) {
           ForEach(Array(store.rates.enumerated()), id: \.element.id) { index, rate in
-            row(rate)
+            row(rate).depthScroll()
             if index < store.rates.count - 1 { Divider().overlay(Ink.hairline).padding(.leading, 65) }
           }
         }

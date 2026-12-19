@@ -119,6 +119,7 @@ struct TransferHub: View {
       .strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.02)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.7))
     .shadow(color: .black.opacity(0.25), radius: 18, y: 10)
+    .float3D(amplitude: 3.5, radius: 28)
   }
 
   private func tile(_ title: String, _ symbol: String) -> some View {

@@ -80,10 +80,12 @@ struct ContentView: View {
             AnalyticsView(bank: bank)
           } label: {
             SpendingSummaryCard(bank: bank)
-          }.buttonStyle(Depth3DStyle(tilt: 8)).bankEntrance(when: contentReady, delay: 0.5)
+          }
+          .depthScroll().buttonStyle(Depth3DStyle(tilt: 8)).bankEntrance(when: contentReady, delay: 0.5)
         }
         if showGoal {
           GoalCard(profile: bank.profile, defaults: bank.defaults).id(bank.profile)
+            .depthScroll()
             .bankEntrance(when: contentReady, delay: 0.52)
         }
         HStack {
@@ -92,7 +94,7 @@ struct ContentView: View {
           NavigationLink("Все операции") { HistoryView(bank: bank) }
         }
         ForEach(bank.history.prefix(max(1, min(5, recentCount)))) { op in
-          OperationRow(op: op, profile: bank.profile)
+          OperationRow(op: op, profile: bank.profile).depthScroll()
         }
       }
       .padding(22)

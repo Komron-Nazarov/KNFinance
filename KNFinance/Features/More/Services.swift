@@ -105,6 +105,7 @@ struct Services: View {
             ForEach([ServicePage.analytics, .rates, .piggy, .split], id: \.self) { page in
               NavigationLink(value: page) { gridTile(page) }
                 .accessibilityLabel(page.rawValue)
+                .depthScroll()
             }
           }
           .buttonStyle(Depth3DStyle(tilt: 10))
@@ -173,6 +174,7 @@ struct Services: View {
     .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
       .strokeBorder(.white.opacity(0.14), lineWidth: 0.6))
     .shadow(color: (dark ? Color.black : Ink.red).opacity(0.25), radius: 14, y: 8)
+    .float3D(amplitude: dark ? 4 : -4, radius: 24)
   }
 
   private func gridTile(_ page: ServicePage) -> some View {
