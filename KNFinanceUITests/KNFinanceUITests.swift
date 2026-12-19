@@ -1,41 +1,79 @@
-//
-//  KNFinanceUITests.swift
-//  KNFinanceUITests
-//
-//  Created by Komron Nazarov on 29/11/26.
-//
-
 import XCTest
 
+/// Сквозные сценарии: онбординг → вход по SMS → создание PIN → главная → перевод.
 final class KNFinanceUITests: XCTestCase {
+    private var app: XCUIApplication!
 
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+        app = XCUIApplication()
+        app.launchArguments = ["-ui-testing"]
+        app.launch()
     }
 
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
-        let app = XCUIApplication()
-        app.launch()
+    private func enterPIN(_ pin: String) {
+        for digit in pin {
+            app.buttons[String(digit)].firstMatch.tap()
+        }
+    }
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
+    @MainActor
+    private func signIn() {
+        let skip = app.buttons["onboarding.skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        skip.tap()
+
+        let phone = app.textFields["signin.phone"]
+        XCTAssertTrue(phone.waitForExistence(timeout: 5))
+        phone.tap()
+        phone.typeText("931234567")
+        app.buttons["signin.continue"].tap()
+
+        let otp = app.textFields["signin.otp"]
+        XCTAssertTrue(otp.waitForExistence(timeout: 5))
+        otp.tap()
+        otp.typeText("123456")
+
+        XCTAssertTrue(app.staticTexts["Придумайте PIN-код"].waitForExistence(timeout: 5))
+        enterPIN("2580")
+        XCTAssertTrue(app.staticTexts["Повторите PIN-код"].waitForExistence(timeout: 5))
+        enterPIN("2580")
+    }
+
+    @MainActor
+    func testSignInAndSeeHome() throws {
+        signIn()
+        XCTAssertTrue(app.staticTexts["home.totalBalance"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Последние операции"].exists)
+    }
+
+    @MainActor
+    func testTransferByPhone() throws {
+        signIn()
+        let transfer = app.buttons["home.transfer"]
+        XCTAssertTrue(transfer.waitForExistence(timeout: 10))
+        transfer.tap()
+
+        let phone = app.textFields["transfer.phone"]
+        XCTAssertTrue(phone.waitForExistence(timeout: 5))
+        phone.tap()
+        phone.typeText("935551122")
+
+        let amount = app.textFields["amount.field"]
+        amount.tap()
+        amount.typeText("150")
+
+        app.buttons["transfer.continue"].tap()
+        let confirm = app.buttons["transfer.confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+
+        XCTAssertTrue(app.buttons["receipt.done"].waitForExistence(timeout: 10))
     }
 
     @MainActor
     func testLaunchPerformance() throws {
-        // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             XCUIApplication().launch()
         }
