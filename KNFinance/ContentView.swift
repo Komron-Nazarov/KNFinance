@@ -9,14 +9,18 @@ import SwiftUI
 
 struct ContentView: View {
   @State private var bank: Bank
+  @State private var lock: AppLock
   init() {
     #if DEBUG
-      let suite = ProcessInfo.processInfo.environment["KN_UI_SUITE"].flatMap(
-        UserDefaults.init(suiteName:))
+      let suiteName = ProcessInfo.processInfo.environment["KN_UI_SUITE"]
+      let suite = suiteName.flatMap(UserDefaults.init(suiteName:))
       _bank = State(initialValue: Bank(defaults: suite ?? .standard))
       _hideBalance = AppStorage(wrappedValue: false, "home.hideBalance", store: suite ?? .standard)
+      let service = "com.knfinance.lock" + (suiteName.map { "." + $0 } ?? "")
+      _lock = State(initialValue: AppLock(defaults: suite ?? .standard, store: KeychainStore(service: service)))
     #else
       _bank = State(initialValue: Bank())
+      _lock = State(initialValue: AppLock(defaults: .standard, store: KeychainStore(service: "com.knfinance.lock")))
     #endif
   }
   @Environment(\.scenePhase) private var phase
@@ -294,7 +298,13 @@ struct ContentView: View {
           HStack {
             Text("Реквизиты карты").font(.headline)
             Spacer()
-            Button { revealDetails.toggle() } label: {
+            Button {
+              if revealDetails {
+                revealDetails = false
+              } else {
+                Task { if await lock.confirm(reason: "Показать реквизиты карты") { revealDetails = true } }
+              }
+            } label: {
               Image(systemName: revealDetails ? "eye.slash" : "eye")
                 .contentTransition(reduce ? .identity : .symbolEffect(.replace))
                 .animation(reduce ? nil : .easeOut(duration: 0.22), value: revealDetails)
@@ -350,6 +360,12 @@ struct ContentView: View {
             } label: {
               Label("Режим", systemImage: bank.remote ? "network" : "iphone")
             }.padding(14)
+            Divider().padding(.horizontal, 14)
+            NavigationLink {
+              SecuritySettings(lock: lock).bankEntrance()
+            } label: {
+              profileLink("Безопасность", lock.isEnabled ? "lock.shield.fill" : "lock.shield")
+            }.accessibilityIdentifier("profile.security")
             Divider().padding(.horizontal, 14)
             Button { settings = true } label: {
               profileLink("Демо-настройки", "slider.horizontal.3")
@@ -585,6 +601,19 @@ struct ContentView: View {
         do { try await Task.sleep(for: .seconds(2)) } catch { return }
       }
     }.sensoryFeedback(.success, trigger: bank.feedback)
+    .overlay {
+      if lock.isLocked {
+        LockScreen(lock: lock, name: bank.profile.name)
+          .transition(.opacity.combined(with: .scale(scale: 1.04)))
+      } else if phase != .active {
+        PrivacyShield()
+      }
+    }
+    .animation(reduce ? nil : .easeOut(duration: 0.25), value: lock.isLocked)
+    .onChange(of: phase) { lock.scenePhaseChanged(to: phase) }
+    .onChange(of: lock.isLocked) {
+      if lock.isLocked { transfer = false; scanner = false; settings = false; revealDetails = false }
+    }
     .preferredColorScheme(theme.scheme).tint(.primary).environment(
       \.locale, Locale(identifier: "ru_RU"))
   }
