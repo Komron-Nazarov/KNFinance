@@ -1,5 +1,23 @@
+# macOS
 .DS_Store
+
+# Xcode
 xcuserdata/
+*.xcuserstate
 DerivedData/
+build/
 *.xcresult
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Secrets
 .env
+*.local.xcconfig
+
+# Сторонний проект, хранится отдельно
+KNVoice/
