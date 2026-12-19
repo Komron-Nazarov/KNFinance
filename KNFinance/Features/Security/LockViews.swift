@@ -8,24 +8,26 @@
 import Foundation
 import SwiftUI
 
-/// Индикатор введённых цифр: четыре тонкие черты, как гравировка на карте.
+/// Индикатор введённых цифр: четыре точки, заполненная вспыхивает красным.
 struct PINDots: View {
   let count: Int
   var failed = 0
   @Environment(\.accessibilityReduceMotion) private var reduce
 
   var body: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: 20) {
       ForEach(0..<4, id: \.self) { index in
         let filled = index < count
-        Capsule()
-          .fill(filled ? AnyShapeStyle(Ink.red.gradient) : AnyShapeStyle(Color.primary.opacity(0.14)))
-          .frame(width: filled ? 30 : 22, height: 4)
-          .shadow(color: filled ? Ink.red.opacity(0.6) : .clear, radius: 6)
-          .animation(reduce ? nil : .spring(response: 0.28, dampingFraction: 0.62), value: count)
+        Circle()
+          .fill(filled ? AnyShapeStyle(Ink.red.gradient) : AnyShapeStyle(Color.clear))
+          .overlay(Circle().strokeBorder(filled ? Color.clear : Color.primary.opacity(0.3), lineWidth: 1.5))
+          .frame(width: 14, height: 14)
+          .scaleEffect(filled && !reduce ? 1.15 : 1)
+          .shadow(color: filled ? Ink.red.opacity(0.55) : .clear, radius: 6)
+          .animation(reduce ? nil : .spring(response: 0.2, dampingFraction: 0.5), value: count)
       }
     }
-    .frame(height: 12)
+    .frame(height: 20)
     .keyframeAnimator(initialValue: 0.0, trigger: failed) { [reduce] content, offset in
       content.offset(x: reduce ? 0 : offset)
     } keyframes: { _ in

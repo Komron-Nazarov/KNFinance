@@ -12,7 +12,9 @@ import SwiftUI
 struct AnalyticsView: View {
   let bank: Bank
   @State private var month = Date.now
-  @State private var selectedValue: Double?
+  @State private var selectedCategory: SpendCategory?
+  @State private var mode = 0
+  @State private var replay = 0
   @Environment(\.accessibilityReduceMotion) private var reduce
 
   private var spends: [CategorySpend] {
@@ -24,15 +26,9 @@ struct AnalyticsView: View {
     return bank.history.filter { $0.recipient == bank.profile.rawValue && interval.contains($0.time) }
       .reduce(0) { $0 + $1.amount }
   }
-  /// Категория под пальцем на диаграмме.
+  /// Выбранная категория на диаграмме.
   private var selected: CategorySpend? {
-    guard let selectedValue else { return nil }
-    var running = 0.0
-    for spend in spends {
-      running += Double(spend.amount)
-      if selectedValue <= running { return spend }
-    }
-    return nil
+    spends.first { $0.category == selectedCategory }
   }
   private var isCurrentMonth: Bool { Calendar.current.isDate(month, equalTo: .now, toGranularity: .month) }
 
@@ -49,7 +45,13 @@ struct AnalyticsView: View {
           Text("Категории").font(.title3.bold())
           VStack(spacing: 0) {
             ForEach(Array(spends.enumerated()), id: \.element.id) { index, spend in
-              row(spend)
+              Button {
+                withAnimation(reduce ? nil : .snappy) {
+                  mode = 0
+                  selectedCategory = selectedCategory == spend.category ? nil : spend.category
+                }
+              } label: { row(spend) }
+              .buttonStyle(.plain)
               if index < spends.count - 1 { Divider().padding(.leading, 62) }
             }
           }
@@ -63,7 +65,7 @@ struct AnalyticsView: View {
     .background(Ink.background)
     .navigationTitle("Аналитика")
     .navigationBarTitleDisplayMode(.inline)
-    .sensoryFeedback(.selection, trigger: selected?.category)
+    .sensoryFeedback(.selection, trigger: selectedCategory)
   }
 
   private var monthSwitcher: some View {
@@ -84,45 +86,49 @@ struct AnalyticsView: View {
 
   private func shift(_ months: Int) {
     guard let next = Calendar.current.date(byAdding: .month, value: months, to: month) else { return }
-    withAnimation(reduce ? nil : .snappy) { month = next; selectedValue = nil }
+    withAnimation(reduce ? nil : .snappy) { month = next; selectedCategory = nil }
+    replay += 1
   }
 
   private var donut: some View {
-    ZStack {
-      Chart(spends) { spend in
-        SectorMark(
-          angle: .value("Сумма", Double(spend.amount)),
-          innerRadius: .ratio(0.68),
-          outerRadius: .ratio(selected?.category == spend.category ? 1 : 0.92),
-          angularInset: 2
-        )
-        .cornerRadius(6)
-        .foregroundStyle(spend.category.tint.gradient)
-        .opacity(selected == nil || selected?.category == spend.category ? 1 : 0.35)
+    VStack(spacing: 14) {
+      Picker("Вид диаграммы", selection: $mode.animation(reduce ? nil : .snappy(duration: 0.4))) {
+        Text("3D-кольцо").tag(0)
+        Text("По дням недели").tag(1)
       }
-      .chartAngleSelection(value: $selectedValue)
-      .chartLegend(.hidden)
-      .opacity(spends.isEmpty ? 0 : 1)
-      if spends.isEmpty {
-        Circle().stroke(Color.primary.opacity(0.08), lineWidth: 34).padding(17)
+      .pickerStyle(.segmented)
+      ZStack {
+        if mode == 0 {
+          Pie3DChart(spends: spends, selected: $selectedCategory.animation(reduce ? nil : .snappy),
+                     replay: replay)
+            .transition(.flip3D(reduce: reduce))
+        } else {
+          Towers3DChart(values: CategorySpend.weekdays(bank.history, profile: bank.profile, month: month),
+                        replay: replay)
+            .transition(.flip3D(reduce: reduce))
+        }
       }
+      .frame(height: 250)
       VStack(spacing: 4) {
-        Text(selected?.category.title ?? "Расходы").font(.subheadline).foregroundStyle(.secondary)
-        Text(money(selected?.amount ?? total))
+        Text(mode == 1 ? "Траты по дням недели" : selected?.category.title ?? "Все расходы")
+          .font(.subheadline).foregroundStyle(.secondary)
+        Text(money(mode == 1 ? total : selected?.amount ?? total))
           .font(.system(.title, design: .rounded, weight: .bold)).monospacedDigit()
           .contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
-        if let selected, total > 0 {
+        if mode == 0, let selected, total > 0 {
           Text("\(Int((Double(selected.amount) / Double(total) * 100).rounded()))% · \(selected.count) опер.")
             .font(.caption).foregroundStyle(.secondary)
         } else if spends.isEmpty {
           Text("Трат пока нет").font(.caption).foregroundStyle(.secondary)
+        } else {
+          Text(mode == 0 ? "Коснитесь кольца или категории · вращайте пальцем" : "Вращайте пальцем")
+            .font(.caption).foregroundStyle(.tertiary)
         }
       }
-      .frame(maxWidth: 160)
-      .animation(reduce ? nil : .snappy, value: selected?.category)
+      .animation(reduce ? nil : .snappy, value: selectedCategory)
     }
-    .frame(height: 260)
-    .accessibilityElement(children: .combine)
+    .padding(16)
+    .card(26)
     .accessibilityIdentifier("analytics.donut")
   }
 
@@ -139,10 +145,12 @@ struct AnalyticsView: View {
 
   private func row(_ spend: CategorySpend) -> some View {
     let share = total > 0 ? Double(spend.amount) / Double(total) : 0
+    let chosen = selectedCategory == spend.category
     return HStack(spacing: 12) {
       Image(systemName: spend.category.symbol).font(.system(size: 15, weight: .semibold))
         .foregroundStyle(.white).frame(width: 36, height: 36)
-        .background(spend.category.tint.gradient, in: .rect(cornerRadius: 11, style: .continuous))
+        .background(LinearGradient(colors: spend.category.tone, startPoint: .bottomLeading, endPoint: .topTrailing),
+                    in: .rect(cornerRadius: 11, style: .continuous))
       VStack(alignment: .leading, spacing: 6) {
         HStack {
           Text(spend.category.title).font(.subheadline.weight(.semibold))
@@ -152,13 +160,35 @@ struct AnalyticsView: View {
         GeometryReader { proxy in
           Capsule().fill(Color.primary.opacity(0.07))
             .overlay(alignment: .leading) {
-              Capsule().fill(spend.category.tint).frame(width: proxy.size.width * share)
+              Capsule().fill(LinearGradient(colors: spend.category.tone, startPoint: .leading, endPoint: .trailing))
+                .frame(width: proxy.size.width * share)
             }
         }.frame(height: 5)
       }
     }
     .padding(.horizontal, 14).padding(.vertical, 10)
+    .background(chosen ? spend.category.tint.opacity(0.08) : .clear)
+    .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(chosen ? .isSelected : [])
+  }
+}
+
+private struct Flip3D: ViewModifier {
+  let angle: Double
+  func body(content: Content) -> some View {
+    content
+      .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+      .opacity(abs(angle) > 60 ? 0 : 1)
+  }
+}
+
+extension AnyTransition {
+  /// Переворот диаграммы вокруг вертикальной оси.
+  static func flip3D(reduce: Bool) -> AnyTransition {
+    reduce ? .opacity : .asymmetric(
+      insertion: .modifier(active: Flip3D(angle: -90), identity: Flip3D(angle: 0)),
+      removal: .modifier(active: Flip3D(angle: 90), identity: Flip3D(angle: 0)))
   }
 }
 

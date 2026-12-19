@@ -166,18 +166,21 @@ enum SpendCategory: String, CaseIterable, Identifiable {
     }
   }
 
-  /// Оттенки только из палитры бренда: красный, платина, серебро, графит.
-  var tint: Color {
+  /// Насыщенные оттенки категорий, согласованные с градиентами услуг.
+  var tint: Color { tone[0] }
+
+  /// Пара цветов для градиентов и объёмных диаграмм.
+  var tone: [Color] {
     switch self {
-    case .transfers: Ink.red
-    case .mobile: Ink.platinum
-    case .internet: Ink.silver
-    case .utilities: Color(red: 0.62, green: 0.0, blue: 0.11)
-    case .entertainment: Color(red: 0.72, green: 0.56, blue: 0.32)
-    case .government: Color(red: 0.42, green: 0.44, blue: 0.50)
-    case .shopping: Color(red: 0.86, green: 0.36, blue: 0.40)
-    case .income: Ink.positive
-    case .refund: Ink.silver
+    case .transfers: [Color(red: 0.92, green: 0.04, blue: 0.20), Color(red: 1, green: 0.36, blue: 0.42)]
+    case .mobile: [Color(red: 1, green: 0.42, blue: 0.10), Color(red: 1, green: 0.66, blue: 0.20)]
+    case .internet: [Color(red: 0.05, green: 0.62, blue: 0.98), Color(red: 0.24, green: 0.88, blue: 0.86)]
+    case .utilities: [Color(red: 1, green: 0.70, blue: 0.0), Color(red: 1, green: 0.86, blue: 0.30)]
+    case .entertainment: [Color(red: 0.55, green: 0.36, blue: 1), Color(red: 0.86, green: 0.40, blue: 1)]
+    case .government: [Color(red: 0.30, green: 0.40, blue: 0.95), Color(red: 0.50, green: 0.62, blue: 1)]
+    case .shopping: [Color(red: 1, green: 0.20, blue: 0.56), Color(red: 1, green: 0.50, blue: 0.70)]
+    case .income: [Color(red: 0.10, green: 0.80, blue: 0.50), Color(red: 0.36, green: 0.92, blue: 0.62)]
+    case .refund: [Color(red: 0.0, green: 0.74, blue: 0.70), Color(red: 0.30, green: 0.90, blue: 0.84)]
     }
   }
 }
@@ -196,6 +199,7 @@ extension Operation {
       }
     }
     if Profile(rawValue: sender) != nil && Profile(rawValue: recipient) != nil { return .transfers }
+    if recipient.hasPrefix("phone:") { return .transfers }
     if incoming { return sender == "shop" ? .refund : .income }
     return .shopping
   }

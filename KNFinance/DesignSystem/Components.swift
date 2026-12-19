@@ -120,3 +120,18 @@ private struct BankEntrance: ViewModifier {
       .onAppear { appeared = true }
   }
 }
+
+/// Нажатие с объёмом: кнопка слегка «утапливается» и наклоняется к пользователю.
+struct Depth3DStyle: ButtonStyle {
+  @Environment(\.accessibilityReduceMotion) private var reduce
+  var tilt: Double = 14
+
+  func makeBody(configuration: Configuration) -> some View {
+    let down = configuration.isPressed && !reduce
+    configuration.label
+      .scaleEffect(down ? 0.95 : 1)
+      .rotation3DEffect(.degrees(down ? tilt : 0), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
+      .brightness(down ? -0.03 : 0)
+      .animation(.spring(response: 0.22, dampingFraction: 0.62), value: down)
+  }
+}

@@ -309,6 +309,11 @@ struct TransferView: View {
   @Environment(\.accessibilityReduceMotion) private var reduce
   @State private var input = ""
   @State private var recipient: Profile?
+  /// Перевод по номеру телефона вместо клиента KNFinance.
+  @State private var byPhone = false
+  @State private var phone = ""
+  @State private var contactName: String?
+  @FocusState private var phoneFocused: Bool
   @State private var card = CardKind.physical
   @State private var reviewing = false
   @State private var waiting = false
@@ -322,6 +327,10 @@ struct TransferView: View {
       initialValue: qr?.amount.map { String(format: "%lld,%02lld", $0 / 100, $0 % 100) } ?? "")
   }
   private var amount: Int64? { LedgerEntry.parseAmount(input) }
+  private var hasRecipient: Bool { byPhone ? PhoneNumber(phone) != nil : recipient != nil }
+  private var recipientName: String {
+    byPhone ? (contactName ?? PhoneNumber(phone)?.display ?? phone) : (recipient ?? bank.profile.other).name
+  }
   /// В локальном режиме деньги списываются с выбранной карты.
   private var available: Int64 { bank.remote ? bank.balance : bank.cardBalance(card) }
   private var validation: String? {
@@ -377,7 +386,7 @@ struct TransferView: View {
       let other = bank.profile.other
       let chosen = recipient == other
       Button {
-        withAnimation(reduce ? nil : .snappy(duration: 0.22)) { recipient = other }
+        withAnimation(reduce ? nil : .snappy(duration: 0.22)) { recipient = other; byPhone = false }
         amountFocused = true
       } label: {
         HStack(spacing: 10) {
@@ -405,18 +414,70 @@ struct TransferView: View {
       .accessibilityLabel(other.name)
       .accessibilityIdentifier("recipient")
       .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
-      VStack(spacing: 2) {
-        Image(systemName: "phone").font(.system(size: 15, weight: .regular))
-        Text("По номеру").font(.caption2)
+      Button {
+        withAnimation(reduce ? nil : .snappy(duration: 0.22)) {
+          byPhone = true
+          recipient = nil
+        }
+        phoneFocused = true
+      } label: {
+        VStack(spacing: 2) {
+          Image(systemName: "phone").font(.system(size: 15, weight: .regular))
+          Text("По номеру").font(.caption2)
+        }
+        .foregroundStyle(byPhone ? Color.white : Color.secondary)
+        .frame(width: 76, height: 56)
+        .background {
+          RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(byPhone ? AnyShapeStyle(Ink.red.gradient) : AnyShapeStyle(Color.clear))
+          RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .strokeBorder(byPhone ? Color.clear : Ink.hairline, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+        }
       }
-      .foregroundStyle(.secondary)
-      .frame(width: 76, height: 56)
-      .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
-        .strokeBorder(Ink.hairline, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
-      .opacity(0.7)
-      .accessibilityHidden(true)
+      .buttonStyle(PressScaleStyle())
+      .disabled(bank.remote)
+      .opacity(bank.remote ? 0.4 : 1)
+      .accessibilityIdentifier("recipient.phone")
     }
     .sensoryFeedback(.selection, trigger: recipient)
+    if byPhone {
+      HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 2) {
+          if let contactName {
+            Text(contactName).font(.caption.weight(.semibold)).foregroundStyle(Ink.red)
+          }
+          TextField("+992 90 123 45 67", text: $phone)
+            .font(.system(.body, design: .rounded).weight(.medium))
+            .keyboardType(.phonePad).textContentType(.telephoneNumber)
+            .focused($phoneFocused)
+            .onChange(of: phone) { if !phoneFocused { return }; contactName = nil }
+            .accessibilityIdentifier("phone.input")
+        }
+        Spacer(minLength: 4)
+        Button {
+          ContactPicker.shared.present { contact in
+            withAnimation(reduce ? nil : .snappy(duration: 0.22)) {
+              phoneFocused = false
+              phone = PhoneNumber(contact.phone)?.display ?? contact.phone
+              contactName = contact.name
+            }
+            amountFocused = true
+          }
+        } label: {
+          Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 18, weight: .medium))
+            .foregroundStyle(Ink.red).frame(width: 40, height: 40)
+            .background(Ink.red.opacity(0.1), in: Circle())
+        }
+        .buttonStyle(PressScaleStyle())
+        .accessibilityLabel("Выбрать из контактов")
+      }
+      .padding(.horizontal, 14).padding(.vertical, 8)
+      .card(16)
+      .transition(.move(edge: .top).combined(with: .opacity))
+      if !phone.isEmpty && PhoneNumber(phone) == nil {
+        Text("Номер из 9 цифр или с кодом страны").font(.caption).foregroundStyle(.secondary)
+      }
+    }
 
     SectionTitle("Сумма")
     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -457,8 +518,8 @@ struct TransferView: View {
       Text("Продолжить").primaryAction()
     }
     .buttonStyle(PressScaleStyle())
-    .disabled(validation != nil || recipient == nil).opacity(
-      validation == nil && recipient != nil ? 1 : 0.55)
+    .disabled(validation != nil || !hasRecipient).opacity(
+      validation == nil && hasRecipient ? 1 : 0.55)
   }
 
   @ViewBuilder private var review: some View {
@@ -469,7 +530,11 @@ struct TransferView: View {
     }
     .frame(maxWidth: .infinity).padding(.top, 4)
     VStack(spacing: 0) {
-      LabeledContent("Получатель", value: bank.profile.other.name).padding(16)
+      LabeledContent("Получатель", value: recipientName).padding(16)
+      if byPhone, contactName != nil, let number = PhoneNumber(phone) {
+        Divider().overlay(Ink.hairline).padding(.horizontal, 16)
+        LabeledContent("Телефон", value: number.display).padding(16)
+      }
       Divider().overlay(Ink.hairline).padding(.horizontal, 16)
       if !bank.remote {
         LabeledContent("Списать с") {
@@ -497,7 +562,15 @@ struct TransferView: View {
   }
 
   private func confirm() {
-    guard !waiting, receipt == nil, let amount, let recipient else { return }
+    guard !waiting, receipt == nil, let amount else { return }
+    if byPhone {
+      do {
+        let result = try bank.sendToPhone(amount: amount, phone: phone, name: contactName, card: card)
+        withAnimation(reduce ? nil : .easeOut(duration: 0.24)) { receipt = result }
+      } catch { self.error = error.localizedDescription }
+      return
+    }
+    guard let recipient else { return }
     waiting = true
     Task {
       defer { waiting = false }

@@ -54,7 +54,7 @@ enum Ink {
   static let graphite = Color(red: 0.11, green: 0.11, blue: 0.13)
 
   /// Поступления: глубокий изумруд, спокойный и читаемый в обеих темах.
-  static let positive = dynamic(light: rgb(18, 140, 96), dark: rgb(62, 199, 142))
+  static let positive = dynamic(light: rgb(14, 168, 104), dark: rgb(52, 222, 146))
 
   /// Градиент фирменного кольца (красный → платина).
   static let signature = AngularGradient(

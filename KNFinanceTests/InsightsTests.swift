@@ -43,3 +43,27 @@ import Testing
     #expect(forecast.projected == 10_000 + 1000 * 21)
   }
 }
+
+@MainActor struct PhoneTransferTests {
+  @Test func phoneNumberFormats() {
+    #expect(PhoneNumber("901234567")?.display == "+992 90 123 45 67")
+    #expect(PhoneNumber("+992 (90) 123-45-67")?.digits == "992901234567")
+    #expect(PhoneNumber("(555) 564-8583") == nil)
+    #expect(PhoneNumber("1 555 564 8583")?.display == "+1 (555) 564-8583")
+    #expect(PhoneNumber("12") == nil)
+  }
+
+  @Test func weekdaysGroupSpending() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+    let month = try #require(ISO8601DateFormatter().date(from: "2026-12-10T12:00:00Z"))
+    // 7 декабря 2026 — понедельник, 13-е — воскресенье.
+    let ops = [
+      KNFinance.Operation(id: "a", sender: "komron", recipient: "x", amount: 100, title: "", date: "2026-12-07T10:00:00Z"),
+      KNFinance.Operation(id: "b", sender: "komron", recipient: "x", amount: 50, title: "", date: "2026-12-13T10:00:00Z"),
+      KNFinance.Operation(id: "c", sender: "somon", recipient: "komron", amount: 70, title: "", date: "2026-12-08T10:00:00Z"),
+    ]
+    let days = CategorySpend.weekdays(ops, profile: .komron, month: month, calendar: calendar)
+    #expect(days == [100, 0, 0, 0, 0, 0, 50])
+  }
+}

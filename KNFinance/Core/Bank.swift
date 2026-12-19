@@ -201,6 +201,27 @@ struct Operation: Identifiable, Codable, Equatable {
     return op
   }
 
+  /// Перевод по номеру телефона в другой банк или клиенту без KNFinance (локальный режим).
+  func sendToPhone(
+    amount: Int64, phone: String, name: String? = nil, card: CardKind? = nil,
+    key: String = UUID().uuidString, now: Date = .now
+  ) throws -> Operation {
+    guard !remote else { throw BankError("Перевод по номеру доступен в режиме «На устройстве».") }
+    guard let number = PhoneNumber(phone) else { throw BankError("Проверьте номер телефона.") }
+    if let existing = entries.first(where: { $0.id == key }) { return existing }
+    guard ready, problem == nil, amount > 0 else { throw BankError("Проверьте сумму.") }
+    guard amount <= balance else { throw BankError("Недостаточно средств на счёте.") }
+    try checkLimit(amount, now: now)
+    try checkCard(card, amount: amount)
+    let op = Operation(
+      id: key, sender: profile.rawValue, recipient: "phone:" + number.digits, amount: amount,
+      title: name?.isEmpty == false ? name! : "Перевод по номеру",
+      date: ISO8601DateFormatter().string(from: now), detail: number.display, card: card?.rawValue)
+    try append(op)
+    feedback += 1
+    return op
+  }
+
   private func append(_ op: Operation) throws {
     let updated = [op] + entries
     defaults.set(try JSONEncoder().encode(updated), forKey: "bank.local.v1")

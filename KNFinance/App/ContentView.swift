@@ -30,6 +30,9 @@ struct ContentView: View {
   @State private var servicesPath: [ServicePage] = []
   @Environment(\.accessibilityReduceMotion) private var reduce
   @AppStorage("home.recentCount") private var recentCount = 3
+  @AppStorage("home.showShortcuts") private var showShortcuts = true
+  @AppStorage("home.showSpending") private var showSpending = true
+  @AppStorage("home.showGoal") private var showGoal = true
   @State private var settings = false
   @State private var transfer = false
   @State private var tab = BankTab.home
@@ -67,16 +70,22 @@ struct ContentView: View {
         accountOverview
         if bank.pending != nil { Label("Ожидаем подтверждения сервера", systemImage: "clock") }
         if let problem = bank.problem { Label(problem, systemImage: "exclamationmark.triangle") }
-        HomeShortcuts(
-          bank: bank, topUp: { paymentDraft = PaymentDraft() }, pay: { paymentDraft = $0 }
-        ).bankEntrance(when: contentReady, delay: 0.48)
-        NavigationLink {
-          AnalyticsView(bank: bank)
-        } label: {
-          SpendingSummaryCard(bank: bank)
-        }.buttonStyle(PressScaleStyle()).bankEntrance(when: contentReady, delay: 0.5)
-        GoalCard(profile: bank.profile, defaults: bank.defaults).id(bank.profile)
-          .bankEntrance(when: contentReady, delay: 0.52)
+        if showShortcuts {
+          HomeShortcuts(
+            bank: bank, topUp: { paymentDraft = PaymentDraft() }, pay: { paymentDraft = $0 }
+          ).bankEntrance(when: contentReady, delay: 0.48)
+        }
+        if showSpending {
+          NavigationLink {
+            AnalyticsView(bank: bank)
+          } label: {
+            SpendingSummaryCard(bank: bank)
+          }.buttonStyle(Depth3DStyle(tilt: 8)).bankEntrance(when: contentReady, delay: 0.5)
+        }
+        if showGoal {
+          GoalCard(profile: bank.profile, defaults: bank.defaults).id(bank.profile)
+            .bankEntrance(when: contentReady, delay: 0.52)
+        }
         HStack {
           Text("Последние операции").font(.headline)
           Spacer()
@@ -238,7 +247,7 @@ struct ContentView: View {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 8) { quickActions }
         VStack(spacing: 8) { quickActions }
-      }.bankEntrance(when: contentReady, delay: 0.42)
+      }.buttonStyle(Depth3DStyle()).bankEntrance(when: contentReady, delay: 0.42)
     }
     .background {
       if card != .premium {
@@ -266,11 +275,10 @@ struct ContentView: View {
       quickLabel("Получить", "arrow.down.left")
     }
     Button {
-      scanner = true
+      tab = .transfers
     } label: {
-      quickLabel("По QR", "qrcode.viewfinder")
+      quickLabel("Платежи", "square.grid.2x2")
     }
-    .sensoryFeedback(.impact(weight: .light), trigger: scanner) { _, new in new }
   }
 
   private func quickLabel(_ title: String, _ icon: String, primary: Bool = false) -> some View {
