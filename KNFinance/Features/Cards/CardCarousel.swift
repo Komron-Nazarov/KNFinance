@@ -143,8 +143,10 @@ struct CardCarousel: View {
               let kind = CardKind.at(index)
               let active = index == page
               // Пока палец на карте, наклон идёт от жеста; иначе от гироскопа.
-              let x = reduce || !active ? 0 : (touching ? min(1, max(-1, drag.width / 65)) : motion.x)
-              let y = reduce || !active ? 0 : (touching ? min(1, max(-1, drag.height / 65)) : motion.y)
+              // Заблокированная карта «замирает»: не наклоняется ни от пальца, ни от гироскопа.
+              let frozen = reduce || !active || bank.isLocked(kind)
+              let x = frozen ? 0 : (touching ? min(1, max(-1, drag.width / 65)) : motion.x)
+              let y = frozen ? 0 : (touching ? min(1, max(-1, drag.height / 65)) : motion.y)
               CardDisplay(
                 kind: kind, digits: kind.digits(bank.profile), locked: bank.isLocked(kind),
                 selected: active, flipped: active && backVisible, owner: bank.profile.cardholder, number: active && revealDetails ? kind.demoNumber(bank.profile) : nil,
