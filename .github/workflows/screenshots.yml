@@ -1,6 +1,8 @@
 name: Screenshots
 
 on:
+  push:
+    branches: [develop]
   workflow_dispatch:
     inputs:
       appearance:
