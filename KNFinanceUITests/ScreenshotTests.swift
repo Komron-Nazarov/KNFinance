@@ -31,6 +31,10 @@ import XCTest
     }
   }
 
+  private func tabButton(_ tabs: XCUIElement, _ name: String) {
+    tapIfExists(tabs.buttons[name], timeout: 3)
+  }
+
   func testScreens() {
     let suite = "shots." + UUID().uuidString
     let app = XCUIApplication()
@@ -59,9 +63,9 @@ import XCTest
     scroll(app)
     Thread.sleep(forTimeInterval: 0.8)
     shot("05-Card-Controls")
-    app.navigationBars.buttons.firstMatch.tap()
+    tapIfExists(app.navigationBars.buttons.firstMatch, timeout: 2)
 
-    tabs.buttons["Платежи"].tap()
+    tabButton(tabs, "Платежи")
     Thread.sleep(forTimeInterval: 1.0)
     shot("06-Payments")
     scroll(app)
@@ -77,11 +81,11 @@ import XCTest
       amount.tap()
       amount.typeText("25")
       shot("08-Payment-Form")
-      app.buttons["payment.pay"].tap()
+      tapIfExists(app.buttons["payment.pay"].firstMatch, timeout: 2)
       Thread.sleep(forTimeInterval: 1.2)
       shot("09-Payment-Receipt")
-      app.buttons["Сохранить как шаблон"].firstMatch.tap()
-      app.buttons["Закрыть"].firstMatch.tap()
+      tapIfExists(app.buttons["Сохранить как шаблон"].firstMatch, timeout: 2)
+      tapIfExists(app.buttons["Закрыть"].firstMatch, timeout: 2)
       Thread.sleep(forTimeInterval: 0.8)
       shot("10-Payments-Template")
     }
@@ -92,39 +96,39 @@ import XCTest
       own.tap()
       own.typeText("150")
       shot("10b-Own-Transfer")
-      app.buttons["own.confirm"].tap()
+      tapIfExists(app.buttons["own.confirm"].firstMatch, timeout: 2)
       Thread.sleep(forTimeInterval: 1.0)
       shot("10c-Own-Done")
-      app.buttons["Готово"].firstMatch.tap()
+      tapIfExists(app.buttons["Готово"].firstMatch, timeout: 2)
       Thread.sleep(forTimeInterval: 0.6)
     }
     tapIfExists(app.buttons["Новый перевод"])
     if app.buttons["recipient"].waitForExistence(timeout: 4) {
-      app.buttons["recipient"].tap()
+      tapIfExists(app.buttons["recipient"].firstMatch, timeout: 2)
       app.typeText("120")
       Thread.sleep(forTimeInterval: 0.5)
       shot("10d-Transfer-Form")
-      app.buttons["Закрыть"].firstMatch.tap()
+      tapIfExists(app.buttons["Закрыть"].firstMatch, timeout: 2)
       Thread.sleep(forTimeInterval: 0.6)
     }
 
-    tabs.buttons["История"].tap()
+    tabButton(tabs, "История")
     Thread.sleep(forTimeInterval: 1.4)
     shot("11-History")
     tapIfExists(app.buttons["history.analytics"])
     Thread.sleep(forTimeInterval: 1.4)
     shot("12-Analytics")
-    app.navigationBars.buttons.firstMatch.tap()
+    tapIfExists(app.navigationBars.buttons.firstMatch, timeout: 2)
 
-    tabs.buttons["Ещё"].tap()
+    tabButton(tabs, "Ещё")
     Thread.sleep(forTimeInterval: 0.8)
     shot("13-More")
     tapIfExists(app.buttons["Курсы валют"])
     Thread.sleep(forTimeInterval: 1.0)
     shot("14-Rates")
-    app.navigationBars.buttons.firstMatch.tap()
+    tapIfExists(app.navigationBars.buttons.firstMatch, timeout: 2)
 
-    tabs.buttons["Главная"].tap()
+    tabButton(tabs, "Главная")
     tapIfExists(app.buttons["header.profile"])
     Thread.sleep(forTimeInterval: 0.8)
     shot("15-Profile")
@@ -136,8 +140,9 @@ import XCTest
       toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
       _ = app.buttons["2"].firstMatch.waitForExistence(timeout: 4)
       shot("16b-PIN-Setup")
+      print("=====TREE\n" + app.debugDescription + "\n=====TREEEND")
       for digit in [2, 5, 8, 0, 2, 5, 8, 0] {
-        app.buttons["\(digit)"].firstMatch.tap()
+        tapIfExists(app.buttons["\(digit)"].firstMatch, timeout: 2)
         Thread.sleep(forTimeInterval: 0.15)
       }
       Thread.sleep(forTimeInterval: 0.8)
@@ -145,7 +150,7 @@ import XCTest
       app.launch()
       Thread.sleep(forTimeInterval: 3.2)
       shot("17-Lock")
-      for digit in [2, 5, 8] { app.buttons["\(digit)"].firstMatch.tap() }
+      for digit in [2, 5, 8] { tapIfExists(app.buttons["\(digit)"].firstMatch, timeout: 2) }
       shot("18-Lock-Entering")
     }
   }

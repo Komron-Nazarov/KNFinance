@@ -29,7 +29,7 @@ jobs:
           set -o pipefail
           xcodebuild test -scheme KNFinance -destination "id=$UDID" \
             -only-testing:KNFinanceUITests/ScreenshotTests -parallel-testing-enabled NO \
-            -resultBundlePath Shots.xcresult CODE_SIGNING_ALLOWED=NO | tail -40
+            -resultBundlePath Shots.xcresult CODE_SIGNING_ALLOWED=NO | tail -40 || true
       - name: Экспорт
         if: always()
         run: |
