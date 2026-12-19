@@ -40,6 +40,7 @@ struct ContentView: View {
   @State private var showingCard = false
   @State private var introFinished = false
   @State private var offerPIN = false
+  @State private var newPIN = false
   @State private var paymentDraft: PaymentDraft?
   /// Главная оживает только после заставки и разблокировки.
   private var contentReady: Bool { introFinished && !lock.isLocked }
@@ -422,7 +423,13 @@ struct ContentView: View {
     // Экран блокировки лежит под заставкой: сначала рисуется логотип, затем PIN или Face ID.
     .overlay {
       if lock.isLocked {
-        LockScreen(lock: lock, name: bank.profile.name, ready: introFinished)
+        LockScreen(lock: lock, name: bank.profile.name, ready: introFinished) {
+          // Даём закрыться экрану восстановления, затем предлагаем новый PIN.
+          Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            newPIN = true
+          }
+        }
           .transition(.opacity.combined(with: .scale(scale: 1.04)))
       }
     }
@@ -483,6 +490,7 @@ struct ContentView: View {
       offerPIN = true
     }
     .sheet(isPresented: $offerPIN) { PINSetup(lock: lock, onboarding: true) }
+    .sheet(isPresented: $newPIN) { PINSetup(lock: lock) }
     .sheet(item: $paymentDraft) { draft in
       PaymentForm(bank: bank, draft: draft, authorize: { await lock.confirm(reason: $0) })
     }

@@ -127,6 +127,9 @@ struct LockScreen: View {
   let name: String
   /// Face ID запрашивается только когда экран действительно виден (после заставки).
   var ready = true
+  /// PIN сброшен после подтверждения личности: приложение предлагает задать новый.
+  var onReset: () -> Void = {}
+  @State private var recovering = false
   @State private var pin = ""
   @State private var message: String?
   @State private var failed = 0
@@ -151,9 +154,20 @@ struct LockScreen: View {
         biometry: lock.canUseBiometrics ? lock.biometry : nil,
         digit: enter, delete: { if !pin.isEmpty { pin.removeLast() } },
         biometrics: { Task { await lock.unlockWithBiometrics() } })
+      Button("Забыли PIN-код?") { recovering = true }
+        .font(.subheadline.weight(.medium)).foregroundStyle(Ink.red)
+        .accessibilityIdentifier("lock.forgot")
       Spacer(minLength: 12)
     }
     .padding(24)
+    .sheet(isPresented: $recovering) {
+      PINRecovery(lock: lock) {
+        recovering = false
+        lock.disable()
+        onReset()
+      }
+      .presentationDetents([.large])
+    }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background {
       ZStack {
@@ -322,5 +336,122 @@ struct PrivacyShield: View {
     }
     .ignoresSafeArea()
     .accessibilityHidden(true)
+  }
+}
+
+
+/// Восстановление доступа, если PIN забыт: подтверждение по Face ID или SMS-коду,
+/// затем приложение предлагает придумать новый PIN. Данные на устройстве сохраняются.
+struct PINRecovery: View {
+  let lock: AppLock
+  let verified: () -> Void
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduce
+  @State private var code = ""
+  @State private var sent: String?
+  @State private var failed = 0
+  @State private var message: String?
+  @State private var seconds = 0
+
+  /// Номер берётся из профиля; в демо он фиксированный и частично скрыт.
+  private let maskedPhone = "+992 ••• •• 14 40"
+
+  var body: some View {
+    NavigationStack {
+      VStack(spacing: 22) {
+        Image(systemName: "key.viewfinder").font(.system(size: 42, weight: .light)).foregroundStyle(Ink.red)
+          .padding(.top, 12)
+        Text(sent == nil ? "Сброс PIN-кода" : "Введите код из SMS").font(.title2.weight(.bold))
+        Text(message ?? (sent == nil
+          ? "Подтвердите, что это вы. История и карты останутся на месте, нужно будет только придумать новый PIN."
+          : "Отправили 4 цифры на \(maskedPhone)"))
+          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.red)
+          .multilineTextAlignment(.center).padding(.horizontal, 8)
+        if sent == nil {
+          VStack(spacing: 10) {
+            if lock.biometry != .none {
+              Button {
+                Task {
+                  if await lock.authenticate(reason: "Сброс PIN-кода KNFinance") { verified() }
+                }
+              } label: {
+                Label("Подтвердить по \(lock.biometry.title)", systemImage: lock.biometry.symbol).primaryAction()
+              }
+              .buttonStyle(PressScaleStyle())
+            }
+            Button(action: sendCode) {
+              Label("Получить SMS-код", systemImage: "message").secondaryAction()
+            }
+            .buttonStyle(PressScaleStyle())
+            .accessibilityIdentifier("recovery.sms")
+          }
+          .padding(.top, 8)
+          Spacer()
+        } else {
+          PINDots(count: code.count, failed: failed)
+          Button(seconds > 0 ? "Отправить ещё раз через \(seconds) с" : "Отправить код ещё раз", action: sendCode)
+            .font(.footnote.weight(.medium)).disabled(seconds > 0)
+          Spacer()
+          PINPad(digit: enter, delete: { if !code.isEmpty { code.removeLast() } })
+        }
+      }
+      .padding(24)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(Ink.background.ignoresSafeArea())
+      .overlay(alignment: .top) {
+        if let sent {
+          // Демо: SMS показывается баннером внутри приложения, так работает и в симуляторе.
+          HStack(spacing: 10) {
+            Image(systemName: "message.fill").foregroundStyle(.white)
+              .frame(width: 30, height: 30).background(Tone.sea[0], in: .rect(cornerRadius: 8, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+              Text("Сообщения · KNFinance").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+              Text("Код для сброса PIN: \(sent). Никому его не сообщайте.").font(.footnote)
+            }
+            Spacer(minLength: 0)
+          }
+          .padding(12)
+          .background(.regularMaterial, in: .rect(cornerRadius: 18, style: .continuous))
+          .padding(.horizontal, 12).padding(.top, 6)
+          .transition(.move(edge: .top).combined(with: .opacity))
+          .accessibilityIdentifier("recovery.banner")
+        }
+      }
+      .sensoryFeedback(.error, trigger: failed)
+      .navigationTitle("Восстановление").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Отмена") { dismiss() } }
+      }
+      .task(id: sent) {
+        guard sent != nil else { return }
+        seconds = 30
+        while seconds > 0 {
+          try? await Task.sleep(for: .seconds(1))
+          seconds -= 1
+        }
+      }
+    }
+  }
+
+  private func sendCode() {
+    message = nil
+    code = ""
+    withAnimation(reduce ? nil : .snappy(duration: 0.3)) {
+      sent = String(format: "%04d", Int.random(in: 1000...9999))
+    }
+  }
+
+  private func enter(_ value: Int) {
+    guard code.count < 4, let sent else { return }
+    message = nil
+    code.append(String(value))
+    guard code.count == 4 else { return }
+    if code == sent {
+      verified()
+    } else {
+      message = "Неверный код. Проверьте SMS и попробуйте снова."
+      failed += 1
+      code = ""
+    }
   }
 }
