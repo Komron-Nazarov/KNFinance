@@ -48,7 +48,7 @@ import Testing
   @Test func phoneNumberFormats() {
     #expect(PhoneNumber("901234567")?.display == "+992 90 123 45 67")
     #expect(PhoneNumber("+992 (90) 123-45-67")?.digits == "992901234567")
-    #expect(PhoneNumber("(555) 564-8583") == nil)
+    #expect(PhoneNumber("(555) 564-8583")?.digits == "5555648583")
     #expect(PhoneNumber("1 555 564 8583")?.display == "+1 (555) 564-8583")
     #expect(PhoneNumber("12") == nil)
   }
