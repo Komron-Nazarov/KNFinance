@@ -114,7 +114,6 @@ import XCTest
       toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
       _ = app.buttons["2"].firstMatch.waitForExistence(timeout: 4)
       shot("16b-PIN-Setup")
-      print("=====TREE\n" + app.debugDescription + "\n=====TREEEND")
       for digit in [2, 5, 8, 0, 2, 5, 8, 0] {
         app.buttons["\(digit)"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 0.15)
