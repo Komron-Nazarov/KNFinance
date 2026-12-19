@@ -174,7 +174,11 @@ struct SpendingSummaryCard: View {
         VStack(alignment: .leading, spacing: 2) {
           Text("Траты за \(Date.now.formatted(.dateTime.month(.wide).locale(Locale(identifier: "ru_RU"))))").font(.caption)
             .foregroundStyle(.secondary)
-          Text(money(total)).font(.title3.weight(.bold)).monospacedDigit()
+          if total == 0 {
+            Text("Пока без трат").font(.title3.weight(.bold))
+          } else {
+            Text(money(total)).font(.title3.weight(.bold)).monospacedDigit()
+          }
         }
         Spacer()
         Image(systemName: "chart.pie.fill").font(.title3).foregroundStyle(Ink.red)

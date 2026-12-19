@@ -134,3 +134,19 @@ import Testing
     #expect(data.count > 2_000)
   }
 }
+
+@MainActor struct FormattingTests {
+  @Test func phoneIsGroupedForDisplay() {
+    #expect(PaymentForm.groupPhone("931234567") == "93 123 45 67")
+    #expect(PaymentForm.groupPhone("+992931234567") == "93 123 45 67")
+    #expect(PaymentForm.groupPhone("9312") == "93 12")
+  }
+
+  @Test func providerCountIsPluralized() {
+    #expect(providersCount(1) == "1 поставщик")
+    #expect(providersCount(3) == "3 поставщика")
+    #expect(providersCount(5) == "5 поставщиков")
+    #expect(providersCount(11) == "11 поставщиков")
+    #expect(providersCount(21) == "21 поставщик")
+  }
+}

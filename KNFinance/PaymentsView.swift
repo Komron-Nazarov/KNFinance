@@ -109,6 +109,15 @@ private struct TemplateChip: View {
   }
 }
 
+/// «1 поставщик», «3 поставщика», «5 поставщиков».
+func providersCount(_ count: Int) -> String {
+  let tail = count % 100
+  let last = count % 10
+  let word = (11...14).contains(tail) ? "поставщиков"
+    : last == 1 ? "поставщик" : (2...4).contains(last) ? "поставщика" : "поставщиков"
+  return "\(count) \(word)"
+}
+
 private struct GroupTile: View {
   let group: PaymentGroup
   var body: some View {
@@ -118,8 +127,8 @@ private struct GroupTile: View {
         .frame(width: 38, height: 38)
         .background(Ink.red.opacity(0.12), in: Circle())
       VStack(alignment: .leading, spacing: 2) {
-        Text(group.title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-        Text("\(Provider.all.filter { $0.group == group }.count) поставщ.")
+        Text(group.shortTitle).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+        Text(providersCount(Provider.all.filter { $0.group == group }.count))
           .font(.caption2).foregroundStyle(.secondary)
       }
       Spacer(minLength: 0)
@@ -302,10 +311,9 @@ struct PaymentForm: View {
           .keyboardType(.numberPad).textContentType(isPhone ? .telephoneNumber : nil)
           .focused($focus, equals: .account)
           .accessibilityIdentifier("payment.account")
-          .onChange(of: account) { _, value in
-            guard isPhone else { return }
-            let grouped = Self.groupPhone(value)
-            if grouped != value { account = grouped }
+          .onChange(of: focus) { old, _ in
+            // Номер красиво группируется, когда пользователь закончил ввод.
+            if old == .account, isPhone { account = Self.groupPhone(account) }
           }
         if normalized != nil {
           Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)

@@ -21,6 +21,8 @@ enum PaymentGroup: String, CaseIterable, Identifiable, Codable {
     case .government: "Госуслуги"
     }
   }
+  /// Короткое название для плитки.
+  var shortTitle: String { self == .utilities ? "ЖКХ" : title }
   var symbol: String {
     switch self {
     case .mobile: "iphone.gen3"
