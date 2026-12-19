@@ -96,8 +96,9 @@ import XCTest
     shot("16-Security")
     let toggle = app.switches["security.pin"].firstMatch
     if toggle.waitForExistence(timeout: 3) {
-      toggle.tap()
-      Thread.sleep(forTimeInterval: 0.8)
+      toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+      _ = app.buttons["pin.2"].firstMatch.waitForExistence(timeout: 4)
+      shot("16b-PIN-Setup")
       for digit in [2, 5, 8, 0, 2, 5, 8, 0] {
         app.buttons["pin.\(digit)"].firstMatch.tap()
       }

@@ -43,8 +43,11 @@ jobs:
           manifest = json.load(open("manifest.json"))
           for test in manifest:
               for item in test.get("attachments", []):
-                  name = item.get("suggestedHumanReadableName", item["exportedFileName"])
+                  name = item.get("suggestedHumanReadableName", "")
                   src = item["exportedFileName"]
+                  if not name[:1].isdigit() or not src.endswith(".png"):
+                      continue
+                  name = name.split("_")[0]
                   out = os.path.splitext(src)[0] + ".jpg"
                   subprocess.run(["sips", "-Z", "1000", "-s", "format", "jpeg", "-s", "formatOptions", "62", src, "--out", out], check=True, capture_output=True)
                   print("=====SHOT " + name, flush=True)
