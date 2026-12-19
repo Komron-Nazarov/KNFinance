@@ -86,6 +86,28 @@ import XCTest
       shot("10-Payments-Template")
     }
 
+    tapIfExists(app.buttons["transfers.own"])
+    let own = app.textFields["own.amount"]
+    if own.waitForExistence(timeout: 4) {
+      own.tap()
+      own.typeText("150")
+      shot("10b-Own-Transfer")
+      app.buttons["own.confirm"].tap()
+      Thread.sleep(forTimeInterval: 1.0)
+      shot("10c-Own-Done")
+      app.buttons["Готово"].firstMatch.tap()
+      Thread.sleep(forTimeInterval: 0.6)
+    }
+    tapIfExists(app.buttons["Новый перевод"])
+    if app.buttons["recipient"].waitForExistence(timeout: 4) {
+      app.buttons["recipient"].tap()
+      app.typeText("120")
+      Thread.sleep(forTimeInterval: 0.5)
+      shot("10d-Transfer-Form")
+      app.buttons["Закрыть"].firstMatch.tap()
+      Thread.sleep(forTimeInterval: 0.6)
+    }
+
     tabs.buttons["История"].tap()
     Thread.sleep(forTimeInterval: 1.4)
     shot("11-History")
