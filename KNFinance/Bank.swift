@@ -25,6 +25,8 @@ struct Operation: Identifiable, Codable, Equatable {
   let id, sender, recipient: String
   let amount: Int64
   let title, date: String
+  /// Реквизит платежа (телефон или лицевой счёт); у переводов отсутствует.
+  var detail: String? = nil
   var time: Date { ISO8601DateFormatter().date(from: date) ?? .distantPast }
   func signed(_ p: Profile) -> Int64 { recipient == p.rawValue ? amount : -amount }
   func counterparty(_ p: Profile) -> String {
@@ -51,6 +53,8 @@ struct Operation: Identifiable, Codable, Equatable {
   private(set) var entries: [Operation] = []
   var problem: String?
   private(set) var blocked: [String: Bool]
+  private(set) var limits: [String: Int64]
+  private(set) var templates: [PaymentTemplate] = []
   private func lockKey(_ card: CardKind) -> String {
     card == .wallet ? profile.rawValue : profile.rawValue + "." + card.rawValue
   }
@@ -68,6 +72,8 @@ struct Operation: Identifiable, Codable, Equatable {
     address = defaults.string(forKey: "bank.address") ?? "http://127.0.0.1:18765"
     profile = Profile(rawValue: defaults.string(forKey: "bank.profile") ?? "") ?? .komron
     blocked = defaults.dictionary(forKey: "bank.cards") as? [String: Bool] ?? [:]
+    limits = (defaults.dictionary(forKey: "bank.limits") as? [String: NSNumber] ?? [:])
+      .mapValues(\.int64Value)
     if let saved = defaults.data(forKey: "bank.pending") {
       do {
         let item = try JSONDecoder().decode(PendingTransfer.self, from: saved)
@@ -81,6 +87,7 @@ struct Operation: Identifiable, Codable, Equatable {
       }
     }
     if !remote { loadLocal() }
+    loadTemplates()
   }
   private func loadLocal() {
     do {
@@ -104,6 +111,7 @@ struct Operation: Identifiable, Codable, Equatable {
     ready = false
     problem = nil
     if !remote { loadLocal() }
+    loadTemplates()
   }
   func refresh() async {
     guard remote, !syncing, !sending, let base = DemoAPI.baseURL(address) else { return }
@@ -131,6 +139,7 @@ struct Operation: Identifiable, Codable, Equatable {
   }
   func submit(amount: Int64, recipient: Profile) async throws -> Operation {
     guard !sending, pending == nil, ready else { throw BankError("Дождитесь обновления счёта.") }
+    try checkLimit(amount)
     let id = UUID().uuidString
     if !remote {
       let result = try sendLocal(amount: amount, recipient: recipient, key: id)
@@ -177,13 +186,92 @@ struct Operation: Identifiable, Codable, Equatable {
     guard problem == nil, amount > 0, amount <= balance, recipient != profile else {
       throw BankError("Проверьте сумму и доступный остаток.")
     }
+    try checkLimit(amount)
     let op = Operation(
       id: key, sender: profile.rawValue, recipient: recipient.rawValue,
       amount: amount, title: "Перевод", date: ISO8601DateFormatter().string(from: Date()))
+    try append(op)
+    return op
+  }
+
+  private func append(_ op: Operation) throws {
     let updated = [op] + entries
     defaults.set(try JSONEncoder().encode(updated), forKey: "bank.local.v1")
     entries = updated
+  }
+
+  // MARK: Платежи
+
+  /// Оплата услуги со счёта. Повтор с тем же ключом возвращает исходную операцию.
+  func pay(
+    _ provider: Provider, account: String, amount: Int64, key: String = UUID().uuidString,
+    now: Date = .now
+  ) throws -> Operation {
+    guard !remote else {
+      throw BankError("Оплата услуг доступна в режиме «На устройстве».")
+    }
+    guard let normalized = provider.normalize(account) else {
+      throw BankError("Проверьте \(provider.fieldTitle.lowercased()).")
+    }
+    if let existing = entries.first(where: { $0.id == key }) { return existing }
+    guard ready, problem == nil, amount > 0 else { throw BankError("Проверьте сумму.") }
+    guard amount <= balance else { throw BankError("Недостаточно средств на счёте.") }
+    try checkLimit(amount, now: now)
+    let op = Operation(
+      id: key, sender: profile.rawValue, recipient: provider.recipientID, amount: amount,
+      title: provider.name, date: ISO8601DateFormatter().string(from: now),
+      detail: provider.format(normalized))
+    try append(op)
+    feedback += 1
     return op
+  }
+
+  // MARK: Лимиты
+
+  /// Суточный лимит расходов профиля, `nil` — без лимита.
+  var dailyLimit: Int64? { limits[profile.rawValue] }
+
+  func setDailyLimit(_ value: Int64?) {
+    limits[profile.rawValue] = value
+    defaults.set(limits.mapValues { NSNumber(value: $0) }, forKey: "bank.limits")
+  }
+
+  /// Сколько потрачено за текущие сутки (переводы и платежи).
+  func spentToday(now: Date = .now, calendar: Calendar = .current) -> Int64 {
+    history.filter { $0.sender == profile.rawValue && calendar.isDate($0.time, inSameDayAs: now) }
+      .reduce(0) { $0 + $1.amount }
+  }
+
+  func checkLimit(_ amount: Int64, now: Date = .now) throws {
+    guard let limit = dailyLimit else { return }
+    let left = limit - spentToday(now: now)
+    guard amount <= left else {
+      throw BankError("Превышен суточный лимит. Сегодня доступно ещё \(money(max(0, left))).")
+    }
+  }
+
+  // MARK: Шаблоны
+
+  private var templatesKey: String { "bank.templates." + profile.rawValue }
+
+  private func loadTemplates() {
+    templates = defaults.data(forKey: templatesKey)
+      .flatMap { try? JSONDecoder().decode([PaymentTemplate].self, from: $0) } ?? []
+  }
+
+  func saveTemplate(_ template: PaymentTemplate) {
+    templates.removeAll { $0.providerID == template.providerID && $0.account == template.account }
+    templates.insert(template, at: 0)
+    persistTemplates()
+  }
+
+  func removeTemplate(_ template: PaymentTemplate) {
+    templates.removeAll { $0.id == template.id }
+    persistTemplates()
+  }
+
+  private func persistTemplates() {
+    if let data = try? JSONEncoder().encode(templates) { defaults.set(data, forKey: templatesKey) }
   }
   func toggleCard(_ card: CardKind) {
     blocked[lockKey(card)] = !isLocked(card)

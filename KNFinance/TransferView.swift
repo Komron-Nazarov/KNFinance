@@ -44,7 +44,8 @@ struct OperationRow: View {
     }.buttonStyle(.plain)
   }
   private var incoming: Bool { op.signed(profile) > 0 }
-  private var tint: Color { incoming ? .green : Ink.red }
+  private var category: SpendCategory { op.category(for: profile) }
+  private var tint: Color { incoming ? .green : category.tint }
   var name: some View {
     HStack(spacing: 12) {
       Image(systemName: symbol).font(.system(size: 15, weight: .semibold))
@@ -52,17 +53,20 @@ struct OperationRow: View {
         .frame(width: 38, height: 38).background(tint.opacity(0.14), in: Circle())
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
-        Text(op.counterparty(profile)).font(.headline)
-        Text(op.time, format: .dateTime.day().month(.abbreviated).hour().minute()).font(.caption)
-          .foregroundStyle(Color.secondary)
+        Text(op.counterparty(profile)).font(.headline).lineLimit(1)
+        HStack(spacing: 4) {
+          Text(category.title)
+          Text("·")
+          Text(op.time, format: .dateTime.day().month(.abbreviated).hour().minute())
+        }
+        .font(.caption).foregroundStyle(Color.secondary).lineLimit(1)
       }
     }
   }
   private var symbol: String {
-    if op.recipient == "shop" { return "bag" }
-    if op.sender == "shop" { return "arrow.uturn.backward" }
-    if op.sender == "cash" { return "plus.circle" }
-    return op.recipient == profile.rawValue ? "arrow.down.left" : "arrow.up.right"
+    if let provider = Provider.with(recipient: op.recipient) { return provider.symbol }
+    if category == .transfers { return incoming ? "arrow.down.left" : "arrow.up.right" }
+    return category.symbol
   }
   var amount: some View {
     Text((op.signed(profile) > 0 ? "+" : "") + money(op.signed(profile)))
@@ -81,6 +85,7 @@ struct HistoryView: View {
   @State private var direction = Direction.all
   @State private var query = ""
   @State private var barReady = false
+  @State private var statement: URL?
   @FocusState private var searchFocused: Bool
   @Environment(\.accessibilityReduceMotion) private var reduce
   let bank: Bank
@@ -99,6 +104,23 @@ struct HistoryView: View {
       results.navigationTitle("История")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: "Имя, сумма или операция")
+        .toolbar {
+          ToolbarItemGroup(placement: .topBarTrailing) {
+            NavigationLink {
+              AnalyticsView(bank: bank)
+            } label: {
+              Image(systemName: "chart.pie")
+            }.accessibilityLabel("Аналитика").accessibilityIdentifier("history.analytics")
+            if let statement {
+              ShareLink(item: statement, preview: SharePreview("Выписка KNFinance")) {
+                Image(systemName: "doc.text")
+              }.accessibilityLabel("Выписка в PDF").accessibilityIdentifier("history.statement")
+            }
+          }
+        }
+        .task(id: bank.history.count) {
+          statement = try? StatementPDF.render(bank.history, profile: bank.profile)
+        }
     }
   }
 
@@ -212,6 +234,14 @@ struct Receipt: View {
           op.sender == profile.rawValue ? "Получатель" : "Отправитель",
           value: op.counterparty(profile)
         ).padding(14)
+        if let detail = op.detail {
+          Divider().padding(.horizontal, 14)
+          LabeledContent("Реквизит", value: detail).padding(14)
+        }
+        Divider().padding(.horizontal, 14)
+        LabeledContent("Категория", value: op.category(for: profile).title).padding(14)
+        Divider().padding(.horizontal, 14)
+        LabeledContent("Комиссия", value: money(0)).padding(14)
         Divider().padding(.horizontal, 14)
         LabeledContent("Дата и время", value: date).padding(14)
         Divider().padding(.horizontal, 14)
@@ -221,7 +251,7 @@ struct Receipt: View {
       }.background(Ink.surface, in: .rect(cornerRadius: 18))
       ShareLink(
         item:
-          "Демо-квитанция KNFinance\n\(op.title) · \(money(op.amount))\n\(Profile(rawValue: op.sender)?.name ?? op.title) → \(Profile(rawValue: op.recipient)?.name ?? op.title)\n\(date)\n\(op.id)"
+          "Демо-квитанция KNFinance\n\(op.title) · \(money(op.amount))\n\(Profile(rawValue: op.sender)?.name ?? op.title) → \(Profile(rawValue: op.recipient)?.name ?? op.title)\(op.detail.map { "\n" + $0 } ?? "")\n\(date)\n\(op.id)"
       ) {
         Label("Поделиться", systemImage: "square.and.arrow.up")
           .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 14)

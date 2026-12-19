@@ -90,6 +90,8 @@ struct PINPad: View {
 struct LockScreen: View {
   let lock: AppLock
   let name: String
+  /// Face ID запрашивается только когда экран действительно виден (после заставки).
+  var ready = true
   @State private var pin = ""
   @State private var message: String?
   @State private var failed = 0
@@ -99,7 +101,7 @@ struct LockScreen: View {
     VStack(spacing: 26) {
       Spacer()
       Color.white.opacity(1)
-        .mask(Image("Monogram").resizable().scaledToFit().luminanceToAlpha())
+        .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
         .frame(width: 72, height: 72)
         .colorMultiply(Ink.red)
         .accessibilityHidden(true)
@@ -124,7 +126,7 @@ struct LockScreen: View {
     .background(Ink.background.ignoresSafeArea())
     .sensoryFeedback(.error, trigger: failed)
     .sensoryFeedback(.success, trigger: success)
-    .task { await lock.unlockWithBiometrics() }
+    .task(id: ready) { if ready { await lock.unlockWithBiometrics() } }
     .accessibilityIdentifier("lockScreen")
   }
 
@@ -151,6 +153,8 @@ struct LockScreen: View {
 /// Создание или смена PIN-кода.
 struct PINSetup: View {
   let lock: AppLock
+  /// Первый запуск: экран предлагает защиту и позволяет отложить её.
+  var onboarding = false
   @Environment(\.dismiss) private var dismiss
   @State private var first: String?
   @State private var pin = ""
@@ -162,8 +166,16 @@ struct PINSetup: View {
     NavigationStack {
       VStack(spacing: 24) {
         Spacer()
-        Text(first == nil ? "Придумайте PIN-код" : "Повторите PIN-код").font(.title2.weight(.bold))
-        Text(message ?? "4 цифры для входа в приложение")
+        if onboarding && first == nil {
+          Image(systemName: "lock.shield.fill")
+            .font(.system(size: 44)).foregroundStyle(Ink.red)
+            .symbolEffect(.bounce, value: failed)
+        }
+        Text(first == nil ? (onboarding ? "Защитите вход" : "Придумайте PIN-код") : "Повторите PIN-код")
+          .font(.title2.weight(.bold))
+        Text(message ?? (onboarding && first == nil
+          ? "Придумайте 4 цифры. Они понадобятся при каждом входе в KNFinance."
+          : "4 цифры для входа в приложение"))
           .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.red)
           .multilineTextAlignment(.center)
         PINDots(count: pin.count, failed: failed)
@@ -180,7 +192,13 @@ struct PINSetup: View {
       .sensoryFeedback(.error, trigger: failed)
       .navigationTitle("PIN-код").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Отмена") { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) {
+          if onboarding {
+            Button("Позже") { dismiss() }
+          } else {
+            BankBackButton(title: "Отмена") { dismiss() }
+          }
+        }
       }
     }
   }
@@ -259,7 +277,7 @@ struct PrivacyShield: View {
     ZStack {
       Rectangle().fill(.ultraThickMaterial)
       Color.white
-        .mask(Image("Monogram").resizable().scaledToFit().luminanceToAlpha())
+        .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
         .frame(width: 84, height: 84)
         .colorMultiply(Ink.red)
     }

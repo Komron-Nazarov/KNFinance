@@ -25,7 +25,9 @@ struct PressScaleStyle: ButtonStyle {
 struct TransferHub: View {
   let bank: Bank
   let send, scan: () -> Void
+  var authorize: (String) async -> Bool = { _ in true }
   @AppStorage("home.hideBalance") private var hideBalance = false
+  @State private var draft: PaymentDraft?
 
   var body: some View {
     ScrollView {
@@ -46,6 +48,7 @@ struct TransferHub: View {
             .buttonStyle(PressScaleStyle())
         }
         .bankEntrance(delay: 0.12)
+        PaymentsSection(bank: bank) { draft = $0 }.bankEntrance(delay: 0.18)
         let transfers = bank.history.filter {
           Profile(rawValue: $0.sender) != nil && Profile(rawValue: $0.recipient) != nil
         }
@@ -75,7 +78,8 @@ struct TransferHub: View {
       .padding(20)
       // Запас снизу, чтобы список не прятался под док.
       .padding(.bottom, 56)
-    }.background(Ink.background).buttonStyle(.plain).navigationTitle("Переводы")
+    }.background(Ink.background).buttonStyle(.plain).navigationTitle("Платежи")
+      .sheet(item: $draft) { PaymentForm(bank: bank, draft: $0, authorize: authorize) }
   }
 
   private var hero: some View {

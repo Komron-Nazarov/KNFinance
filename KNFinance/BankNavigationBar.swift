@@ -9,7 +9,7 @@ import SwiftUI
 
 enum BankTab: String {
   case home = "Главная"
-  case transfers = "Переводы"
+  case transfers = "Платежи"
   case history = "История"
   case profile = "Профиль"
   case more = "Ещё"

@@ -9,12 +9,16 @@ import SwiftUI
 
 enum ServicePage: String, CaseIterable {
   case receive = "Мой QR"
+  case rates = "Курсы валют"
+  case analytics = "Аналитика"
   case settings = "Настройки"
   case preferences = "Параметры главной"
   case help = "Помощь"
   var icon: String {
     switch self {
     case .receive: "qrcode"
+    case .rates: "dollarsign.arrow.circlepath"
+    case .analytics: "chart.pie"
     case .settings: "gearshape"
     case .preferences: "slider.horizontal.3"
     case .help: "questionmark.circle"
@@ -49,6 +53,13 @@ struct Services: View {
           Button(action: scan) {
             serviceRow("QR-сканер", icon: "viewfinder")
           }.bankEntrance(delay: 0.06)
+          Text("Финансы").font(.title3.bold())
+          VStack(spacing: 0) {
+            ForEach([ServicePage.analytics, .rates], id: \.self) { page in
+              NavigationLink(value: page) { serviceRow(page.rawValue, icon: page.icon) }
+              if page != .rates { Divider().padding(.leading, 64) }
+            }
+          }.background(Ink.surface, in: .rect(cornerRadius: 20)).bankEntrance(delay: 0.09)
           Text("Приложение").font(.title3.bold())
           VStack(spacing: 0) {
             ForEach([ServicePage.settings, .preferences, .help], id: \.self) { page in
@@ -61,6 +72,8 @@ struct Services: View {
         .navigationDestination(for: ServicePage.self) { page in
           switch page {
           case .receive: ReceiveQR(profile: bank.profile).bankEntrance()
+          case .rates: RatesView()
+          case .analytics: AnalyticsView(bank: bank)
           case .preferences:
             HomePreferences().bankEntrance()
           case .settings:

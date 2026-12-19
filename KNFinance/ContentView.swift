@@ -36,6 +36,10 @@ struct ContentView: View {
   @AppStorage("appearance.theme") private var theme = AppTheme.system
   @State private var showingCard = false
   @State private var introFinished = false
+  @State private var offerPIN = false
+  @State private var paymentDraft: PaymentDraft?
+  /// Главная оживает только после заставки и разблокировки.
+  private var contentReady: Bool { introFinished && !lock.isLocked }
   @State private var introProgress: CGFloat = 0
   @State private var introGlint = false
   @State private var backVisible = false
@@ -44,6 +48,10 @@ struct ContentView: View {
   /// Значение для анимации «накрутки» баланса (в тех же единицах, что и bank.balance).
   @State private var counted: Double = 0
   private var card: CardKind { .at(page) }
+
+  private var isUITesting: Bool {
+    ProcessInfo.processInfo.environment["KN_UI_SUITE"] != nil
+  }
 
   private var accountContext: String {
     bank.profile.rawValue + (bank.remote ? "@" + bank.address : "@local")
@@ -54,12 +62,20 @@ struct ContentView: View {
   private var home: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
-        homeHeader.bankEntrance(when: introFinished)
+        homeHeader.bankEntrance(when: contentReady)
         accountOverview
         if bank.pending != nil { Label("Ожидаем подтверждения сервера", systemImage: "clock") }
         if let problem = bank.problem { Label(problem, systemImage: "exclamationmark.triangle") }
+        HomeShortcuts(
+          bank: bank, topUp: { paymentDraft = PaymentDraft() }, pay: { paymentDraft = $0 }
+        ).bankEntrance(when: contentReady, delay: 0.48)
+        NavigationLink {
+          AnalyticsView(bank: bank)
+        } label: {
+          SpendingSummaryCard(bank: bank)
+        }.buttonStyle(PressScaleStyle()).bankEntrance(when: contentReady, delay: 0.5)
         GoalCard(profile: bank.profile, defaults: bank.defaults).id(bank.profile)
-          .bankEntrance(when: introFinished, delay: 0.52)
+          .bankEntrance(when: contentReady, delay: 0.52)
         HStack {
           Text("Последние операции").font(.headline)
           Spacer()
@@ -191,13 +207,13 @@ struct ContentView: View {
       .font(.system(.largeTitle, design: .rounded, weight: .bold))
       .monospacedDigit().lineLimit(1).minimumScaleFactor(0.62)
       .accessibilityIdentifier("balance")
-      .onChange(of: introFinished) {
-        if introFinished {
+      .onChange(of: contentReady) {
+        if contentReady {
           withAnimation(.easeOut(duration: 1.4)) { counted = Double(bank.balance) }
         }
       }
       .onChange(of: bank.balance) {
-        if introFinished {
+        if contentReady {
           withAnimation(.easeOut(duration: 0.6)) { counted = Double(bank.balance) }
         }
       }
@@ -216,20 +232,20 @@ struct ContentView: View {
 
   private var accountOverview: some View {
     VStack(alignment: .leading, spacing: 20) {
-      balanceHeader.bankEntrance(when: introFinished, delay: 0.12)
+      balanceHeader.bankEntrance(when: contentReady, delay: 0.12)
       CardCarousel(bank: bank, page: $page) { showingCard = true }
         .padding(.horizontal, -22)
         .background {
           if card == .premium {
             CardBackdrop(kind: card, locked: bank.isLocked(card))
           }
-        }.bankEntrance(when: introFinished, delay: 0.24)
-      cardAccount.bankEntrance(when: introFinished, delay: 0.32)
+        }.bankEntrance(when: contentReady, delay: 0.24)
+      cardAccount.bankEntrance(when: contentReady, delay: 0.32)
       if bank.isLocked(card) { Label("Карта заблокирована", systemImage: "lock.fill") }
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 8) { quickActions }
         VStack(spacing: 8) { quickActions }
-      }.bankEntrance(when: introFinished, delay: 0.42)
+      }.bankEntrance(when: contentReady, delay: 0.42)
     }
     .background {
       if card != .premium {
@@ -330,6 +346,8 @@ struct ContentView: View {
           .bankEntrance(delay: 0.08)
         Text("Блокировка действует на карточные операции. Переводы со счёта остаются доступны.")
           .font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
+        Text("Управление картой").font(.headline).padding(.horizontal).padding(.top, 6)
+        CardControls(bank: bank, card: card).padding(.horizontal).bankEntrance(delay: 0.14)
       }.padding(.vertical)
     }.background(Ink.background).navigationTitle("Карта")
   }
@@ -440,7 +458,7 @@ struct ContentView: View {
         }
         .overlay(alignment: .trailing) {
           Color.white.opacity(0.21)
-            .mask(Image("Monogram").resizable().scaledToFit().luminanceToAlpha())
+            .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
             .frame(width: 108, height: 108).padding(.trailing, 14)
             .accessibilityHidden(true)
         }
@@ -476,9 +494,11 @@ struct ContentView: View {
           .toolbar(.hidden, for: .tabBar).tabItem { Label("Главная", systemImage: "house") }.tag(
             BankTab.home)
         NavigationStack {
-          TransferHub(bank: bank, send: { transfer = true }, scan: { scanner = true })
+          TransferHub(
+            bank: bank, send: { transfer = true }, scan: { scanner = true },
+            authorize: { await lock.confirm(reason: $0) })
         }.toolbar(.hidden, for: .tabBar).tabItem {
-          Label("Переводы", systemImage: "arrow.left.arrow.right")
+          Label("Платежи", systemImage: "arrow.left.arrow.right")
         }.tag(BankTab.transfers)
         NavigationStack { HistoryView(bank: bank) }
           .toolbar(.hidden, for: .tabBar).tabItem {
@@ -510,6 +530,13 @@ struct ContentView: View {
           .allowsHitTesting(false)
         }
     }
+    // Экран блокировки лежит под заставкой: сначала рисуется логотип, затем PIN или Face ID.
+    .overlay {
+      if lock.isLocked {
+        LockScreen(lock: lock, name: bank.profile.name, ready: introFinished)
+          .transition(.opacity.combined(with: .scale(scale: 1.04)))
+      }
+    }
     .overlay {
       if !reduce && !introFinished {
         ZStack {
@@ -528,8 +555,8 @@ struct ContentView: View {
                   .offset(x: introGlint ? 116 : -116)
               }
               .frame(width: 138, height: 138)
-              .mask(Image("Monogram").resizable().scaledToFit().luminanceToAlpha())
-              .mask(MonogramReveal(progress: introProgress))
+              .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
+              .mask(MonogramReveal(progress: introProgress).blur(radius: 1.5))
               .clipShape(Circle())
             }.frame(width: 138, height: 138)
             Text("KNFinance").font(.title2.weight(.semibold)).tracking(1.6)
@@ -554,6 +581,17 @@ struct ContentView: View {
         try await Task.sleep(for: .milliseconds(1170))
       } catch { return }
       withAnimation(.easeOut(duration: 0.26)) { introFinished = true }
+    }
+    .onChange(of: introFinished) {
+      guard introFinished, !lock.isEnabled, !isUITesting,
+        !bank.defaults.bool(forKey: "security.offered")
+      else { return }
+      bank.defaults.set(true, forKey: "security.offered")
+      offerPIN = true
+    }
+    .sheet(isPresented: $offerPIN) { PINSetup(lock: lock, onboarding: true) }
+    .sheet(item: $paymentDraft) { draft in
+      PaymentForm(bank: bank, draft: draft, authorize: { await lock.confirm(reason: $0) })
     }
     .sheet(isPresented: $scanner, onDismiss: { if qrDraft != nil { transfer = true } }) {
       ScanQR(bank: bank) {
@@ -602,17 +640,14 @@ struct ContentView: View {
       }
     }.sensoryFeedback(.success, trigger: bank.feedback)
     .overlay {
-      if lock.isLocked {
-        LockScreen(lock: lock, name: bank.profile.name)
-          .transition(.opacity.combined(with: .scale(scale: 1.04)))
-      } else if phase != .active {
-        PrivacyShield()
-      }
+      if phase != .active && !lock.isLocked { PrivacyShield() }
     }
     .animation(reduce ? nil : .easeOut(duration: 0.25), value: lock.isLocked)
     .onChange(of: phase) { lock.scenePhaseChanged(to: phase) }
     .onChange(of: lock.isLocked) {
-      if lock.isLocked { transfer = false; scanner = false; settings = false; revealDetails = false }
+      if lock.isLocked {
+        transfer = false; scanner = false; settings = false; revealDetails = false; paymentDraft = nil
+      }
     }
     .preferredColorScheme(theme.scheme).tint(.primary).environment(
       \.locale, Locale(identifier: "ru_RU"))
@@ -645,7 +680,7 @@ private struct MonogramReveal: Shape {
       .trim(from: 0, to: phase(0, 0.48))
       .rotation(.degrees(45))
       .path(in: rect)
-      .strokedPath(StrokeStyle(lineWidth: rect.width * 0.058))
+      .strokedPath(StrokeStyle(lineWidth: rect.width * 0.058, lineCap: .round))
     var reveal = rim
     let bands: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
       (0.17, 0.29, 0.19, 0.48),
@@ -653,9 +688,13 @@ private struct MonogramReveal: Shape {
       (0.58, 0.86, 0.59, 0.90),
     ]
     for (left, right, start, end) in bands {
-      reveal.addRect(CGRect(x: rect.width * left, y: rect.height * 0.15,
-                            width: rect.width * (right - left),
-                            height: rect.height * 0.70 * phase(start, end)))
+      // Скруглённые полосы: буквы проявляются мягко, без острых углов.
+      let height = rect.height * 0.70 * phase(start, end)
+      guard height > 0 else { continue }
+      let band = CGRect(x: rect.width * left, y: rect.height * 0.15,
+                        width: rect.width * (right - left), height: height)
+      let radius = min(band.width * 0.25, band.height / 2)
+      reveal.addPath(Path(roundedRect: band, cornerRadius: radius, style: .continuous))
     }
     return reveal
   }

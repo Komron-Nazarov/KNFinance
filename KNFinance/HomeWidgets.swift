@@ -115,3 +115,61 @@ struct AccountUpdates: View {
     }.navigationTitle("Уведомления")
   }
 }
+
+/// Круглые ярлыки сервисов в стиле «историй» под балансом.
+struct HomeShortcuts: View {
+  let bank: Bank
+  let topUp: () -> Void
+  let pay: (PaymentDraft) -> Void
+
+  var body: some View {
+    ScrollView(.horizontal) {
+      HStack(alignment: .top, spacing: 14) {
+        Button(action: topUp) { bubble("Связь", "iphone.gen3", [Color(red: 0.55, green: 0.30, blue: 0.95), Ink.red]) }
+          .accessibilityIdentifier("shortcut.mobile")
+        NavigationLink {
+          ProviderList(group: .utilities, open: pay).bankEntrance()
+        } label: {
+          bubble("ЖКХ", "house.fill", [Color(red: 0.98, green: 0.62, blue: 0.10), Ink.red])
+        }
+        NavigationLink {
+          AnalyticsView(bank: bank)
+        } label: {
+          bubble("Аналитика", "chart.pie.fill", [Ink.red, Color(red: 0.95, green: 0.30, blue: 0.60)])
+        }
+        NavigationLink {
+          RatesView()
+        } label: {
+          bubble("Курсы", "dollarsign.arrow.circlepath", [Color(red: 0.18, green: 0.72, blue: 0.36), Color(red: 0.10, green: 0.62, blue: 0.90)])
+        }
+        NavigationLink {
+          ProviderList(group: .internet, open: pay).bankEntrance()
+        } label: {
+          bubble("Интернет", "wifi", [Color(red: 0.20, green: 0.50, blue: 0.95), Color(red: 0.36, green: 0.30, blue: 0.90)])
+        }
+      }
+      .padding(.horizontal, 22).padding(.vertical, 2)
+    }
+    .scrollIndicators(.hidden)
+    .padding(.horizontal, -22)
+    .buttonStyle(PressScaleStyle())
+  }
+
+  private func bubble(_ title: String, _ symbol: String, _ colors: [Color]) -> some View {
+    VStack(spacing: 7) {
+      Image(systemName: symbol)
+        .font(.system(size: 20, weight: .semibold))
+        .foregroundStyle(Color.primary)
+        .frame(width: 56, height: 56)
+        .background(Ink.surface, in: Circle())
+        .padding(3)
+        .overlay {
+          Circle().strokeBorder(
+            AngularGradient(colors: colors + [colors[0]], center: .center), lineWidth: 2.5)
+        }
+      Text(title).font(.caption.weight(.medium)).lineLimit(1)
+    }
+    .frame(width: 70)
+    .foregroundStyle(Color.primary)
+  }
+}

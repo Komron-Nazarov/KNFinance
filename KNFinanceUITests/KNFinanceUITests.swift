@@ -122,6 +122,7 @@ import XCTest
 
   func testDragAcrossScannerToHistory() {
     let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
     app.launch()
     let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
     let middle = CGVector(dx: 0.5, dy: 0.5)
@@ -146,8 +147,8 @@ import XCTest
     capture("KN-Profile")
     app.buttons["Личный журнал"].tap()
     XCTAssertTrue(app.navigationBars["Личный журнал"].waitForExistence(timeout: 4))
-    tabs.buttons["Переводы"].tap()
-    XCTAssertTrue(app.navigationBars["Переводы"].exists)
+    tabs.buttons["Платежи"].tap()
+    XCTAssertTrue(app.navigationBars["Платежи"].exists)
     capture("KN-Transfers")
     app.buttons["Новый перевод"].tap()
     XCTAssertTrue(app.buttons["Продолжить"].exists)
