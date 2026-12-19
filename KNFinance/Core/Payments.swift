@@ -166,26 +166,39 @@ enum SpendCategory: String, CaseIterable, Identifiable {
     }
   }
 
-  /// Насыщенные оттенки категорий, согласованные с градиентами услуг.
+  /// Основной оттенок категории.
   var tint: Color { tone[0] }
 
-  /// Пара цветов для градиентов и объёмных диаграмм.
+  /// Пара тональных цветов для градиентов и объёмных диаграмм.
   var tone: [Color] {
     switch self {
-    case .transfers: [Color(red: 0.92, green: 0.04, blue: 0.20), Color(red: 1, green: 0.36, blue: 0.42)]
-    case .mobile: [Color(red: 1, green: 0.42, blue: 0.10), Color(red: 1, green: 0.66, blue: 0.20)]
-    case .internet: [Color(red: 0.05, green: 0.62, blue: 0.98), Color(red: 0.24, green: 0.88, blue: 0.86)]
-    case .utilities: [Color(red: 1, green: 0.70, blue: 0.0), Color(red: 1, green: 0.86, blue: 0.30)]
-    case .entertainment: [Color(red: 0.55, green: 0.36, blue: 1), Color(red: 0.86, green: 0.40, blue: 1)]
-    case .government: [Color(red: 0.30, green: 0.40, blue: 0.95), Color(red: 0.50, green: 0.62, blue: 1)]
-    case .shopping: [Color(red: 1, green: 0.20, blue: 0.56), Color(red: 1, green: 0.50, blue: 0.70)]
-    case .income: [Color(red: 0.10, green: 0.80, blue: 0.50), Color(red: 0.36, green: 0.92, blue: 0.62)]
-    case .refund: [Color(red: 0.0, green: 0.74, blue: 0.70), Color(red: 0.30, green: 0.90, blue: 0.84)]
+    case .transfers: Tone.red
+    case .mobile: Tone.coral
+    case .internet: Tone.slate
+    case .utilities: Tone.amber
+    case .entertainment: Tone.plum
+    case .government: Tone.graphite
+    case .shopping: Tone.rose
+    case .income: Tone.sea
+    case .refund: Tone.teal
     }
   }
+
 }
 
 extension Operation {
+  /// Способ оплаты или зачисления для истории: карта, счёт, номер телефона.
+  func method(for profile: Profile) -> String {
+    let incoming = recipient == profile.rawValue
+    if let card = card.flatMap(CardKind.init(rawValue:)) {
+      return (incoming ? "На карту " : "Карта ") + card.name + " •• " + card.digits(profile)
+    }
+    if recipient.hasPrefix("phone:") { return "По номеру " + (detail ?? "") }
+    if incoming { return "На счёт" }
+    if Provider.with(recipient: recipient) != nil { return "Со счёта" + (detail.map { " · " + $0 } ?? "") }
+    return "Со счёта"
+  }
+
   /// Категория с точки зрения выбранного профиля.
   func category(for profile: Profile) -> SpendCategory {
     let incoming = recipient == profile.rawValue

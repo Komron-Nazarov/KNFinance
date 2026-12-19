@@ -137,39 +137,33 @@ struct Depth3DStyle: ButtonStyle {
 }
 
 /// Живой объём: карточка медленно «дышит» в пространстве, по ней скользит блик.
-/// Не перехватывает жесты, поэтому не мешает прокрутке и нажатиям.
+/// Анимация бесконечная и выполняется системой без перерисовки содержимого,
+/// жесты не перехватываются.
 private struct Float3D: ViewModifier {
   var amplitude: Double
   var radius: CGFloat
   @Environment(\.accessibilityReduceMotion) private var reduce
-  @State private var start = Date.now
+  @State private var phase = false
 
   func body(content: Content) -> some View {
-    if reduce {
-      content
-    } else {
-      TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
-        let t = timeline.date.timeIntervalSince(start)
-        let x = sin(t * 0.9) * amplitude
-        let y = cos(t * 0.7) * amplitude
-        content
-          .overlay {
-            LinearGradient(colors: [.clear, .white.opacity(0.10), .clear],
-                           startPoint: UnitPoint(x: 0.5 + y / amplitude * 0.5 - 0.5, y: 0),
-                           endPoint: UnitPoint(x: 1 + y / amplitude * 0.5, y: 1))
-              .clipShape(.rect(cornerRadius: radius, style: .continuous))
-              .allowsHitTesting(false)
-          }
-          .rotation3DEffect(.degrees(x), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
-          .rotation3DEffect(.degrees(y), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+    content
+      .overlay {
+        LinearGradient(colors: [.clear, .white.opacity(0.08), .clear],
+                       startPoint: phase ? .topLeading : .top, endPoint: phase ? .trailing : .bottomTrailing)
+          .clipShape(.rect(cornerRadius: radius, style: .continuous))
+          .allowsHitTesting(false)
       }
-    }
+      .rotation3DEffect(.degrees(phase ? amplitude : -amplitude), axis: (x: 1, y: 0.6, z: 0), perspective: 0.5)
+      .onAppear {
+        guard !reduce else { return }
+        withAnimation(.easeInOut(duration: 4.5).repeatForever(autoreverses: true)) { phase = true }
+      }
   }
 }
 
 extension View {
   /// Медленное покачивание в 3D с бликом — для витринных карточек.
-  func float3D(amplitude: Double = 4, radius: CGFloat = 26) -> some View {
+  func float3D(amplitude: Double = 2.5, radius: CGFloat = 26) -> some View {
     modifier(Float3D(amplitude: amplitude, radius: radius))
   }
 
@@ -183,4 +177,9 @@ extension View {
         .opacity(1 - abs(phase.value) * 0.35)
     }
   }
+}
+
+extension EnvironmentValues {
+  /// Экран не виден (другая вкладка): фоновые анимации карт ставятся на паузу ради скорости и батареи.
+  @Entry var bankOffscreen = false
 }

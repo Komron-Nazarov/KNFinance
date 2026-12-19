@@ -156,7 +156,7 @@ struct ProfileView: View {
     .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
       .strokeBorder(LinearGradient(colors: [.white.opacity(0.2), .white.opacity(0.02)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.7))
-    .float3D(amplitude: 3.5, radius: 26)
+    .float3D(radius: 26)
   }
 
   private var stats: some View {

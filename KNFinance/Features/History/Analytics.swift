@@ -153,7 +153,8 @@ struct AnalyticsView: View {
                     in: .rect(cornerRadius: 11, style: .continuous))
       VStack(alignment: .leading, spacing: 6) {
         HStack {
-          Text(spend.category.title).font(.subheadline.weight(.semibold))
+          Text(spend.category.title).font(.subheadline.weight(chosen ? .bold : .semibold))
+            .foregroundStyle(chosen ? spend.category.tint : Color.primary)
           Spacer()
           Text(money(spend.amount)).font(.subheadline.weight(.semibold)).monospacedDigit()
         }
@@ -167,7 +168,6 @@ struct AnalyticsView: View {
       }
     }
     .padding(.horizontal, 14).padding(.vertical, 10)
-    .background(chosen ? spend.category.tint.opacity(0.08) : .clear)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -336,14 +336,16 @@ struct Pie3DChart: View {
   @State private var yaw = 0.6
   @State private var dragYaw = 0.0
   @State private var dragging = false
+  /// Таймлайн работает только пока идёт анимация, затем кадр замирает.
+  @State private var animating = true
 
   private var total: Double { Double(spends.reduce(0) { $0 + $1.amount }) }
 
   var body: some View {
-    TimelineView(.animation(paused: reduce)) { timeline in
+    TimelineView(.animation(paused: reduce || !animating)) { timeline in
       let time = timeline.date.timeIntervalSince(start)
       let grow = reduce ? 1 : Renderer3D.ease(time / 1.0)
-      let spin = reduce || dragging ? 0 : time * 0.12
+      let spin = 0.0
       let pop = reduce ? 1 : Renderer3D.ease(timeline.date.timeIntervalSince(selectedAt) / 0.35)
       Canvas { context, size in
         let camera = Camera3D(yaw: yaw + dragYaw + spin, scale: min(size.width, size.height / 0.78) * 0.42,
@@ -368,15 +370,23 @@ struct Pie3DChart: View {
           yaw += dragYaw
           dragYaw = 0
           dragging = false
-          start = Date.now.addingTimeInterval(-2)
         }
     )
     .onTapGesture { cycle() }
-    .onChange(of: selected) { selectedAt = .now }
-    .onChange(of: replay) { start = .now }
+    .onChange(of: selected) { selectedAt = .now; animate(for: 0.45) }
+    .onChange(of: replay) { start = .now; animate(for: 1.1) }
+    .onAppear { start = .now; animate(for: 1.1) }
     .accessibilityElement()
     .accessibilityLabel("Объёмная диаграмма расходов. Касание выбирает следующую категорию.")
     .accessibilityAddTraits(.isButton)
+  }
+
+  private func animate(for seconds: Double) {
+    animating = true
+    Task {
+      try? await Task.sleep(for: .seconds(seconds))
+      animating = false
+    }
   }
 
   private func cycle() {
@@ -449,11 +459,12 @@ struct Towers3DChart: View {
   @State private var start = Date.now
   @State private var yaw = -0.5
   @State private var dragYaw = 0.0
+  @State private var animating = true
 
   private let days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
   var body: some View {
-    TimelineView(.animation(paused: reduce)) { timeline in
+    TimelineView(.animation(paused: reduce || !animating)) { timeline in
       let time = timeline.date.timeIntervalSince(start)
       Canvas { context, size in
         let camera = Camera3D(yaw: yaw + dragYaw, pitch: 0.5, scale: size.width / 8.6,
@@ -506,9 +517,19 @@ struct Towers3DChart: View {
         .onChanged { dragYaw = max(-1.1, min(1.1, -$0.translation.width / 120 + yaw)) - yaw }
         .onEnded { _ in yaw += dragYaw; dragYaw = 0 }
     )
-    .onChange(of: replay) { start = .now }
+    .onChange(of: replay) { restart() }
+    .onAppear { restart() }
     .accessibilityElement()
     .accessibilityLabel("Траты по дням недели: " + zip(days, values).map { "\($0) \(money($1))" }.joined(separator: ", "))
+  }
+
+  private func restart() {
+    start = .now
+    animating = true
+    Task {
+      try? await Task.sleep(for: .seconds(1.4))
+      animating = false
+    }
   }
 
   private func box(x: Double, w: Double, h: Double, camera: Camera3D, color: Color) -> [Face3D] {

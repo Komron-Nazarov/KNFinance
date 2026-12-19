@@ -355,9 +355,10 @@ private struct PedestalHighlight: View {
   let tilt: CGFloat
   let still: Bool
   @Environment(\.scenePhase) private var phase
+  @Environment(\.bankOffscreen) private var offscreen
 
   var body: some View {
-    TimelineView(.animation(minimumInterval: 1.0 / 24, paused: still || phase != .active)) { tick in
+    TimelineView(.animation(minimumInterval: 1.0 / 24, paused: still || phase != .active || offscreen)) { tick in
       let cycle = tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 6) / 6
       let center = 0.5 + (still ? 0 : 0.30 * sin(2 * .pi * cycle)) + tilt * 0.12
       let glint = LinearGradient(

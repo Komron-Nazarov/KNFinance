@@ -40,18 +40,19 @@ enum ServicePage: String, CaseIterable {
     case .help: "Ответы на частые вопросы"
     }
   }
-  /// Градиент значка, как у хайлайтов на главной.
+  /// Тон значка, как у хайлайтов на главной.
   var tone: [Color] {
     switch self {
-    case .receive, .settings: [Color(white: 0.55), Color(white: 0.85)]
-    case .rates: [Color(red: 0, green: 0.78, blue: 0.65), Color(red: 0.12, green: 0.56, blue: 1)]
-    case .analytics: [Color(red: 0.48, green: 0.38, blue: 1), Color(red: 1, green: 0.18, blue: 0.57)]
-    case .piggy: [Color(red: 1, green: 0.38, blue: 0.55), Color(red: 0.98, green: 0.80, blue: 0.27)]
-    case .split: [Color(red: 0.36, green: 0.42, blue: 1), Color(red: 0, green: 0.83, blue: 1)]
-    case .preferences: [Color(red: 1, green: 0.18, blue: 0.33), Color(red: 1, green: 0.58, blue: 0)]
-    case .help: [Color(red: 0.16, green: 0.9, blue: 0.6), Color(red: 0, green: 0.62, blue: 0.99)]
+    case .receive, .settings: Tone.graphite
+    case .rates: Tone.teal
+    case .analytics: Tone.plum
+    case .piggy: Tone.rose
+    case .split: Tone.slate
+    case .preferences: Tone.coral
+    case .help: Tone.sea
     }
   }
+
 }
 
 /// Значок с градиентом услуги на мягкой подложке.
@@ -61,16 +62,13 @@ struct ToneBadge: View {
   var size: CGFloat = 40
 
   var body: some View {
-    let gradient = LinearGradient(colors: tone, startPoint: .bottomLeading, endPoint: .topTrailing)
+    let gradient = LinearGradient(colors: tone, startPoint: .top, endPoint: .bottom)
     Image(systemName: symbol)
       .font(.system(size: size * 0.42, weight: .semibold))
       .foregroundStyle(.white)
       .frame(width: size, height: size)
       .background {
-        RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).fill(gradient)
-          .overlay(RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
-            .fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center)))
-          .shadow(color: (tone.last ?? .clear).opacity(0.35), radius: 6, y: 3)
+        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(gradient)
       }
       .accessibilityHidden(true)
   }
@@ -122,7 +120,10 @@ struct Services: View {
           .card(22)
           .bankEntrance(delay: 0.1)
 
-          support.bankEntrance(delay: 0.14)
+          NavigationLink { SupportChat() } label: { support }
+            .buttonStyle(Depth3DStyle(tilt: 8))
+            .accessibilityIdentifier("support")
+            .bankEntrance(delay: 0.14)
         }
         .padding(20).padding(.bottom, 90)
       }
@@ -174,7 +175,6 @@ struct Services: View {
     .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
       .strokeBorder(.white.opacity(0.14), lineWidth: 0.6))
     .shadow(color: (dark ? Color.black : Ink.red).opacity(0.25), radius: 14, y: 8)
-    .float3D(amplitude: dark ? 4 : -4, radius: 24)
   }
 
   private func gridTile(_ page: ServicePage) -> some View {
@@ -225,7 +225,9 @@ struct Services: View {
     }
     .padding(14)
     .card(22)
+    .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
   }
 }
 
@@ -257,7 +259,7 @@ struct AppSettings: View {
         SectionTitle("Жесты")
         HStack(spacing: 14) {
           ToneBadge(symbol: "iphone.radiowaves.left.and.right",
-                    tone: [Color(red: 1, green: 0.18, blue: 0.33), Color(red: 1, green: 0.58, blue: 0)], size: 36)
+                    tone: Tone.coral, size: 36)
           VStack(alignment: .leading, spacing: 1) {
             Text("Встряхнуть — скрыть баланс").font(.subheadline.weight(.semibold))
             Text("В симуляторе: Device → Shake").font(.caption).foregroundStyle(.secondary)
@@ -270,7 +272,7 @@ struct AppSettings: View {
         SectionTitle("Демо")
         Button(action: configure) {
           HStack(spacing: 14) {
-            ToneBadge(symbol: "network", tone: [Color(red: 0.36, green: 0.42, blue: 1), Color(red: 0, green: 0.83, blue: 1)], size: 36)
+            ToneBadge(symbol: "network", tone: Tone.slate, size: 36)
             VStack(alignment: .leading, spacing: 1) {
               Text("Демопрофиль и API").font(.subheadline.weight(.semibold))
               Text("Профиль, сервер и сброс данных").font(.caption).foregroundStyle(.secondary)
@@ -337,13 +339,13 @@ struct HomePreferences: View {
         SectionTitle("Блоки главной")
         VStack(spacing: 0) {
           toggle("Хайлайты услуг", "circle.hexagongrid.fill",
-                 [Color(red: 1, green: 0.18, blue: 0.33), Color(red: 1, green: 0.58, blue: 0)], $showShortcuts)
+                 Tone.coral, $showShortcuts)
           Divider().overlay(Ink.hairline).padding(.leading, 64)
           toggle("Траты за месяц", "chart.bar.xaxis",
-                 [Color(red: 0.48, green: 0.38, blue: 1), Color(red: 1, green: 0.18, blue: 0.57)], $showSpending)
+                 Tone.plum, $showSpending)
           Divider().overlay(Ink.hairline).padding(.leading, 64)
           toggle("Цель накоплений", "target",
-                 [Color(red: 0, green: 0.78, blue: 0.65), Color(red: 0.12, green: 0.56, blue: 1)], $showGoal)
+                 Tone.teal, $showGoal)
         }
         .card(20)
         Text("Изменения сразу видны на главной.").font(.footnote).foregroundStyle(.secondary)

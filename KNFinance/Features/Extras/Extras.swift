@@ -43,7 +43,7 @@ struct PiggyBankView: View {
             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(20).card(26)
-        .float3D(amplitude: 5)
+        .float3D()
 
         SectionTitle("Округлять до")
         Picker("Округлять до", selection: $step.animation(reduce ? nil : .snappy(duration: 0.25))) {

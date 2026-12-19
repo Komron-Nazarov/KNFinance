@@ -146,7 +146,7 @@ struct RatesView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 18) {
-        converter.float3D(amplitude: 3).bankEntrance()
+        converter.bankEntrance()
         HStack {
           SectionTitle("Курсы KNFinance")
           Spacer()

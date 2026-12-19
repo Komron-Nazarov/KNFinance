@@ -67,3 +67,24 @@ import Testing
     #expect(days == [100, 0, 0, 0, 0, 0, 50])
   }
 }
+
+@MainActor struct SupportAndMethodTests {
+  @Test func botFindsTopicByKeywords() {
+    #expect(SupportBot.reply(to: "Где поменять лимит?") == SupportBot.topics.first { $0.id == "limit" }?.answer)
+    #expect(SupportBot.reply(to: "Какой курс доллара") == SupportBot.topics.first { $0.id == "rates" }?.answer)
+    #expect(SupportBot.reply(to: "привет") == nil)
+  }
+
+  @Test func operationShowsPaymentMethod() {
+    let byCard = KNFinance.Operation(id: "1", sender: "komron", recipient: "shop", amount: 100, title: "",
+                                     date: "2026-12-07T10:00:00Z", card: "physical")
+    #expect(byCard.method(for: .komron) == "Карта Основная •• 1740")
+    let byPhone = KNFinance.Operation(id: "2", sender: "komron", recipient: "phone:992901234567", amount: 100,
+                                      title: "Али", date: "2026-12-07T10:00:00Z", detail: "+992 90 123 45 67")
+    #expect(byPhone.method(for: .komron) == "По номеру +992 90 123 45 67")
+    #expect(byPhone.category(for: .komron) == .transfers)
+    let incoming = KNFinance.Operation(id: "3", sender: "somon", recipient: "komron", amount: 100, title: "",
+                                       date: "2026-12-07T10:00:00Z")
+    #expect(incoming.method(for: .komron) == "На счёт")
+  }
+}

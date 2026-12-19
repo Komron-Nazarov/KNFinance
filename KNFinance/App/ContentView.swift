@@ -297,7 +297,7 @@ struct ContentView: View {
           colors: [Color(red: 0.95, green: 0.08, blue: 0.22), Color(red: 0.62, green: 0, blue: 0.11)],
           startPoint: .topLeading, endPoint: .bottomTrailing))
           .overlay(shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
-          .shadow(color: Ink.red.opacity(0.35), radius: 12, y: 5)
+          .shadow(color: Ink.red.opacity(0.18), radius: 8, y: 4)
       } else {
         shape.fill(Ink.surface).overlay(shape.strokeBorder(Ink.hairline, lineWidth: 0.5))
       }
@@ -376,6 +376,7 @@ struct ContentView: View {
           home
             .navigationDestination(isPresented: $showingCard) { cardDetails }
         }
+          .environment(\.bankOffscreen, tab != .home)
           .toolbar(.hidden, for: .tabBar).tabItem { Label("Главная", systemImage: "house") }.tag(
             BankTab.home)
         NavigationStack {
@@ -526,9 +527,12 @@ struct ContentView: View {
     }
     .task(id: "\(bank.address)/\(bank.profile.rawValue)/\(bank.remote)/\(phase)") {
       guard phase == .active, bank.remote else { return }
+      // Без связи с сервером опрашиваем всё реже (2 → 30 с), чтобы не тратить батарею и не засорять консоль.
+      var delay = 2.0
       while !Task.isCancelled {
         await bank.refresh()
-        do { try await Task.sleep(for: .seconds(2)) } catch { return }
+        delay = bank.problem == nil ? 2 : min(30, delay * 2)
+        do { try await Task.sleep(for: .seconds(delay)) } catch { return }
       }
     }.sensoryFeedback(.success, trigger: bank.feedback)
     .overlay {

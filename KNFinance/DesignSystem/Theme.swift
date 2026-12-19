@@ -60,3 +60,28 @@ enum Ink {
   static let signature = AngularGradient(
     colors: [red, Color(white: 0.86), red], center: .center)
 }
+
+/// Спокойные тона услуг и категорий: приглушённые, тональные (без переходов между разными цветами),
+/// в светлой теме темнее, в тёмной светлее, чтобы держать контраст.
+enum Tone {
+  private static func shade(_ light: (CGFloat, CGFloat, CGFloat), _ dark: (CGFloat, CGFloat, CGFloat),
+                            factor: CGFloat) -> Color {
+    Color(uiColor: UIColor { traits in
+      let c = traits.userInterfaceStyle == .dark ? dark : light
+      return UIColor(red: c.0 * factor / 255, green: c.1 * factor / 255, blue: c.2 * factor / 255, alpha: 1)
+    })
+  }
+  private static func pair(_ light: (CGFloat, CGFloat, CGFloat), _ dark: (CGFloat, CGFloat, CGFloat)) -> [Color] {
+    [shade(light, dark, factor: 1), shade(light, dark, factor: 0.78)]
+  }
+
+  static let red = pair((200, 16, 46), (236, 64, 82))
+  static let coral = pair((190, 84, 60), (226, 124, 100))
+  static let amber = pair((168, 118, 34), (216, 168, 86))
+  static let plum = pair((118, 78, 136), (170, 134, 196))
+  static let teal = pair((26, 122, 116), (88, 180, 168))
+  static let rose = pair((170, 76, 104), (216, 128, 152))
+  static let slate = pair((72, 96, 146), (130, 154, 206))
+  static let sea = pair((34, 126, 90), (96, 188, 144))
+  static let graphite = pair((92, 96, 106), (168, 172, 182))
+}

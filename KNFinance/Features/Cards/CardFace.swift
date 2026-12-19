@@ -23,6 +23,7 @@ struct CardFace: View {
   let locked: Bool
   var animateSurface = false
   @Environment(\.scenePhase) private var scene
+  @Environment(\.bankOffscreen) private var offscreen
   let reflection: CGFloat
   @Environment(\.colorScheme) private var scheme
 
@@ -141,7 +142,7 @@ struct CardFace: View {
           ? [Color(white: 0.055), Color(white: 0.20), .black]
           : [Color(white: 0.96), Color(white: 0.81), Color(white: 0.96)],
         startPoint: .topLeading, endPoint: .bottomTrailing)
-      let moving = animateSurface && scene == .active
+      let moving = animateSurface && scene == .active && !offscreen
       TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !moving)) { tick in
         let phase = moving ? tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 5) / 5 : 0
         Canvas { context, size in
@@ -158,7 +159,7 @@ struct CardFace: View {
         }
       }
       }
-      if animateSurface && scene == .active {
+      if moving {
         TimelineView(.animation(minimumInterval: 1.0 / 24)) { tick in
           let phase = tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 9) / 9
           let x = 0.60 + 0.46 * sin(phase * 2 * .pi)

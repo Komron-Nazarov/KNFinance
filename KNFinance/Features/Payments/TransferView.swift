@@ -41,12 +41,14 @@ struct OperationRow: View {
       }
       VStack(alignment: .leading, spacing: 2) {
         Text(op.counterparty(profile)).font(.headline).lineLimit(1)
+        Text(op.method(for: profile))
+          .font(.caption).foregroundStyle(Color.secondary).lineLimit(1)
         HStack(spacing: 4) {
           Text(category.title)
           Text("·")
           Text(op.time, format: .dateTime.day().month(.abbreviated).hour().minute())
         }
-        .font(.caption).foregroundStyle(Color.secondary).lineLimit(1)
+        .font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
       }
     }
   }

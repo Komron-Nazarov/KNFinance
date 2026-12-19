@@ -13,6 +13,7 @@ struct CardBackdrop: View {
   var isProfileHeader = false
   @Environment(\.colorScheme) private var scheme
   @Environment(\.scenePhase) private var scene
+  @Environment(\.bankOffscreen) private var offscreen
   @Environment(\.accessibilityReduceMotion) private var reduce
 
   var body: some View {
@@ -29,7 +30,7 @@ struct CardBackdrop: View {
 
   private var artwork: some View {
     TimelineView(
-      .animation(minimumInterval: 1.0 / 24, paused: reduce || locked || scene != .active)
+      .animation(minimumInterval: 1.0 / 24, paused: reduce || locked || scene != .active || offscreen)
     ) { tick in
       Canvas { context, size in
         let seconds = tick.date.timeIntervalSinceReferenceDate
