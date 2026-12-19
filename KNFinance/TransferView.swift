@@ -133,6 +133,7 @@ struct HistoryView: View {
       if !searchOnly {
         VStack(alignment: .leading, spacing: 12) {
           Text("Движение по счёту").font(.headline)
+          CashflowChart(flows: DailyFlow.aggregate(bank.history, for: bank.profile))
           GeometryReader { proxy in
             let share = CGFloat(incoming) / CGFloat(max(1, bank.history.count))
             ZStack(alignment: .leading) {
