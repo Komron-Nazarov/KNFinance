@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import Vision
 import VisionKit
 
 /// Оплата по QR-коду. Распознаёт коды формата `knpay://pay?provider=...&account=...&amount=...`
