@@ -11,6 +11,7 @@ import SwiftUI
 enum Profile: String, CaseIterable, Codable {
   case komron, somon
   var name: String { self == .komron ? "Комрон" : "Сомон" }
+  var cardholder: String { self == .komron ? "KOMRON NAZAROV" : "SOMON" }
   var other: Profile { self == .komron ? .somon : .komron }
   var digits: String { self == .komron ? "4802" : "5127" }
 }

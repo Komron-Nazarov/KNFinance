@@ -27,7 +27,6 @@ struct Services: View {
   @Binding var path: [ServicePage]
   @Binding var theme: AppTheme
   let scan, configure: () -> Void
-  @AppStorage("home.recentCount") private var recentCount = 3
   var body: some View {
     NavigationStack(path: $path) {
       ScrollView {
@@ -46,30 +45,24 @@ struct Services: View {
                 LinearGradient(
                   colors: [Color(white: 0.10), Color(red: 0.34, green: 0.10, blue: 0.18)],
                   startPoint: .leading, endPoint: .trailing), in: .rect(cornerRadius: 24))
-          }.accessibilityLabel("Мой QR")
+          }.accessibilityLabel("Мой QR").bankEntrance()
           Button(action: scan) {
             serviceRow("QR-сканер", icon: "viewfinder")
-          }
+          }.bankEntrance(delay: 0.06)
           Text("Приложение").font(.title3.bold())
           VStack(spacing: 0) {
             ForEach([ServicePage.settings, .preferences, .help], id: \.self) { page in
               NavigationLink(value: page) { serviceRow(page.rawValue, icon: page.icon) }
               if page != .help { Divider().padding(.leading, 64) }
             }
-          }.background(Ink.surface, in: .rect(cornerRadius: 20))
+          }.background(Ink.surface, in: .rect(cornerRadius: 20)).bankEntrance(delay: 0.12)
         }.padding(20)
       }.background(Ink.background).buttonStyle(.plain).navigationTitle("Ещё")
         .navigationDestination(for: ServicePage.self) { page in
           switch page {
-          case .receive: ReceiveQR(profile: bank.profile)
+          case .receive: ReceiveQR(profile: bank.profile).bankEntrance()
           case .preferences:
-            Form {
-              Section("Последние операции") {
-                Picker("Количество на главной", selection: $recentCount) {
-                  ForEach([1, 3, 5], id: \.self) { Text(String($0)).tag($0) }
-                }.pickerStyle(.segmented)
-              }
-            }.navigationTitle(page.rawValue)
+            HomePreferences().bankEntrance()
           case .settings:
             Form {
               Picker("Тема", selection: $theme) {
@@ -77,25 +70,9 @@ struct Services: View {
               }
               Button(action: configure) { Label("Демопрофиль и API", systemImage: "network") }
               link(.preferences)
-            }.navigationTitle(page.rawValue)
+            }.bankEntrance().navigationTitle(page.rawValue)
           case .help:
-            List {
-              DisclosureGroup("Как получить перевод по QR?") {
-                Text(
-                  "Откройте «Ещё → Мой QR». Укажите сумму по желанию и покажите код отправителю или поделитесь изображением."
-                )
-              }
-              DisclosureGroup("Как перевести между телефонами?") {
-                Text(
-                  "Выберите один демосервер и разные профили на устройствах. Отправитель сканирует код и подтверждает перевод. Квитанция появится в истории."
-                )
-              }
-              DisclosureGroup("Что делать без камеры?") {
-                Text(
-                  "В сканере выберите изображение из фото или нажмите «Считать демо-код», чтобы пройти сценарий с суммой 120 с."
-                )
-              }
-            }.navigationTitle(page.rawValue)
+            BankHelp().bankEntrance()
           }
         }
     }
@@ -111,5 +88,41 @@ struct Services: View {
   }
   private func link(_ page: ServicePage) -> some View {
     NavigationLink(value: page) { Label(page.rawValue, systemImage: page.icon) }
+  }
+}
+
+struct HomePreferences: View {
+  @AppStorage("home.recentCount") private var recentCount = 3
+
+  var body: some View {
+    Form {
+      Section("Последние операции") {
+        Picker("Количество на главной", selection: $recentCount) {
+          ForEach([1, 3, 5], id: \.self) { Text(String($0)).tag($0) }
+        }.pickerStyle(.segmented)
+      }
+    }.navigationTitle(ServicePage.preferences.rawValue)
+  }
+}
+
+struct BankHelp: View {
+  var body: some View {
+    List {
+      DisclosureGroup("Как получить перевод по QR?") {
+        Text(
+          "Откройте «Ещё → Мой QR». Укажите сумму по желанию и покажите код отправителю или поделитесь изображением."
+        )
+      }
+      DisclosureGroup("Как перевести между телефонами?") {
+        Text(
+          "Выберите один демосервер и разные профили на устройствах. Отправитель сканирует код и подтверждает перевод. Квитанция появится в истории."
+        )
+      }
+      DisclosureGroup("Что делать без камеры?") {
+        Text(
+          "В сканере выберите изображение из фото или нажмите «Считать демо-код», чтобы пройти сценарий с суммой 120 с."
+        )
+      }
+    }.navigationTitle(ServicePage.help.rawValue)
   }
 }

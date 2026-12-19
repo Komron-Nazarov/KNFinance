@@ -208,7 +208,11 @@ struct ScanQR: View {
           }.buttonStyle(.bordered)
           if reading { ProgressView("Распознаём код…") }
         }.padding()
-      }.navigationTitle("QR-сканер").toolbar { Button("Закрыть") { dismiss() } }
+      }.navigationTitle("QR-сканер").toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          BankBackButton(title: "Закрыть") { dismiss() }
+        }
+      }
     }
     .task(id: phase) {
       guard phase == .active else { return }

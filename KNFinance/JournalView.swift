@@ -98,7 +98,7 @@ private struct EntryForm: View {
             }
             .navigationTitle(entry == nil ? "Новая операция" : "Изменить операцию")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Отмена") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Сохранить") {
                         guard let value = LedgerEntry.parseAmount(amount) else { return }

@@ -38,7 +38,7 @@ struct DemoSettings: View {
         if bank.pending != nil { Text("Настройки доступны после проверки перевода.") }
       }.navigationTitle("Демо-настройки")
         .toolbar {
-          ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { dismiss() } }
+          ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Закрыть") { dismiss() } }
           ToolbarItem(placement: .confirmationAction) {
             Button("Сохранить") {
               bank.configure(profile: profile, remote: remote, address: address)
