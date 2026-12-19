@@ -88,10 +88,7 @@ struct CardControls: View {
   }
 
   private func icon(_ symbol: String) -> some View {
-    Image(systemName: symbol).font(.system(size: 15, weight: .semibold))
-      .foregroundStyle(Ink.red)
-      .frame(width: 30, height: 30)
-      .background(Ink.red.opacity(0.12), in: .rect(cornerRadius: 9, style: .continuous))
+    MarkBadge(symbol: symbol, size: 30)
   }
 
   private func toggle(_ title: String, _ symbol: String, _ value: Binding<Bool>) -> some View {

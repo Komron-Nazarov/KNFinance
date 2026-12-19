@@ -37,7 +37,7 @@ struct ProfileView: View {
             .accessibilityIdentifier("profile.split")
             divider
             HStack(spacing: 12) {
-              GlyphBadge(symbol: "iphone.radiowaves.left.and.right", size: 32, tint: Ink.red)
+              MarkBadge(symbol: "iphone.radiowaves.left.and.right", size: 32)
               VStack(alignment: .leading, spacing: 1) {
                 Text("Встряхнуть — скрыть баланс").font(.subheadline.weight(.medium))
                 Text("В симуляторе: Device → Shake").font(.caption).foregroundStyle(.secondary)
@@ -74,7 +74,7 @@ struct ProfileView: View {
           SectionTitle("Приложение")
           group {
             HStack(spacing: 12) {
-              GlyphBadge(symbol: "circle.lefthalf.filled", size: 32, tint: Ink.red)
+              MarkBadge(symbol: "circle.lefthalf.filled", size: 32)
               Text("Тема").font(.subheadline.weight(.medium))
               Spacer(minLength: 4)
               Picker("Тема", selection: $theme) {
@@ -196,9 +196,7 @@ struct ProfileView: View {
       destination().bankEntrance()
     } label: {
       VStack(spacing: 8) {
-        Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(Ink.red)
-          .frame(width: 42, height: 42)
-          .background(Ink.red.opacity(0.1), in: Circle())
+        MarkBadge(symbol: symbol, size: 42, round: true)
         Text(title).font(.caption.weight(.semibold))
       }
       .frame(maxWidth: .infinity).padding(.vertical, 14)
@@ -226,7 +224,7 @@ struct ProfileView: View {
 
   private func row(_ title: String, _ symbol: String, detail: String? = nil) -> some View {
     HStack(spacing: 12) {
-      GlyphBadge(symbol: symbol, size: 32, tint: Ink.red)
+      MarkBadge(symbol: symbol, size: 32)
       VStack(alignment: .leading, spacing: 1) {
         Text(title).font(.subheadline.weight(.medium))
         if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }

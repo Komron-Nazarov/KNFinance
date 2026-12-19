@@ -386,7 +386,7 @@ struct BankHelp: View {
               withAnimation(reduce ? nil : .snappy(duration: 0.28)) { open = expanded ? nil : index }
             } label: {
               HStack(spacing: 12) {
-                GlyphBadge(symbol: item.0, size: 34, tint: Ink.red)
+                MarkBadge(symbol: item.0, size: 34)
                 Text(item.1).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
                 Spacer(minLength: 6)
                 Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(.secondary)

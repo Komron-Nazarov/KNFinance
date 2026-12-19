@@ -124,7 +124,7 @@ struct TransferHub: View {
 
   private func tile(_ title: String, _ symbol: String) -> some View {
     VStack(alignment: .leading, spacing: 14) {
-      GlyphBadge(symbol: symbol, size: 38, tint: Ink.red)
+      MarkBadge(symbol: symbol, size: 38)
       Text(title).font(.subheadline.weight(.semibold))
         .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
     }

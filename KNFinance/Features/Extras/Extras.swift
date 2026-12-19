@@ -96,7 +96,7 @@ struct ForecastCard: View {
     let forecast = Insights.forecast(bank.history, profile: bank.profile, now: now)
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        GlyphBadge(symbol: "chart.line.uptrend.xyaxis", size: 34, tint: Ink.red)
+        MarkBadge(symbol: "chart.line.uptrend.xyaxis", size: 34)
         VStack(alignment: .leading, spacing: 1) {
           Text("Прогноз на месяц").font(.subheadline.weight(.semibold))
           Text("≈ " + money(forecast.perDay) + " в день").font(.caption).foregroundStyle(.secondary)

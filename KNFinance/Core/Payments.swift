@@ -178,9 +178,9 @@ enum SpendCategory: String, CaseIterable, Identifiable {
     case .utilities: Tone.amber
     case .entertainment: Tone.plum
     case .government: Tone.graphite
-    case .shopping: Tone.rose
+    case .shopping: Tone.teal
     case .income: Tone.sea
-    case .refund: Tone.teal
+    case .refund: Tone.sea
     }
   }
 

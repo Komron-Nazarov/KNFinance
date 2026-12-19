@@ -37,7 +37,7 @@ struct OperationRow: View {
       if let provider = Provider.with(recipient: op.recipient) {
         ProviderBadge(provider: provider, size: 40)
       } else {
-        GlyphBadge(symbol: symbol, size: 40, tint: tint)
+        MarkBadge(symbol: symbol, size: 40)
       }
       VStack(alignment: .leading, spacing: 2) {
         Text(op.counterparty(profile)).font(.headline).lineLimit(1)
@@ -514,9 +514,7 @@ struct TransferView: View {
             amountFocused = true
           }
         } label: {
-          Image(systemName: "person.crop.circle.badge.plus").font(.system(size: 18, weight: .medium))
-            .foregroundStyle(Ink.red).frame(width: 40, height: 40)
-            .background(Ink.red.opacity(0.1), in: Circle())
+          MarkBadge(symbol: "person.crop.circle.badge.plus", size: 40, round: true)
         }
         .buttonStyle(PressScaleStyle())
         .accessibilityLabel("Выбрать из контактов")
