@@ -29,10 +29,12 @@ struct ProfileView: View {
             link("Копилка с округлением", "dollarsign.circle", detail: "сдача копится сама") {
               PiggyBankView(bank: bank)
             }
+            .accessibilityIdentifier("profile.piggy")
             divider
             link("Разделить счёт", "person.2", detail: "доли и QR для друзей") {
               SplitBillView(bank: bank)
             }
+            .accessibilityIdentifier("profile.split")
             divider
             HStack(spacing: 12) {
               GlyphBadge(symbol: "iphone.radiowaves.left.and.right", size: 32, tint: Ink.red)
@@ -100,7 +102,7 @@ struct ProfileView: View {
         .frame(maxWidth: .infinity).padding(.top, 4)
         .accessibilityHidden(true)
       }
-      .padding(20).padding(.bottom, 70)
+      .padding(20).padding(.bottom, 110)
     }
     .buttonStyle(.plain)
     .background(Ink.background)
