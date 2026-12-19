@@ -137,21 +137,21 @@ struct Services: View {
     VStack(alignment: .leading, spacing: 18) {
       Image(systemName: symbol).font(.system(size: 26, weight: .medium))
         .frame(width: 50, height: 50)
-        .background(dark ? Color.white : Color.white.opacity(0.18),
+        .background(dark ? Ink.heroText : Color.white.opacity(0.18),
                     in: .rect(cornerRadius: 15, style: .continuous))
-        .foregroundStyle(dark ? Color.black : Color.white)
+        .foregroundStyle(dark ? Ink.heroInverse : Color.white)
       VStack(alignment: .leading, spacing: 2) {
         Text(title).font(.headline)
         Text(subtitle).font(.caption).opacity(0.7)
       }
     }
-    .foregroundStyle(.white)
+    .foregroundStyle(dark ? Ink.heroText : Color.white)
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background {
       ZStack {
         if dark {
-          LinearGradient(colors: [Color(white: 0.16), Color(white: 0.05)],
+          LinearGradient(colors: [Ink.heroTop, Ink.heroBottom],
                          startPoint: .topLeading, endPoint: .bottomTrailing)
           RadialGradient(colors: [Ink.red.opacity(0.4), .clear], center: .topTrailing,
                          startRadius: 0, endRadius: 180)
@@ -164,7 +164,7 @@ struct Services: View {
     .clipShape(.rect(cornerRadius: 24, style: .continuous))
     .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
       .strokeBorder(.white.opacity(0.14), lineWidth: 0.6))
-    .shadow(color: (dark ? Color.black : Ink.red).opacity(0.25), radius: 14, y: 8)
+    .shadow(color: (dark ? Color.black : Ink.red).opacity(0.15), radius: 12, y: 6)
   }
 
   private func gridTile(_ page: ServicePage) -> some View {

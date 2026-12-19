@@ -133,20 +133,20 @@ struct ProfileView: View {
           Text("Premium").font(.caption2.weight(.semibold))
         }
         .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(.white.opacity(0.1), in: Capsule())
+        .background(Ink.heroText.opacity(0.08), in: Capsule())
       }
       Spacer(minLength: 0)
     }
-    .foregroundStyle(.white)
+    .foregroundStyle(Ink.heroText)
     .padding(18)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background {
       ZStack {
-        LinearGradient(colors: [Color(white: 0.14), Color(white: 0.04)],
+        LinearGradient(colors: [Ink.heroTop, Ink.heroBottom],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
         RadialGradient(colors: [Ink.red.opacity(0.5), .clear], center: .bottomTrailing,
                        startRadius: 0, endRadius: 240)
-        Color.white.opacity(0.06)
+        Ink.heroLine
           .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
           .frame(width: 150, height: 150)
           .offset(x: 120, y: 10)
@@ -154,7 +154,7 @@ struct ProfileView: View {
     }
     .clipShape(.rect(cornerRadius: 26, style: .continuous))
     .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
-      .strokeBorder(LinearGradient(colors: [.white.opacity(0.2), .white.opacity(0.02)],
+      .strokeBorder(LinearGradient(colors: [Ink.heroText.opacity(0.16), Ink.heroText.opacity(0.03)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.7))
     .float3D(radius: 26)
   }

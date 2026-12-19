@@ -97,10 +97,10 @@ struct TransferHub: View {
       }
     }
     .padding(22).frame(maxWidth: .infinity, alignment: .leading)
-    .foregroundStyle(.white)
+    .foregroundStyle(Ink.heroText)
     .background {
       ZStack {
-        LinearGradient(colors: [Color(white: 0.14), Color(white: 0.04)],
+        LinearGradient(colors: [Ink.heroTop, Ink.heroBottom],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
         RadialGradient(colors: [Ink.red.opacity(0.55), .clear],
                        center: .topTrailing, startRadius: 0, endRadius: 260)
@@ -109,14 +109,14 @@ struct TransferHub: View {
             let inset = CGFloat(index) * 13
             let rect = CGRect(x: size.width * 0.52 + inset, y: -size.height * 0.4 + inset,
                               width: size.width * 0.9, height: size.width * 0.9)
-            context.stroke(Path(ellipseIn: rect), with: .color(.white.opacity(0.06)), lineWidth: 0.6)
+            context.stroke(Path(ellipseIn: rect), with: .color(Ink.heroLine), lineWidth: 0.6)
           }
         }
       }
     }
     .clipShape(.rect(cornerRadius: 28, style: .continuous))
     .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
-      .strokeBorder(LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.02)],
+      .strokeBorder(LinearGradient(colors: [Ink.heroText.opacity(0.16), Ink.heroText.opacity(0.03)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.7))
     .shadow(color: .black.opacity(0.25), radius: 18, y: 10)
     .float3D(radius: 28)

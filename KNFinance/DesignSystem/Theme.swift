@@ -53,6 +53,16 @@ enum Ink {
   static let silver = dynamic(light: rgb(122, 128, 140), dark: rgb(190, 196, 206))
   static let graphite = Color(red: 0.11, green: 0.11, blue: 0.13)
 
+  /// Витринные карточки (шапки экранов): графит ночью, светлый фарфор днём.
+  static let heroTop = dynamic(light: .white, dark: UIColor(white: 0.15, alpha: 1))
+  static let heroBottom = dynamic(light: rgb(236, 233, 228), dark: UIColor(white: 0.045, alpha: 1))
+  /// Текст на витринной карточке.
+  static let heroText = dynamic(light: rgb(20, 20, 24), dark: .white)
+  /// Контрастный к heroText цвет (символ на плашке).
+  static let heroInverse = dynamic(light: .white, dark: .black)
+  /// Тонкие линии и водяные знаки на витринной карточке.
+  static let heroLine = dynamic(light: UIColor(white: 0, alpha: 0.07), dark: UIColor(white: 1, alpha: 0.06))
+
   /// Поступления: глубокий изумруд, спокойный и читаемый в обеих темах.
   static let positive = dynamic(light: rgb(14, 168, 104), dark: rgb(52, 222, 146))
 
