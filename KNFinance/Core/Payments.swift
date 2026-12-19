@@ -166,11 +166,11 @@ enum SpendCategory: String, CaseIterable, Identifiable {
     }
   }
 
-  /// Оттенки только из палитры бренда: красный, золото, серебро, графит.
+  /// Оттенки только из палитры бренда: красный, платина, серебро, графит.
   var tint: Color {
     switch self {
     case .transfers: Ink.red
-    case .mobile: Ink.gold
+    case .mobile: Ink.platinum
     case .internet: Ink.silver
     case .utilities: Color(red: 0.62, green: 0.0, blue: 0.11)
     case .entertainment: Color(red: 0.72, green: 0.56, blue: 0.32)

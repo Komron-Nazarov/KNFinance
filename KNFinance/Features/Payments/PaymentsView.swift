@@ -76,7 +76,7 @@ struct PaymentsSection: View {
             .foregroundStyle(.white)
             .frame(width: 26, height: 26)
             .background(Circle().fill(Color(white: 0.16)))
-            .overlay(Circle().strokeBorder(Ink.gold.opacity(0.6), lineWidth: 0.75))
+            .overlay(Circle().strokeBorder(Ink.platinum.opacity(0.6), lineWidth: 0.75))
             .offset(x: CGFloat(index) * 13 - 19)
         }
       }
@@ -204,7 +204,7 @@ struct ProviderBadge: View {
       shape.fill(LinearGradient(colors: [Color(white: 0.22), Color(white: 0.07)],
                                 startPoint: .topLeading, endPoint: .bottomTrailing))
         .overlay(shape.strokeBorder(
-          LinearGradient(colors: [Ink.gold.opacity(0.9), Ink.gold.opacity(0.15)],
+          LinearGradient(colors: [Ink.platinum.opacity(0.9), Ink.platinum.opacity(0.15)],
                          startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8))
     }
     .accessibilityHidden(true)

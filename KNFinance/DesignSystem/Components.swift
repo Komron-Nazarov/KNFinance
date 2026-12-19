@@ -17,7 +17,7 @@ struct PressScaleStyle: ButtonStyle {
       .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
       .opacity(!isEnabled ? 0.5 : (configuration.isPressed ? 0.9 : 1))
       .animation(
-        reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.75),
+        reduceMotion ? nil : .spring(response: 0.2, dampingFraction: 0.72),
         value: configuration.isPressed)
   }
 }
@@ -114,9 +114,9 @@ private struct BankEntrance: ViewModifier {
     let visible = reduce || (ready && appeared)
     content
       .opacity(visible ? 1 : 0)
-      .offset(y: visible ? 0 : 14)
-      .blur(radius: visible ? 0 : 6)
-      .animation(reduce ? nil : .smooth(duration: 0.55).delay(delay), value: visible)
+      .offset(y: visible ? 0 : 8)
+      .blur(radius: visible ? 0 : 3)
+      .animation(reduce ? nil : .snappy(duration: 0.3).delay(delay * 0.6), value: visible)
       .onAppear { appeared = true }
   }
 }

@@ -41,100 +41,81 @@ struct PINDots: View {
   }
 }
 
-/// Кольцевая клавиатура PIN: цифры по окружности вокруг монограммы, как диск сейфа.
+/// Клавиатура PIN: привычная сетка 3×4 с крупными зонами нажатия.
+/// Клавиши без лишних рамок, при нажатии вспыхивают фирменным красным.
 struct PINPad: View {
   var biometry: AppLock.Biometry? = nil
   let digit: (Int) -> Void
   let delete: () -> Void
   var biometrics: () -> Void = {}
   @Environment(\.accessibilityReduceMotion) private var reduce
-  @State private var appeared = false
-  @State private var pressed: Int?
   @State private var tick = 0
 
-  private let order = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
-  private let diameter: CGFloat = 288
-  private let key: CGFloat = 58
+  private let key: CGFloat = 76
+  private let rows = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
 
   var body: some View {
-    VStack(spacing: 18) {
-      ZStack {
-        Circle().strokeBorder(Ink.hairline, lineWidth: 0.75)
-          .frame(width: diameter - key, height: diameter - key)
-        Circle().trim(from: 0, to: pressed == nil ? 0 : 1)
-          .stroke(Ink.signature, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-          .frame(width: diameter - key, height: diameter - key)
-          .rotationEffect(.degrees(-90))
-          .opacity(pressed == nil ? 0 : 1)
-          .animation(reduce ? nil : .easeOut(duration: 0.35), value: pressed)
-        Color.primary.opacity(0.85)
-          .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
-          .frame(width: 64, height: 64)
-          .scaleEffect(pressed == nil || reduce ? 1 : 0.94)
-          .animation(reduce ? nil : .spring(duration: 0.25), value: tick)
-          .accessibilityHidden(true)
-        ForEach(Array(order.enumerated()), id: \.element) { index, value in
-          let angle = Angle.degrees(Double(index) * 36 - 90)
-          let radius = (diameter - key) / 2
-          keyButton(value)
-            .offset(x: cos(angle.radians) * radius, y: sin(angle.radians) * radius)
-            .scaleEffect(appeared || reduce ? 1 : 0.3)
-            .opacity(appeared || reduce ? 1 : 0)
-            .animation(reduce ? nil : .spring(duration: 0.5, bounce: 0.35).delay(Double(index) * 0.03),
-                       value: appeared)
-        }
+    Grid(horizontalSpacing: 26, verticalSpacing: 16) {
+      ForEach(rows, id: \.self) { row in
+        GridRow { ForEach(row, id: \.self) { keyButton($0) } }
       }
-      .frame(width: diameter, height: diameter)
-      HStack {
+      GridRow {
         if let biometry, biometry != .none {
           Button(action: biometrics) {
-            Image(systemName: biometry.symbol).font(.system(size: 24, weight: .light))
-              .frame(width: 56, height: 56)
+            Image(systemName: biometry.symbol).font(.system(size: 26, weight: .light))
+              .frame(width: key, height: key).contentShape(Circle())
           }
+          .buttonStyle(PressScaleStyle())
           .foregroundStyle(Ink.red)
           .accessibilityLabel("Войти по \(biometry.title)")
         } else {
-          Color.clear.frame(width: 56, height: 56)
+          Color.clear.frame(width: key, height: key)
         }
-        Spacer()
-        Button(action: delete) {
-          Image(systemName: "delete.left").font(.system(size: 20, weight: .light))
-            .frame(width: 56, height: 56)
+        keyButton(0)
+        Button {
+          tick += 1
+          delete()
+        } label: {
+          Image(systemName: "delete.left").font(.system(size: 22, weight: .light))
+            .frame(width: key, height: key).contentShape(Circle())
         }
+        .buttonStyle(PressScaleStyle())
         .accessibilityLabel("Стереть")
       }
-      .frame(width: diameter)
     }
-    .buttonStyle(PressScaleStyle())
     .foregroundStyle(Color.primary)
     .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: tick)
-    .onAppear { appeared = true }
   }
 
   private func keyButton(_ value: Int) -> some View {
-    let active = pressed == value
-    return Button {
+    Button {
       tick += 1
-      pressed = value
       digit(value)
-      Task {
-        try? await Task.sleep(for: .milliseconds(220))
-        if pressed == value { pressed = nil }
-      }
     } label: {
       Text(String(value))
-        .font(.system(size: 26, weight: .light, design: .rounded))
-        .foregroundStyle(active ? .white : .primary)
+        .font(.system(size: 32, weight: .light, design: .rounded))
         .frame(width: key, height: key)
-        .background {
-          Circle().fill(active ? AnyShapeStyle(Ink.red.gradient) : AnyShapeStyle(Ink.surface))
-            .overlay(Circle().strokeBorder(active ? Color.clear : Ink.hairline, lineWidth: 0.75))
-            .shadow(color: active ? Ink.red.opacity(0.5) : .clear, radius: 10)
-        }
-        .animation(reduce ? nil : .easeOut(duration: 0.18), value: active)
+        .contentShape(Circle())
     }
+    .buttonStyle(PINKeyStyle(reduce: reduce))
     .accessibilityLabel(String(value))
     .accessibilityIdentifier("pin.\(value)")
+  }
+}
+
+/// Клавиша PIN: мягкая подложка, при нажатии мгновенно заливается красным.
+private struct PINKeyStyle: ButtonStyle {
+  let reduce: Bool
+  func makeBody(configuration: Configuration) -> some View {
+    let down = configuration.isPressed
+    configuration.label
+      .foregroundStyle(down ? Color.white : Color.primary)
+      .background {
+        Circle().fill(down ? AnyShapeStyle(Ink.red.gradient) : AnyShapeStyle(Color.primary.opacity(0.06)))
+          .shadow(color: down ? Ink.red.opacity(0.45) : .clear, radius: 12)
+      }
+      .scaleEffect(down && !reduce ? 0.92 : 1)
+      .animation(reduce ? nil : .spring(response: 0.18, dampingFraction: 0.7), value: down)
   }
 }
 

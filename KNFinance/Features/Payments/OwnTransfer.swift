@@ -132,16 +132,20 @@ struct OwnTransferView: View {
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(spacing: 22) {
+        VStack(spacing: 16) {
           if let done {
             success(done)
           } else {
             route
-            TextField("0", text: $input)
-              .font(.system(size: 44, weight: .semibold, design: .rounded))
-              .multilineTextAlignment(.center).keyboardType(.decimalPad)
-              .accessibilityIdentifier("own.amount")
-            Text("сомони · без комиссии").font(.caption).foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+              TextField("0", text: $input)
+                .font(.system(size: 28, weight: .semibold, design: .rounded))
+                .keyboardType(.decimalPad)
+                .accessibilityIdentifier("own.amount")
+              Text("TJS").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .card(16)
             if let message = error ?? validation {
               Text(message).font(.footnote).foregroundStyle(Ink.red)
             }
@@ -240,7 +244,7 @@ struct OwnTransferView: View {
     guard let amount else { return }
     do {
       let move = try bank.move(amount, from: from, to: to)
-      withAnimation(reduce ? nil : .smooth(duration: 0.5)) { done = move }
+      withAnimation(reduce ? nil : .snappy(duration: 0.3)) { done = move }
     } catch { self.error = error.localizedDescription }
   }
 }

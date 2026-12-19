@@ -2,7 +2,7 @@
 //  Theme.swift
 //  KNFinance
 //
-//  Палитра бренда: чёрный графит, фирменный красный, золото и серебро карт.
+//  Палитра бренда: чёрный графит, фирменный красный, платина и серебро.
 //
 
 import SwiftUI
@@ -47,16 +47,16 @@ enum Ink {
   /// Фирменный красный KN.
   static let red = Color(red: 224 / 255, green: 0, blue: 36 / 255)
   static let redDeep = Color(red: 0.45, green: 0, blue: 0.08)
-  /// Золото премиальной карты.
-  static let gold = dynamic(light: rgb(160, 122, 58), dark: rgb(214, 180, 116))
+  /// Платина: холодный нейтральный акцент вместо золота.
+  static let platinum = dynamic(light: rgb(108, 114, 126), dark: rgb(206, 210, 218))
   /// Серебро электронной карты.
   static let silver = dynamic(light: rgb(122, 128, 140), dark: rgb(190, 196, 206))
   static let graphite = Color(red: 0.11, green: 0.11, blue: 0.13)
 
-  /// Поступления: золото вместо «кислотного» зелёного.
-  static let positive = gold
+  /// Поступления: глубокий изумруд, спокойный и читаемый в обеих темах.
+  static let positive = dynamic(light: rgb(18, 140, 96), dark: rgb(62, 199, 142))
 
-  /// Градиент фирменного кольца (красный → золото).
+  /// Градиент фирменного кольца (красный → платина).
   static let signature = AngularGradient(
-    colors: [red, Color(red: 0.84, green: 0.70, blue: 0.45), red], center: .center)
+    colors: [red, Color(white: 0.86), red], center: .center)
 }

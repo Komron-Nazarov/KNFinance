@@ -105,7 +105,7 @@ struct CashflowChart: View {
     }
     .sensoryFeedback(.selection, trigger: selection?.day)
     .onAppear {
-      if reduce { shown = true } else { withAnimation(.spring(duration: 0.8).delay(0.2)) { shown = true } }
+      if reduce { shown = true } else { withAnimation(.spring(duration: 0.5).delay(0.05)) { shown = true } }
     }
   }
 }

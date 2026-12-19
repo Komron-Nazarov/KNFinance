@@ -58,6 +58,7 @@ struct ContentView: View {
   }
 
   @AppStorage("home.hideBalance") private var hideBalance = false
+  @AppStorage("features.shakeToHide") private var shakeToHide = true
 
   private var home: some View {
     ScrollView {
@@ -201,12 +202,12 @@ struct ContentView: View {
       .accessibilityIdentifier("balance")
       .onChange(of: contentReady) {
         if contentReady {
-          withAnimation(.easeOut(duration: 1.4)) { counted = Double(bank.balance) }
+          withAnimation(.easeOut(duration: 0.8)) { counted = Double(bank.balance) }
         }
       }
       .onChange(of: bank.balance) {
         if contentReady {
-          withAnimation(.easeOut(duration: 0.6)) { counted = Double(bank.balance) }
+          withAnimation(.easeOut(duration: 0.4)) { counted = Double(bank.balance) }
         }
       }
     }
@@ -358,138 +359,6 @@ struct ContentView: View {
     .background(Ink.background).navigationTitle("Карта")
   }
 
-  private var profileScreen: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 20) {
-        profileHero.bankEntrance()
-
-        HStack(spacing: 10) {
-          NavigationLink {
-            ReceiveQR(profile: bank.profile).bankEntrance()
-          } label: {
-            profileShortcut("Мой QR", "qrcode")
-          }
-          NavigationLink {
-            BankHelp().bankEntrance()
-          } label: {
-            profileShortcut("Помощь", "questionmark.bubble")
-          }
-        }.bankEntrance(delay: 0.05)
-
-        VStack(alignment: .leading, spacing: 8) {
-          Text("Аккаунт").font(.headline)
-          VStack(spacing: 0) {
-            LabeledContent {
-              Text(bank.remote ? "Демо API" : "На устройстве").foregroundStyle(.secondary)
-            } label: {
-              Label("Режим", systemImage: bank.remote ? "network" : "iphone")
-            }.padding(14)
-            Divider().padding(.horizontal, 14)
-            NavigationLink {
-              SecuritySettings(lock: lock).bankEntrance()
-            } label: {
-              profileLink("Безопасность", lock.isEnabled ? "lock.shield.fill" : "lock.shield")
-            }.accessibilityIdentifier("profile.security")
-            Divider().padding(.horizontal, 14)
-            Button { settings = true } label: {
-              profileLink("Демо-настройки", "slider.horizontal.3")
-            }
-          }.card(17)
-        }.bankEntrance(delay: 0.06)
-
-        VStack(alignment: .leading, spacing: 8) {
-          Text("Приложение").font(.headline)
-          VStack(spacing: 0) {
-            HStack(spacing: 8) {
-              Label("Тема", systemImage: "circle.lefthalf.filled")
-              Spacer(minLength: 4)
-              Picker("Тема", selection: $theme) {
-                ForEach(AppTheme.allCases, id: \.self) { Text($0.title).tag($0) }
-              }
-              .labelsHidden().pickerStyle(.menu).accessibilityIdentifier("theme")
-            }.padding(.horizontal, 14).frame(minHeight: 46)
-            Divider().padding(.horizontal, 14)
-            NavigationLink {
-              HomePreferences().bankEntrance()
-            } label: {
-              profileLink("Параметры главной", "slider.horizontal.3")
-            }
-            Divider().padding(.horizontal, 14)
-            NavigationLink {
-              AccountUpdates(bank: bank).bankEntrance()
-            } label: {
-              profileLink("Уведомления", "bell")
-            }
-            Divider().padding(.horizontal, 14)
-            NavigationLink {
-              JournalView().bankEntrance()
-            } label: {
-              profileLink("Личный журнал", "book")
-            }
-          }.card(17)
-        }.bankEntrance(delay: 0.12)
-      }.padding(20)
-    }
-    .buttonStyle(.plain)
-    .background(Ink.background)
-    .navigationTitle("Профиль")
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .topBarLeading) {
-        BankBackButton(title: "Назад") { tab = .home }
-      }
-    }
-  }
-
-  private var profileHero: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      avatar(size: 58)
-      VStack(alignment: .leading, spacing: 4) {
-        Text(bank.profile.name).font(.title.weight(.bold))
-        Text(bank.profile.cardholder).font(.caption.weight(.medium))
-          .tracking(1.2).foregroundStyle(.white.opacity(0.76))
-      }
-    }
-    .foregroundStyle(.white)
-    .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-    .background {
-      let shape = RoundedRectangle(cornerRadius: 24)
-      shape.fill(LinearGradient(
-        colors: [Color(red: 0.29, green: 0.04, blue: 0.10), Color(white: 0.07)],
-        startPoint: .topLeading, endPoint: .bottomTrailing))
-        .overlay {
-          CardBackdrop(kind: .physical, locked: false, isProfileHeader: true)
-            .environment(\.colorScheme, .dark)
-            .opacity(0.36)
-        }
-        .overlay(alignment: .trailing) {
-          Color.white.opacity(0.21)
-            .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
-            .frame(width: 108, height: 108).padding(.trailing, 14)
-            .accessibilityHidden(true)
-        }
-        .clipShape(shape)
-    }
-  }
-
-  private func profileShortcut(_ title: String, _ icon: String) -> some View {
-    VStack(alignment: .leading, spacing: 11) {
-      Image(systemName: icon).font(.system(size: 19, weight: .medium)).foregroundStyle(Ink.red)
-      Text(title).font(.subheadline.weight(.semibold))
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(14).card(16)
-    .accessibilityElement(children: .combine)
-  }
-
-  private func profileLink(_ title: String, _ icon: String) -> some View {
-    HStack {
-      Label(title, systemImage: icon)
-      Spacer(minLength: 8)
-      Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-    }.padding(14).contentShape(Rectangle())
-  }
-
   var body: some View {
     VStack(spacing: 0) {
       TabView(selection: $tab) {
@@ -510,7 +379,10 @@ struct ContentView: View {
           .toolbar(.hidden, for: .tabBar).tabItem {
             Label("История", systemImage: "clock.arrow.circlepath")
           }.tag(BankTab.history)
-        NavigationStack { profileScreen }
+        NavigationStack {
+          ProfileView(bank: bank, lock: lock, theme: $theme,
+                      openSettings: { settings = true }, back: { tab = .home })
+        }
           .toolbar(.hidden, for: .tabBar)
           .tabItem { Label("Профиль", systemImage: "person.crop.circle") }
           .tag(BankTab.profile)
@@ -656,6 +528,14 @@ struct ContentView: View {
     .onChange(of: phase) {
       lock.scenePhaseChanged(to: phase)
       if phase == .active { Task { await RatesStore.shared.refresh() } }
+    }
+    .task {
+      // Фишка: встряхните телефон (в симуляторе Device → Shake), чтобы скрыть или показать баланс.
+      for await _ in NotificationCenter.default.notifications(named: .deviceShaken) {
+        guard shakeToHide, !lock.isLocked else { continue }
+        withAnimation(reduce ? nil : .snappy(duration: 0.25)) { hideBalance.toggle() }
+        bank.feedback += 1
+      }
     }
     .onChange(of: lock.isLocked) {
       if lock.isLocked {

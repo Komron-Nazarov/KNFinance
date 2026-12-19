@@ -188,7 +188,7 @@ struct HistoryView: View {
       if reduce {
         barReady = true
       } else {
-        withAnimation(.easeOut(duration: 0.9).delay(0.25)) { barReady = true }
+        withAnimation(.easeOut(duration: 0.5).delay(0.1)) { barReady = true }
       }
     }
   }
@@ -212,11 +212,11 @@ struct Receipt: View {
           ZStack {
             Circle().strokeBorder(Ink.signature, lineWidth: 1.5).frame(width: 74, height: 74)
               .rotationEffect(.degrees(done && !reduce ? 360 : 0))
-              .animation(reduce ? nil : .easeOut(duration: 1.2), value: done)
+              .animation(reduce ? nil : .easeOut(duration: 0.6), value: done)
             Image(systemName: "checkmark").font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
               .frame(width: 58, height: 58).background(Ink.red.gradient, in: Circle())
               .scaleEffect(done || reduce ? 1 : 0.4).opacity(done || reduce ? 1 : 0)
-              .animation(reduce ? nil : .spring(duration: 0.55, bounce: 0.45).delay(0.1), value: done)
+              .animation(reduce ? nil : .spring(duration: 0.4, bounce: 0.4).delay(0.05), value: done)
           }
           if includeAmount {
             Text(money(op.signed(profile)))
@@ -332,7 +332,7 @@ struct TransferView: View {
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: 16) {
           if reviewing {
             if let receipt {
               Receipt(op: receipt, profile: bank.profile).transition(.blurReplace)
@@ -345,8 +345,8 @@ struct TransferView: View {
         }.padding(22)
       }.frame(maxWidth: .infinity).background(Ink.background)
         .scrollDismissesKeyboard(.interactively)
-        .animation(reduce ? nil : .smooth(duration: 0.4), value: reviewing)
-        .animation(reduce ? nil : .smooth(duration: 0.4), value: receipt != nil)
+        .animation(reduce ? nil : .snappy(duration: 0.28), value: reviewing)
+        .animation(reduce ? nil : .snappy(duration: 0.28), value: receipt != nil)
         .navigationTitle(receipt != nil ? "Квитанция" : reviewing ? "Подтверждение" : "Перевод")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -373,60 +373,67 @@ struct TransferView: View {
 
   @ViewBuilder private var form: some View {
     SectionTitle("Кому")
-    HStack(spacing: 14) {
+    HStack(spacing: 10) {
       let other = bank.profile.other
       let chosen = recipient == other
       Button {
-        withAnimation(reduce ? nil : .snappy) { recipient = other }
+        withAnimation(reduce ? nil : .snappy(duration: 0.22)) { recipient = other }
         amountFocused = true
       } label: {
-        VStack(spacing: 8) {
+        HStack(spacing: 10) {
           Text(String(other.name.prefix(1)))
-            .font(.system(size: 24, weight: .semibold, design: .rounded))
+            .font(.system(size: 16, weight: .semibold, design: .rounded))
             .foregroundStyle(chosen ? .white : Ink.red)
-            .frame(width: 62, height: 62)
+            .frame(width: 36, height: 36)
             .background {
               Circle().fill(chosen ? AnyShapeStyle(Ink.red.gradient) : AnyShapeStyle(Ink.raised))
             }
-            .padding(3)
-            .overlay(Circle().strokeBorder(chosen ? AnyShapeStyle(Ink.signature) : AnyShapeStyle(Ink.hairline),
-                                           lineWidth: chosen ? 2 : 0.5))
-          Text(other.name).font(.caption.weight(.medium))
+          VStack(alignment: .leading, spacing: 1) {
+            Text(other.name).font(.subheadline.weight(.semibold))
+            Text("Клиент KNFinance").font(.caption2).foregroundStyle(.secondary)
+          }
+          Spacer(minLength: 4)
+          Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
+            .font(.system(size: 18)).foregroundStyle(chosen ? Ink.red : Color.secondary.opacity(0.5))
+            .contentTransition(.symbolEffect(.replace))
         }
+        .padding(10)
+        .card(16)
       }
       .buttonStyle(PressScaleStyle())
+      .accessibilityElement(children: .ignore)
       .accessibilityLabel(other.name)
       .accessibilityIdentifier("recipient")
-      .accessibilityAddTraits(chosen ? .isSelected : [])
-      VStack(spacing: 8) {
-        Image(systemName: "phone").font(.system(size: 20, weight: .light))
-          .foregroundStyle(.secondary)
-          .frame(width: 62, height: 62)
-          .background(Circle().strokeBorder(Ink.hairline, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
-          .padding(3)
-        Text("По номеру").font(.caption).foregroundStyle(.secondary)
+      .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
+      VStack(spacing: 2) {
+        Image(systemName: "phone").font(.system(size: 15, weight: .regular))
+        Text("По номеру").font(.caption2)
       }
-      .opacity(0.6)
+      .foregroundStyle(.secondary)
+      .frame(width: 76, height: 56)
+      .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+        .strokeBorder(Ink.hairline, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+      .opacity(0.7)
       .accessibilityHidden(true)
-      Spacer()
     }
     .sensoryFeedback(.selection, trigger: recipient)
 
-    VStack(spacing: 6) {
-      TextField("Сумма в сомони", text: $input)
-        .font(.system(size: 46, weight: .semibold, design: .rounded))
-        .multilineTextAlignment(.center)
+    SectionTitle("Сумма")
+    HStack(alignment: .firstTextBaseline, spacing: 8) {
+      TextField("0", text: $input)
+        .font(.system(size: 28, weight: .semibold, design: .rounded))
         .keyboardType(.decimalPad)
         .focused($amountFocused)
-      Text("сомони · без комиссии").font(.caption).foregroundStyle(.secondary)
+        .accessibilityLabel("Сумма в сомони")
+      Text("TJS").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
     }
-    .padding(.vertical, 18).frame(maxWidth: .infinity)
-    .card(24)
+    .padding(.horizontal, 16).padding(.vertical, 12)
+    .card(16)
     HStack(spacing: 8) {
       ForEach([50, 100, 200, 500], id: \.self) { value in
         Button { input = String(value) } label: {
-          Text("\(value)").font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity).padding(.vertical, 10)
+          Text("\(value)").font(.footnote.weight(.semibold))
+            .frame(maxWidth: .infinity).padding(.vertical, 8)
             .background(Ink.raised, in: Capsule())
         }.buttonStyle(PressScaleStyle())
       }
@@ -458,9 +465,9 @@ struct TransferView: View {
     VStack(spacing: 8) {
       Text("ВЫ ПЕРЕВОДИТЕ").font(.caption2.weight(.semibold)).tracking(1.6).foregroundStyle(.secondary)
       Text(money(amount ?? 0))
-        .font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
+        .font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
     }
-    .frame(maxWidth: .infinity).padding(.top, 10)
+    .frame(maxWidth: .infinity).padding(.top, 4)
     VStack(spacing: 0) {
       LabeledContent("Получатель", value: bank.profile.other.name).padding(16)
       Divider().overlay(Ink.hairline).padding(.horizontal, 16)

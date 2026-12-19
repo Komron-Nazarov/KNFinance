@@ -2,82 +2,130 @@
 //  Rates.swift
 //  KNFinance
 //
-//  Курсы валют с автообновлением, фирменные флаги и конвертер.
+//  Курсы валют с автообновлением, точные флаги стран и конвертер.
 //
 
 import Charts
 import SwiftUI
 
-/// Флаг страны валюты, нарисованный в стиле бренда: круг, золотая грань, мягкий блик.
+/// Флаг страны валюты по официальным пропорциям и цветам,
+/// в аккуратной рамке со скруглением и лёгким шёлковым бликом.
 struct CurrencyFlag: View {
   let code: String
-  var size: CGFloat = 38
+  /// Высота флага; ширина 3:2.
+  var size: CGFloat = 26
+
+  private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: size * 0.16, style: .continuous) }
 
   var body: some View {
-    ZStack {
-      artwork
-      LinearGradient(colors: [.white.opacity(0.28), .clear, .black.opacity(0.18)],
-                     startPoint: .topLeading, endPoint: .bottomTrailing)
+    Canvas { context, canvas in
+      FlagArt.draw(code, in: &context, size: canvas)
     }
-    .frame(width: size, height: size)
-    .clipShape(Circle())
-    .overlay(Circle().strokeBorder(
-      LinearGradient(colors: [Ink.gold, Ink.gold.opacity(0.25)], startPoint: .top, endPoint: .bottom),
-      lineWidth: 1))
-    .saturation(0.88)
+    .overlay(LinearGradient(colors: [.white.opacity(0.22), .clear, .black.opacity(0.12)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing))
+    .frame(width: size * 1.5, height: size)
+    .clipShape(shape)
+    .overlay(shape.strokeBorder(.black.opacity(0.12), lineWidth: 0.5))
+    .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
     .accessibilityHidden(true)
   }
+}
 
-  @ViewBuilder private var artwork: some View {
-    switch code {
-    case "USD":
-      ZStack(alignment: .topLeading) {
-        VStack(spacing: 0) {
-          ForEach(0..<7, id: \.self) { index in
-            (index.isMultiple(of: 2) ? Color(red: 0.70, green: 0.10, blue: 0.16) : Color.white)
-          }
-        }
-        Color(red: 0.13, green: 0.20, blue: 0.40).frame(width: size * 0.5, height: size * 0.5)
-          .overlay { stars(count: 6, radius: size * 0.13, star: size * 0.07, color: .white) }
-      }
-    case "EUR":
-      Color(red: 0.0, green: 0.20, blue: 0.55)
-        .overlay { stars(count: 12, radius: size * 0.3, star: size * 0.09, color: Color(red: 1, green: 0.84, blue: 0.2)) }
-    case "RUB":
-      VStack(spacing: 0) {
-        Color.white
-        Color(red: 0.0, green: 0.22, blue: 0.62)
-        Color(red: 0.84, green: 0.10, blue: 0.12)
-      }
-    case "CNY":
-      Color(red: 0.86, green: 0.10, blue: 0.10)
-        .overlay(alignment: .topLeading) {
-          Image(systemName: "star.fill").font(.system(size: size * 0.3))
-            .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.2))
-            .padding(.leading, size * 0.16).padding(.top, size * 0.2)
-        }
-    case "TJS":
-      VStack(spacing: 0) {
-        Color(red: 0.80, green: 0.08, blue: 0.12).frame(height: size * 0.29)
-        Color.white
-          .overlay {
-            Image(systemName: "crown.fill").font(.system(size: size * 0.22))
-              .foregroundStyle(Color(red: 0.86, green: 0.66, blue: 0.20))
-          }
-        Color(red: 0.0, green: 0.45, blue: 0.22).frame(height: size * 0.29)
-      }
-    default:
-      Ink.raised.overlay { Text(code.prefix(1)).font(.system(size: size * 0.4, weight: .bold)) }
+private enum FlagArt {
+  static func hex(_ value: UInt32) -> Color {
+    Color(red: Double((value >> 16) & 0xFF) / 255,
+          green: Double((value >> 8) & 0xFF) / 255,
+          blue: Double(value & 0xFF) / 255)
+  }
+
+  /// Пятиконечная звезда с центром `center`, одним лучом в направлении `angle`.
+  static func star(_ center: CGPoint, radius: CGFloat, angle: Double = -.pi / 2) -> Path {
+    var path = Path()
+    for index in 0..<10 {
+      let r = index.isMultiple(of: 2) ? radius : radius * 0.382
+      let a = angle + Double(index) * .pi / 5
+      let point = CGPoint(x: center.x + cos(a) * r, y: center.y + sin(a) * r)
+      index == 0 ? path.move(to: point) : path.addLine(to: point)
+    }
+    path.closeSubpath()
+    return path
+  }
+
+  static func stripes(_ colors: [Color], weights: [CGFloat]? = nil,
+                      in context: inout GraphicsContext, size: CGSize) {
+    let weights = weights ?? Array(repeating: 1, count: colors.count)
+    let total = weights.reduce(0, +)
+    var y: CGFloat = 0
+    for (color, weight) in zip(colors, weights) {
+      let height = size.height * weight / total
+      context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: height + 0.5)), with: .color(color))
+      y += height
     }
   }
 
-  private func stars(count: Int, radius: CGFloat, star: CGFloat, color: Color) -> some View {
-    ZStack {
-      ForEach(0..<count, id: \.self) { index in
-        let angle = Double(index) / Double(count) * 2 * .pi
-        Image(systemName: "star.fill").font(.system(size: star)).foregroundStyle(color)
-          .offset(x: cos(angle) * radius, y: sin(angle) * radius)
+  static func draw(_ code: String, in context: inout GraphicsContext, size: CGSize) {
+    let w = size.width, h = size.height
+    switch code {
+    case "USD":
+      // 13 полос, кантон 2/5 ширины и 7/13 высоты, 50 звёзд рядами 6 и 5.
+      let red = hex(0xB22234), blue = hex(0x3C3B6E)
+      stripes((0..<13).map { $0.isMultiple(of: 2) ? red : .white }, in: &context, size: size)
+      let canton = CGRect(x: 0, y: 0, width: w * 0.4, height: h * 7 / 13)
+      context.fill(Path(canton), with: .color(blue))
+      let dx = canton.width / 12, dy = canton.height / 10
+      for row in 0..<9 {
+        let count = row.isMultiple(of: 2) ? 6 : 5
+        for column in 0..<count {
+          let x = dx * (row.isMultiple(of: 2) ? CGFloat(column * 2 + 1) : CGFloat(column * 2 + 2))
+          let y = dy * CGFloat(row + 1)
+          context.fill(star(CGPoint(x: x, y: y), radius: dy * 0.62), with: .color(.white))
+        }
       }
+    case "EUR":
+      // 12 золотых звёзд по кругу радиусом 1/3 высоты.
+      context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(hex(0x003399)))
+      let center = CGPoint(x: w / 2, y: h / 2)
+      for index in 0..<12 {
+        let a = Double(index) / 12 * 2 * .pi - .pi / 2
+        let point = CGPoint(x: center.x + cos(a) * h / 3, y: center.y + sin(a) * h / 3)
+        context.fill(star(point, radius: h / 18), with: .color(hex(0xFFCC00)))
+      }
+    case "RUB":
+      stripes([.white, hex(0x0039A6), hex(0xD52B1E)], in: &context, size: size)
+    case "CNY":
+      // Сетка 30×20: большая звезда в (5;5), малые смотрят на неё.
+      context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(hex(0xEE1C25)))
+      let unit = h / 20, yellow = hex(0xFFFF00)
+      let big = CGPoint(x: unit * 5, y: unit * 5)
+      context.fill(star(big, radius: unit * 3), with: .color(yellow))
+      for (x, y) in [(10.0, 2.0), (12.0, 4.0), (12.0, 7.0), (10.0, 9.0)] {
+        let point = CGPoint(x: unit * x, y: unit * y)
+        let toward = atan2(big.y - point.y, big.x - point.x)
+        context.fill(star(point, radius: unit, angle: toward), with: .color(yellow))
+      }
+    case "TJS":
+      // Полосы 2:3:2, корона и дуга из семи звёзд.
+      stripes([hex(0xCC0000), .white, hex(0x006600)], weights: [2, 3, 2], in: &context, size: size)
+      let gold = hex(0xF8C300)
+      let cx = w / 2, base = h * 0.585, cw = h * 0.26
+      var crown = Path()
+      crown.move(to: CGPoint(x: cx - cw / 2, y: base))
+      crown.addLine(to: CGPoint(x: cx + cw / 2, y: base))
+      crown.addLine(to: CGPoint(x: cx + cw / 2, y: base - h * 0.06))
+      crown.addLine(to: CGPoint(x: cx + cw * 0.25, y: base - h * 0.035))
+      crown.addLine(to: CGPoint(x: cx, y: base - h * 0.105))
+      crown.addLine(to: CGPoint(x: cx - cw * 0.25, y: base - h * 0.035))
+      crown.addLine(to: CGPoint(x: cx - cw / 2, y: base - h * 0.06))
+      crown.closeSubpath()
+      context.fill(crown, with: .color(gold))
+      let arcCenter = CGPoint(x: cx, y: h * 0.58), radius = h * 0.2
+      for index in 0..<7 {
+        let a = -.pi / 2 + (Double(index) - 3) * 0.42
+        let point = CGPoint(x: arcCenter.x + cos(a) * radius, y: arcCenter.y + sin(a) * radius)
+        context.fill(star(point, radius: h * 0.034), with: .color(gold))
+      }
+    default:
+      context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color.gray.opacity(0.3)))
     }
   }
 }
@@ -107,7 +155,7 @@ struct RatesView: View {
         VStack(spacing: 0) {
           ForEach(Array(store.rates.enumerated()), id: \.element.id) { index, rate in
             row(rate)
-            if index < store.rates.count - 1 { Divider().overlay(Ink.hairline).padding(.leading, 66) }
+            if index < store.rates.count - 1 { Divider().overlay(Ink.hairline).padding(.leading, 65) }
           }
         }
         .card(22)
@@ -193,7 +241,7 @@ struct RatesView: View {
       }
     } label: {
       HStack(spacing: 8) {
-        CurrencyFlag(code: selection.wrappedValue, size: 26)
+        CurrencyFlag(code: selection.wrappedValue, size: 18)
         Text(selection.wrappedValue).font(.headline)
         Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
       }
