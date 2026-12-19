@@ -384,7 +384,9 @@ final class BankStore {
     }
 
     func deleteTemplates(at offsets: IndexSet) {
-        templates.remove(atOffsets: offsets)
+        for index in offsets.sorted(by: >) where templates.indices.contains(index) {
+            templates.remove(at: index)
+        }
     }
 
     // MARK: - Цели
