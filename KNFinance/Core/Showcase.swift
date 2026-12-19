@@ -34,8 +34,7 @@ enum Showcase {
     ("Кинотеатр «Ватан»", 4_000...9_000),
     ("Фитнес-клуб Pulse", 25_000...25_000),
     ("Ресторан «Сафо»", 18_000...60_000),
-    ("Магазин электроники", 30_000...180_000),
-    ("Цветы «Гулнор»", 8_000...25_000),
+        ("Цветы «Гулнор»", 8_000...25_000),
     ("Заправка", 15_000...42_000),
     ("Рынок «Корвон»", 6_000...30_000),
     ("Пекарня «Нон»", 800...3_500),
@@ -67,8 +66,8 @@ enum Showcase {
 
     // Стартовые остатки до начала периода.
     if let first = calendar.date(byAdding: .day, value: -days - 1, to: today) {
-      add(first, hour: 9, minute: 0, sender: "cash", recipient: "komron", amount: 1_250_000, title: "Пополнение счёта")
-      add(first, hour: 9, minute: 30, sender: "cash", recipient: "somon", amount: 480_000, title: "Пополнение счёта")
+      add(first, hour: 9, minute: 0, sender: "cash", recipient: "komron", amount: 1_500_000, title: "Пополнение счёта")
+      add(first, hour: 9, minute: 30, sender: "cash", recipient: "somon", amount: 800_000, title: "Пополнение счёта")
     }
 
     for offset in stride(from: days, through: 0, by: -1) {
@@ -78,13 +77,21 @@ enum Showcase {
       let weekend = weekday == 1 || weekday == 7
 
       // Доходы.
+      if dayOfMonth == 1 {
+        add(day, hour: 8, minute: 30, sender: "cash", recipient: "komron", amount: 250_000, title: "Пополнение карты",
+            card: .wallet)
+        add(day, hour: 8, minute: 45, sender: "cash", recipient: "somon", amount: 200_000, title: "Пополнение карты",
+            card: .wallet)
+      }
       if dayOfMonth == 5 {
-        add(day, hour: 10, minute: 15, sender: "employer", recipient: "komron", amount: 840_000, title: "Зарплата")
-        add(day, hour: 11, minute: 5, sender: "employer", recipient: "somon", amount: 520_000, title: "Зарплата")
+        add(day, hour: 10, minute: 15, sender: "employer", recipient: "komron", amount: 840_000, title: "Зарплата",
+            card: .physical)
+        add(day, hour: 11, minute: 5, sender: "employer", recipient: "somon", amount: 520_000, title: "Зарплата",
+            card: .physical)
       }
       if dayOfMonth == 20 {
         add(day, hour: 16, minute: 40, sender: "freelance", recipient: "komron", amount: rng.int(150_000...320_000),
-            title: "Оплата проекта")
+            title: "Оплата проекта", card: .premium)
       }
 
       // Регулярные платежи.
@@ -118,17 +125,21 @@ enum Showcase {
       }
 
       // Повседневные покупки.
-      let purchases = weekend ? rng.int(2...4) : rng.int(1...3)
+      let purchases = weekend ? rng.int(1...3) : rng.int(0...2)
       for index in 0..<purchases {
         let shop = rng.pick(shops)
-        let card: CardKind = rng.chance(0.25) ? .premium : (rng.chance(0.3) ? .wallet : .physical)
+        let card: CardKind = rng.chance(0.25) ? .premium : (rng.chance(0.25) ? .wallet : .physical)
         add(day, hour: 9 + index * 4 + rng.int(0...3), minute: rng.int(0...59), sender: "komron", recipient: "shop",
             amount: rng.int(shop.1), title: shop.0, card: card)
       }
-      for index in 0..<rng.int(0...2) {
+      if rng.chance(0.03) {
+        add(day, hour: 18, minute: rng.int(0...59), sender: "komron", recipient: "shop",
+            amount: rng.int(30_000...180_000), title: "Магазин электроники", card: .premium)
+      }
+      for index in 0..<(weekend ? rng.int(0...2) : rng.int(0...1)) {
         let shop = rng.pick(shops)
         add(day, hour: 10 + index * 5 + rng.int(0...3), minute: rng.int(0...59), sender: "somon", recipient: "shop",
-            amount: rng.int(shop.1), title: shop.0, card: rng.chance(0.5) ? .physical : .wallet)
+            amount: rng.int(shop.1), title: shop.0, card: rng.chance(0.7) ? .physical : .wallet)
       }
       if rng.chance(0.05) {
         add(day, hour: 15, minute: rng.int(0...59), sender: "shop", recipient: "komron", amount: rng.int(3_000...25_000),
