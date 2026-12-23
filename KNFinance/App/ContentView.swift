@@ -73,41 +73,66 @@ struct ContentView: View {
       VStack(alignment: .leading, spacing: 20) {
         homeHeader.bankEntrance(when: contentReady)
         accountOverview
-        if bank.pending != nil { ProblemBanner(text: "Ожидаем подтверждения сервера", symbol: "clock") }
-        if let problem = bank.problem {
-          ProblemBanner(text: problem, retry: bank.remote ? bank.refresh : nil)
-        }
-        if showShortcuts {
-          HomeShortcuts(
-            bank: bank, topUp: { paymentDraft = PaymentDraft() }, pay: { paymentDraft = $0 }
-          ).bankEntrance(when: contentReady, delay: 0.48)
-        }
-        if showSpending {
-          NavigationLink {
-            AnalyticsView(bank: bank).pushedScreen()
-          } label: {
-            SpendingSummaryCard(bank: bank)
-          }
-          .depthScroll().buttonStyle(Depth3DStyle(tilt: 8)).bankEntrance(when: contentReady, delay: 0.5)
-        }
-        if showGoal {
-          GoalCard(profile: bank.profile, defaults: bank.defaults).id(bank.profile)
-            .depthScroll()
-            .bankEntrance(when: contentReady, delay: 0.52)
-        }
-        HStack {
-          Text("Последние операции").font(.headline)
-          Spacer()
-          NavigationLink("Все операции") { HistoryView(bank: bank).pushedScreen() }
-        }
-        ForEach(bank.history.prefix(max(1, min(5, recentCount)))) { op in
-          OperationRow(op: op, profile: bank.profile).depthScroll()
-        }
+        homeNotices
+        homeWidgets
+        homeOperations
       }
       .padding(Space.screen)
       // Запас снизу: контент не прячется под док и кнопку QR.
       .padding(.bottom, Space.belowBar)
     }.background(Ink.background).foregroundStyle(Color.primary)
+  }
+
+  /// Повтор имеет смысл только в режиме сервера.
+  private var retry: (() async -> Void)? {
+    guard bank.remote else { return nil }
+    let bank = bank
+    return { await bank.refresh() }
+  }
+
+  @ViewBuilder private var homeNotices: some View {
+    if bank.pending != nil {
+      ProblemBanner(text: "Ожидаем подтверждения сервера", symbol: "clock")
+    }
+    if let problem = bank.problem {
+      ProblemBanner(text: problem, retry: retry)
+    }
+  }
+
+  @ViewBuilder private var homeWidgets: some View {
+    if showShortcuts {
+      HomeShortcuts(
+        bank: bank, topUp: { paymentDraft = PaymentDraft() }, pay: { paymentDraft = $0 }
+      ).bankEntrance(when: contentReady, delay: 0.48)
+    }
+    if showSpending {
+      NavigationLink {
+        AnalyticsView(bank: bank).pushedScreen()
+      } label: {
+        SpendingSummaryCard(bank: bank)
+      }
+      .depthScroll().buttonStyle(Depth3DStyle(tilt: 8)).bankEntrance(when: contentReady, delay: 0.5)
+    }
+    if showGoal {
+      GoalCard(profile: bank.profile, defaults: bank.defaults).id(bank.profile)
+        .depthScroll()
+        .bankEntrance(when: contentReady, delay: 0.52)
+    }
+  }
+
+  @ViewBuilder private var homeOperations: some View {
+    HStack {
+      Text("Последние операции").font(.headline)
+      Spacer()
+      NavigationLink {
+        HistoryView(bank: bank).pushedScreen()
+      } label: {
+        Text("Все операции")
+      }
+    }
+    ForEach(bank.history.prefix(max(1, min(5, recentCount)))) { op in
+      OperationRow(op: op, profile: bank.profile).depthScroll()
+    }
   }
 
   private var homeHeader: some View {
