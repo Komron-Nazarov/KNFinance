@@ -97,7 +97,7 @@ struct SupportChat: View {
     .toolbar {
       ToolbarItem(placement: .principal) {
         VStack(spacing: 1) {
-          Text(agent ? "Фарангис, демо-оператор" : "Поддержка KNFinance").font(.subheadline.weight(.semibold))
+          Text(agent ? "Демо-оператор" : "Поддержка KNFinance").font(.subheadline.weight(.semibold))
           HStack(spacing: 4) {
             Circle().fill(Ink.positive).frame(width: 6, height: 6)
             Text(agent ? "демо-чат, готовые ответы" : "демо-чат, отвечает бот").font(.caption2).foregroundStyle(.secondary)
@@ -224,7 +224,7 @@ struct SupportChat: View {
     respond(as: .bot, after: 0.5, "Это демо-чат: дальше ответит сценарий, а не живой человек.")
     Task {
       try? await Task.sleep(for: .seconds(1.4))
-      respond(as: .agent, after: 1.4, "Здравствуйте! Меня зовут Фарангис. Опишите, пожалуйста, что случилось — помогу разобраться.")
+      respond(as: .agent, after: 1.4, "Здравствуйте! Это демо-оператор. Опишите, пожалуйста, что случилось — помогу разобраться.")
     }
   }
 
