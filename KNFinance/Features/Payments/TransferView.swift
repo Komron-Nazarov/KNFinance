@@ -361,6 +361,7 @@ private struct NotchMask: View {
 
 struct TransferView: View {
   let bank: Bank
+  let authorize: (String) async -> Bool
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduce
   @State private var input = ""
@@ -376,8 +377,9 @@ struct TransferView: View {
   @State private var receipt: Operation?
   @State private var error: String?
   @FocusState private var amountFocused: Bool
-  init(bank: Bank, qr: PaymentQR? = nil) {
+  init(bank: Bank, qr: PaymentQR? = nil, authorize: @escaping (String) async -> Bool) {
     self.bank = bank
+    self.authorize = authorize
     _recipient = State(initialValue: qr?.recipient)
     _input = State(
       initialValue: qr?.amount.map { String(format: "%lld,%02lld", $0 / 100, $0 % 100) } ?? "")
@@ -609,20 +611,25 @@ struct TransferView: View {
 
   private func confirm() {
     guard !waiting, receipt == nil, let amount else { return }
-    if byPhone {
-      do {
-        let result = try bank.sendToPhone(amount: amount, phone: phone, name: contactName, card: card)
-        withAnimation(reduce ? nil : .easeOut(duration: 0.24)) { receipt = result }
-      } catch { self.error = error.localizedDescription }
-      return
-    }
-    guard let recipient else { return }
+    guard byPhone || recipient != nil else { return }
     waiting = true
+    error = nil
     Task {
       defer { waiting = false }
+      guard await authorize("Подтвердите перевод \(money(amount))") else {
+        error = "Перевод не подтверждён."
+        return
+      }
       do {
-        let result = try await bank.submit(
-          amount: amount, recipient: recipient, card: bank.remote ? nil : card)
+        let result: Operation
+        if byPhone {
+          result = try bank.sendToPhone(amount: amount, phone: phone, name: contactName, card: card)
+        } else if let recipient {
+          result = try await bank.submit(
+            amount: amount, recipient: recipient, card: bank.remote ? nil : card)
+        } else {
+          return
+        }
         withAnimation(reduce ? nil : .easeOut(duration: 0.24)) { receipt = result }
       } catch { self.error = error.localizedDescription }
     }

@@ -187,18 +187,55 @@ struct LockScreen: View {
     message = nil
     pin.append(String(value))
     guard pin.count == 4 else { return }
-    switch lock.verify(pin) {
-    case .unlocked:
-      success += 1
-    case .wrong(let left):
-      message = "Неверный PIN-код. Осталось попыток: \(left)"
-      failed += 1
-    case .blocked(let until):
-      message = "Слишком много попыток. Повторите после "
-        + until.formatted(date: .omitted, time: .shortened)
-      failed += 1
-    }
+    message = lock.verify(pin).message
+    if message == nil { success += 1 } else { failed += 1 }
     pin = ""
+  }
+}
+
+/// Подтверждение перевода, оплаты или показа реквизитов PIN-кодом.
+struct PINPrompt: View {
+  let lock: AppLock
+  let reason: String
+  @State private var pin = ""
+  @State private var message: String?
+  @State private var failed = 0
+
+  var body: some View {
+    VStack(spacing: 22) {
+      HStack {
+        Button("Отмена") { lock.finishRequest(false) }
+          .font(.body.weight(.medium)).frame(minHeight: 44).contentShape(Rectangle())
+          .accessibilityIdentifier("prompt.cancel")
+        Spacer()
+      }
+      Spacer()
+      VStack(spacing: 8) {
+        Text("Введите PIN-код").font(.title2.weight(.bold))
+        Text(message ?? reason)
+          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.redText)
+          .multilineTextAlignment(.center)
+      }
+      PINDots(count: pin.count, failed: failed)
+      Spacer()
+      PINPad(digit: enter, delete: { if !pin.isEmpty { pin.removeLast() } })
+      Spacer(minLength: 12)
+    }
+    .padding(24)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Ink.background.ignoresSafeArea())
+    .sensoryFeedback(.error, trigger: failed)
+    .accessibilityElement(children: .contain).accessibilityIdentifier("pinPrompt")
+  }
+
+  private func enter(_ value: Int) {
+    guard pin.count < 4 else { return }
+    message = nil
+    pin.append(String(value))
+    guard pin.count == 4 else { return }
+    message = lock.verify(pin).message
+    pin = ""
+    if message == nil { lock.finishRequest(true) } else { failed += 1 }
   }
 }
 
@@ -277,7 +314,12 @@ struct PINSetup: View {
       failed += 1
       return
     }
-    lock.enable(pin: pin, biometrics: biometrics && lock.biometry != .none)
+    guard lock.enable(pin: pin, biometrics: biometrics && lock.biometry != .none) else {
+      self.first = nil
+      message = "Не удалось сохранить PIN-код на iPhone. Попробуйте ещё раз."
+      failed += 1
+      return
+    }
     dismiss()
   }
 }
@@ -293,7 +335,7 @@ struct SecuritySettings: View {
       Section {
         Toggle(
           "Вход по PIN-коду",
-          isOn: Binding(get: { lock.isEnabled }, set: { $0 ? (settingUp = true) : lock.disable() })
+          isOn: Binding(get: { lock.isEnabled }, set: { $0 ? (settingUp = true) : turnOff() })
         )
         .tint(Ink.red)
         .accessibilityIdentifier("security.pin")
@@ -307,20 +349,26 @@ struct SecuritySettings: View {
                 .tag(seconds)
             }
           }
-          Button("Сменить PIN-код") { settingUp = true }
+          Button("Сменить PIN-код") {
+            Task { if await lock.confirm(reason: "Смена PIN-кода") { settingUp = true } }
+          }
         }
       } footer: {
-        Text("PIN-код хранится в Keychain в виде солёного хеша и не покидает устройство. После пяти неверных попыток ввод блокируется на минуту.")
+        Text("PIN-код хранится в Keychain в виде солёного хеша и не покидает устройство. После пяти неверных попыток ввод блокируется, и каждая следующая пауза длиннее.")
       }
       Section {
         Label("Приложение скрывает данные в переключателе приложений.", systemImage: "eye.slash")
-        Label("Реквизиты карты открываются после подтверждения владельца.", systemImage: "creditcard")
+        Label("Переводы, оплата и реквизиты карты открываются после подтверждения владельца.", systemImage: "creditcard")
       }
       .font(.subheadline).foregroundStyle(.secondary)
     }
     .scrollContentBackground(.hidden).background(Ink.background)
     .navigationTitle("Безопасность")
     .sheet(isPresented: $settingUp) { PINSetup(lock: lock) }
+  }
+
+  private func turnOff() {
+    Task { if await lock.confirm(reason: "Отключение входа по PIN-коду") { lock.disable() } }
   }
 }
 

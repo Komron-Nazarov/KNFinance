@@ -312,16 +312,26 @@ struct ContentView: View {
   /// Что закрывает приложение: экран блокировки (после заставки) или заслонка вне активного состояния.
   private var coverKind: SecurityCover.Kind {
     if lock.isLocked { return introFinished ? .lock : .none }
-    return phase == .active ? .none : .shield
+    if phase != .active { return .shield }
+    return lock.request.map { .confirm($0.id) } ?? .none
   }
 
   private func updateCover() {
-    cover.show(coverKind, style: UIUserInterfaceStyle(theme.scheme)) {
-      LockScreenHost(cover: cover, lock: lock, name: bank.profile.name) {
-        // Даём закрыться экрану восстановления, затем предлагаем новый PIN.
-        Task {
-          try? await Task.sleep(for: .milliseconds(600))
-          newPIN = true
+    let kind = coverKind
+    cover.show(kind, style: UIUserInterfaceStyle(theme.scheme)) {
+      switch kind {
+      case .none: EmptyView()
+      case .shield: PrivacyShield()
+      case .confirm:
+        PINPrompt(lock: lock, reason: lock.request?.reason ?? "")
+          .tint(.primary).environment(\.locale, Locale(identifier: "ru_RU"))
+      case .lock:
+        LockScreenHost(cover: cover, lock: lock, name: bank.profile.name) {
+          // Даём закрыться экрану восстановления, затем предлагаем новый PIN.
+          Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            newPIN = true
+          }
         }
       }
     }
@@ -553,7 +563,7 @@ struct ContentView: View {
       }.presentationDragIndicator(.visible)
     }
     .sheet(isPresented: $transfer, onDismiss: { qrDraft = nil }) {
-      TransferView(bank: bank, qr: qrDraft)
+      TransferView(bank: bank, qr: qrDraft, authorize: { await lock.confirm(reason: $0) })
     }
     .task(id: "\(bank.address)/\(bank.profile.rawValue)/\(bank.remote)/\(phase)") {
       guard phase == .active, bank.remote else { return }
@@ -566,6 +576,7 @@ struct ContentView: View {
       }
     }.sensoryFeedback(.success, trigger: bank.feedback)
     .onChange(of: introFinished) { updateCover() }
+    .onChange(of: lock.request?.id) { updateCover() }
     .onChange(of: phase) {
       if phase != .inactive { cover.isForeground = phase == .active }
       // Сначала блокировка, потом окно: иначе при возврате на миг открылось бы содержимое.

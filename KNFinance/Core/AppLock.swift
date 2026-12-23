@@ -5,71 +5,51 @@
 //  Created by Komron Nazarov on 19/12/26.
 //
 
-import CryptoKit
 import Foundation
 import LocalAuthentication
 import Observation
-import Security
 import SwiftUI
 
-/// Хранилище секретов. В приложении — Keychain, в тестах — память.
-protocol SecretStore: AnyObject {
-  func data(for key: String) -> Data?
-  func set(_ data: Data, for key: String)
-  func remove(_ key: String)
-}
-
-/// Keychain: данные доступны только на этом устройстве и только после разблокировки iPhone.
-final class KeychainStore: SecretStore {
-  private let service: String
-  init(service: String) { self.service = service }
-
-  private func query(_ key: String) -> [String: Any] {
-    [
-      kSecClass as String: kSecClassGenericPassword,
-      kSecAttrService as String: service,
-      kSecAttrAccount as String: key,
-    ]
-  }
-
-  func data(for key: String) -> Data? {
-    var request = query(key)
-    request[kSecReturnData as String] = true
-    request[kSecMatchLimit as String] = kSecMatchLimitOne
-    var result: AnyObject?
-    guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess else { return nil }
-    return result as? Data
-  }
-
-  func set(_ data: Data, for key: String) {
-    let attributes: [String: Any] = [
-      kSecValueData as String: data,
-      kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-    ]
-    let status = SecItemUpdate(query(key) as CFDictionary, attributes as CFDictionary)
-    if status == errSecItemNotFound {
-      SecItemAdd(query(key).merging(attributes) { $1 } as CFDictionary, nil)
-    }
-  }
-
-  func remove(_ key: String) {
-    SecItemDelete(query(key) as CFDictionary)
-  }
-}
-
-final class MemoryStore: SecretStore {
-  private var values: [String: Data] = [:]
-  func data(for key: String) -> Data? { values[key] }
-  func set(_ data: Data, for key: String) { values[key] = data }
-  func remove(_ key: String) { values[key] = nil }
-}
-
-/// Защита входа: PIN-код (солёный SHA-256 в Keychain), Face ID / Touch ID и автоблокировка.
+/// Защита входа: PIN-код (PBKDF2 с солью в Keychain), Face ID / Touch ID и автоблокировка.
 @MainActor @Observable final class AppLock {
   enum Outcome: Equatable {
     case unlocked
     case wrong(attemptsLeft: Int)
     case blocked(until: Date)
+    /// Keychain не отдал запись: проверить PIN сейчас нельзя.
+    case unavailable
+
+    /// Текст для экрана ввода. `nil`, если PIN верный.
+    var message: String? {
+      switch self {
+      case .unlocked: nil
+      case .wrong(let left): "Неверный PIN-код. Осталось попыток: \(left)"
+      case .blocked(let until):
+        "Слишком много попыток. Повторите после " + until.formatted(date: .omitted, time: .shortened)
+      case .unavailable: "Не удалось проверить PIN-код. Заблокируйте и разблокируйте iPhone, затем попробуйте снова."
+      }
+    }
+  }
+
+  /// Запрос PIN для подтверждения действия, когда биометрия выключена, недоступна или отменена.
+  struct PINRequest: Identifiable {
+    let id = UUID()
+    let reason: String
+    fileprivate let answer: CheckedContinuation<Bool, Never>
+  }
+
+  private struct Attempts: Codable {
+    var failed = 0
+    /// Сколько пауз подряд уже было: каждая следующая длиннее.
+    var blocks = 0
+    var blockedUntil: Date?
+  }
+
+  private enum Key {
+    static let record = "pin.record"
+    static let attempts = "pin.attempts"
+    static let legacyHash = "pin.hash"
+    static let legacySalt = "pin.salt"
   }
 
   enum Biometry {
@@ -93,7 +73,8 @@ final class MemoryStore: SecretStore {
   }
 
   static let maxAttempts = 5
-  static let blockDuration: TimeInterval = 60
+  /// Паузы после пяти неверных попыток: минута, пять, пятнадцать, час.
+  static let blockDurations: [TimeInterval] = [60, 300, 900, 3600]
   static let autoLockOptions = [0, 30, 60, 300]
 
   private let store: SecretStore
@@ -102,8 +83,10 @@ final class MemoryStore: SecretStore {
 
   private(set) var isEnabled: Bool
   private(set) var isLocked: Bool
-  private(set) var failedAttempts: Int
-  private(set) var blockedUntil: Date?
+  /// Keychain не прочитан: неизвестно, есть ли PIN, поэтому приложение закрыто.
+  private(set) var storageFailed = false
+  private(set) var request: PINRequest?
+  private var attempts = Attempts()
   var biometricsEnabled: Bool {
     didSet { defaults.set(biometricsEnabled, forKey: "lock.biometrics") }
   }
@@ -115,13 +98,13 @@ final class MemoryStore: SecretStore {
   init(defaults: UserDefaults, store: SecretStore) {
     self.defaults = defaults
     self.store = store
-    let enabled = store.data(for: "pin.hash") != nil
-    isEnabled = enabled
-    isLocked = enabled
-    failedAttempts = defaults.integer(forKey: "lock.failed")
-    blockedUntil = defaults.object(forKey: "lock.blockedUntil") as? Date
+    // До чтения Keychain считаем, что защита включена: ошибка не должна открывать приложение.
+    isEnabled = true
+    isLocked = true
     biometricsEnabled = defaults.bool(forKey: "lock.biometrics")
     autoLockAfter = defaults.object(forKey: "lock.after") as? Int ?? 30
+    storageFailed = true
+    retryStorage()
   }
 
   var biometry: Biometry {
@@ -149,58 +132,95 @@ final class MemoryStore: SecretStore {
     return !(steps.allSatisfy { $0 == 1 } || steps.allSatisfy { $0 == -1 })
   }
 
-  nonisolated private static func hash(_ pin: String, salt: Data) -> Data {
-    Data(SHA256.hash(data: salt + Data(pin.utf8)))
+  private func loadRecord() throws -> PINRecord? {
+    if let data = try store.data(for: Key.record) {
+      return try JSONDecoder().decode(PINRecord.self, from: data)
+    }
+    guard let hash = try store.data(for: Key.legacyHash), let salt = try store.data(for: Key.legacySalt)
+    else { return nil }
+    return PINRecord(legacyHash: hash, salt: salt)
   }
 
-  func enable(pin: String, biometrics: Bool) {
-    var salt = Data(count: 16)
-    for index in salt.indices { salt[index] = .random(in: .min ... .max) }
-    store.set(salt, for: "pin.salt")
-    store.set(Self.hash(pin, salt: salt), for: "pin.hash")
+  private func save(_ pin: String) throws {
+    try store.set(JSONEncoder().encode(PINRecord(pin: pin)), for: Key.record)
+    // Старые записи больше не нужны: при чтении у новой приоритет.
+    try? store.remove(Key.legacyHash)
+    try? store.remove(Key.legacySalt)
+  }
+
+  /// Включает или меняет PIN. `false`, если Keychain не принял запись: прежнее состояние сохраняется.
+  @discardableResult
+  func enable(pin: String, biometrics: Bool) -> Bool {
+    do { try save(pin) } catch { return false }
     biometricsEnabled = biometrics
     resetAttempts()
+    storageFailed = false
     isEnabled = true
     isLocked = false
+    return true
   }
 
   func disable() {
-    store.remove("pin.hash")
-    store.remove("pin.salt")
+    for key in [Key.record, Key.legacyHash, Key.legacySalt] { try? store.remove(key) }
     biometricsEnabled = false
     resetAttempts()
+    storageFailed = false
     isEnabled = false
     isLocked = false
   }
 
   func verify(_ pin: String, now: Date = .now) -> Outcome {
-    if let blockedUntil, blockedUntil > now { return .blocked(until: blockedUntil) }
-    guard let salt = store.data(for: "pin.salt"), let stored = store.data(for: "pin.hash") else {
-      return .wrong(attemptsLeft: 0)
-    }
-    if Self.hash(pin, salt: salt) == stored {
+    if let until = attempts.blockedUntil, until > now { return .blocked(until: until) }
+    let record: PINRecord
+    do {
+      guard let stored = try loadRecord() else { return .unavailable }
+      record = stored
+    } catch { return .unavailable }
+    if record.matches(pin) {
+      if record.rounds != PINRecord.rounds { try? save(pin) }
       resetAttempts()
+      storageFailed = false
       isLocked = false
       return .unlocked
     }
-    failedAttempts += 1
-    defaults.set(failedAttempts, forKey: "lock.failed")
-    if failedAttempts >= Self.maxAttempts {
-      let until = now.addingTimeInterval(Self.blockDuration)
-      blockedUntil = until
-      failedAttempts = 0
-      defaults.set(0, forKey: "lock.failed")
-      defaults.set(until, forKey: "lock.blockedUntil")
-      return .blocked(until: until)
+    attempts.failed += 1
+    guard attempts.failed >= Self.maxAttempts else {
+      saveAttempts()
+      return .wrong(attemptsLeft: Self.maxAttempts - attempts.failed)
     }
-    return .wrong(attemptsLeft: Self.maxAttempts - failedAttempts)
+    let pause = Self.blockDurations[min(attempts.blocks, Self.blockDurations.count - 1)]
+    let until = now.addingTimeInterval(pause)
+    attempts = Attempts(failed: 0, blocks: attempts.blocks + 1, blockedUntil: until)
+    saveAttempts()
+    return .blocked(until: until)
+  }
+
+  private func saveAttempts() {
+    if let data = try? JSONEncoder().encode(attempts) { try? store.set(data, for: Key.attempts) }
   }
 
   private func resetAttempts() {
-    failedAttempts = 0
-    blockedUntil = nil
-    defaults.removeObject(forKey: "lock.failed")
-    defaults.removeObject(forKey: "lock.blockedUntil")
+    attempts = Attempts()
+    try? store.remove(Key.attempts)
+  }
+
+  /// Keychain недоступен, пока iPhone заблокирован. Когда доступ появился, проверяем, есть ли PIN.
+  private func retryStorage() {
+    guard storageFailed else { return }
+    do {
+      let hasPIN = try loadRecord() != nil
+      loadAttempts()
+      storageFailed = false
+      isEnabled = hasPIN
+      if !hasPIN { isLocked = false }
+    } catch {}
+  }
+
+  private func loadAttempts() {
+    guard let data = try? store.data(for: Key.attempts),
+      let saved = try? JSONDecoder().decode(Attempts.self, from: data)
+    else { return }
+    attempts = saved
   }
 
   // MARK: Биометрия
@@ -243,14 +263,25 @@ final class MemoryStore: SecretStore {
 
   /// Подтверждение чувствительного действия (например, показа реквизитов карты).
   func confirm(reason: String) async -> Bool {
-    guard isEnabled, biometricsEnabled, biometry != .none else { return true }
-    return await authenticate(reason: reason)
+    guard isEnabled else { return true }
+    if canUseBiometrics, await authenticate(reason: reason) { return true }
+    guard !isLocked else { return false }
+    finishRequest(false)
+    return await withCheckedContinuation { request = PINRequest(reason: reason, answer: $0) }
+  }
+
+  /// Закрывает запрос PIN: подтверждено или отменено.
+  func finishRequest(_ confirmed: Bool) {
+    guard let current = request else { return }
+    request = nil
+    current.answer.resume(returning: confirmed)
   }
 
   // MARK: Автоблокировка
 
   func lock() {
     guard isEnabled else { return }
+    finishRequest(false)
     isLocked = true
   }
 
@@ -268,6 +299,7 @@ final class MemoryStore: SecretStore {
   }
 
   func didBecomeActive(now: Date = .now) {
+    retryStorage()
     if let backgroundedAt, now.timeIntervalSince(backgroundedAt) >= TimeInterval(autoLockAfter) {
       lock()
     }

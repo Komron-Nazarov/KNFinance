@@ -10,7 +10,11 @@ import SwiftUI
 import UIKit
 
 @MainActor @Observable final class SecurityCover {
-  enum Kind: Equatable { case none, lock, shield }
+  enum Kind: Equatable {
+    case none, lock, shield
+    /// Подтверждение действия PIN-кодом.
+    case confirm(UUID)
+  }
 
   /// Приложение вернулось из фона и активно. Системное окно Face ID делает сцену неактивной,
   /// но не фоновой, поэтому запрос биометрии не повторяется после отмены.
@@ -19,12 +23,12 @@ import UIKit
   @ObservationIgnored private var window: UIWindow?
   @ObservationIgnored private var shown = Kind.none
 
-  func show(_ kind: Kind, style: UIUserInterfaceStyle, lockScreen: () -> LockScreenHost) {
+  func show(_ kind: Kind, style: UIUserInterfaceStyle, @ViewBuilder content: () -> some View) {
     guard kind != shown else { return }
-    switch kind {
-    case .none: hide()
-    case .lock: present(UIHostingController(rootView: lockScreen()), kind: kind, style: style)
-    case .shield: present(UIHostingController(rootView: PrivacyShield()), kind: kind, style: style)
+    if kind == .none {
+      hide()
+    } else {
+      present(UIHostingController(rootView: content()), kind: kind, style: style)
     }
   }
 
@@ -32,7 +36,7 @@ import UIKit
     guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
     else { return }
     // Клавиатура живёт в своём окне и осталась бы поверх экрана блокировки.
-    if kind == .lock {
+    if kind != .shield {
       UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
     let previous = window
