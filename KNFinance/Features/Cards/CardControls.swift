@@ -95,7 +95,10 @@ struct CardControls: View {
     Toggle(isOn: value) {
       HStack(spacing: 12) {
         icon(symbol)
-        Text(title).font(.subheadline.weight(.medium))
+        VStack(alignment: .leading, spacing: 2) {
+          Text(title).font(.subheadline.weight(.medium))
+          Text("Демо: на операции не влияет").font(.caption).foregroundStyle(.secondary)
+        }
       }
     }
     .tint(Ink.red)

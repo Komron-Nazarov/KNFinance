@@ -480,17 +480,17 @@ struct ContentView: View {
     .task(id: reduce) {
       guard !introFinished else { return }
       guard !reduce else { introFinished = true; return }
-      withAnimation(.linear(duration: 1.15)) { introProgress = 1 }
+      withAnimation(.linear(duration: 0.55)) { introProgress = 1 }
       #if DEBUG
         // Для скриншотов: заставка остаётся на экране с полностью нарисованным логотипом.
         if ProcessInfo.processInfo.environment["KN_INTRO_HOLD"] != nil { return }
       #endif
       do {
-        try await Task.sleep(for: .milliseconds(760))
-        withAnimation(.easeInOut(duration: 0.78)) { introGlint = true }
-        try await Task.sleep(for: .milliseconds(1170))
+        try await Task.sleep(for: .milliseconds(250))
+        withAnimation(.easeInOut(duration: 0.35)) { introGlint = true }
+        try await Task.sleep(for: .milliseconds(350))
       } catch { return }
-      withAnimation(.easeOut(duration: 0.26)) { introFinished = true }
+      withAnimation(.easeOut(duration: 0.2)) { introFinished = true }
     }
     .onChange(of: introFinished) {
       guard introFinished, !lock.isEnabled, !isUITesting,

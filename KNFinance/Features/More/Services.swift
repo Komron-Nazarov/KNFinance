@@ -204,8 +204,8 @@ struct Services: View {
           .overlay(Circle().strokeBorder(Ink.surface, lineWidth: 2))
       }
       VStack(alignment: .leading, spacing: 2) {
-        Text("Поддержка 24/7").font(.subheadline.weight(.semibold))
-        Text("Отвечаем в среднем за 1 минуту").font(.caption).foregroundStyle(.secondary)
+        Text("Поддержка").font(.subheadline.weight(.semibold))
+        Text("Демо-чат с готовыми ответами").font(.caption).foregroundStyle(.secondary)
       }
       Spacer()
       Image(systemName: "bubble.left.and.text.bubble.right.fill")

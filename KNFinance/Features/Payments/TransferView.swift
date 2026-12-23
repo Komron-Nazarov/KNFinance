@@ -321,7 +321,6 @@ struct Receipt: View {
       .buttonStyle(PressScaleStyle())
     }
     .frame(maxWidth: .infinity)
-    .sensoryFeedback(.success, trigger: done)
     .onAppear { done = true }
   }
 

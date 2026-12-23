@@ -16,8 +16,11 @@ enum Profile: String, CaseIterable, Codable {
   var digits: String { self == .komron ? "4802" : "5127" }
 }
 
-func money(_ value: Int64) -> String {
-  (Decimal(value) / 100).formatted(
+/// Сумма в дирамах для экрана: «1 250,00 с.». Единственный формат денег в приложении.
+func money(_ value: Int64) -> String { moneyText(Decimal(value)) }
+
+func moneyText(_ dirams: Decimal) -> String {
+  (dirams / 100).formatted(
     .number.locale(Locale(identifier: "ru_RU")).precision(.fractionLength(2))) + " с."
 }
 

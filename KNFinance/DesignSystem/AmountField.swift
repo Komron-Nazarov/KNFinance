@@ -17,7 +17,7 @@ struct AmountField: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
       if let focus { field.focused(focus) } else { field }
-      Text("TJS").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+      Text("с.").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
         .accessibilityHidden(true)
     }
     .padding(.horizontal, 16).padding(.vertical, 12)

@@ -25,6 +25,6 @@ struct LedgerEntry: Codable, Identifiable {
     }
 
     static func display(_ amount: Decimal) -> String {
-        (amount / 100).formatted(.currency(code: "TJS"))
+        moneyText(amount)
     }
 }

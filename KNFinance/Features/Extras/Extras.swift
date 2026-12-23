@@ -40,7 +40,7 @@ struct PiggyBankView: View {
             }
           }
           .frame(width: 180, height: 180)
-          Text("Каждая покупка округляется вверх, а сдача откладывается сюда.")
+          Text("Столько накопилось бы, если округлять вверх каждую покупку, платёж и перевод. Деньги остаются на счёте.")
             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(20).card(Radius.hero)
