@@ -60,7 +60,7 @@ struct DemoSettings: View {
             Text("Три месяца операций для показа: зарплата, покупки, платежи и переводы. Текущая история на устройстве будет заменена.")
           }
         }
-      }.navigationTitle("Демо-настройки")
+      }.bankForm().navigationTitle("Демо-настройки")
         .alert("Заменить историю?", isPresented: $confirming) {
           Button("Заменить", role: .destructive) {
             if bank.showsShowcase { bank.clearShowcase() } else { bank.loadShowcase() }

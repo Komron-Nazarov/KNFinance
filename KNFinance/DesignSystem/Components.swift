@@ -96,7 +96,7 @@ struct BankBackButton: View {
 
   var body: some View {
     Button(action: action) {
-      Image(systemName: "chevron.left").frame(minWidth: 32, minHeight: 32)
+      Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }.accessibilityLabel(title)
   }
 }
@@ -166,12 +166,29 @@ extension View {
 
   /// Элементы списка разворачиваются в пространстве при входе и выходе из экрана.
   func depthScroll() -> some View {
-    scrollTransition(.interactive, axis: .vertical) { content, phase in
+    modifier(DepthScroll())
+  }
+
+  /// Формы и списки на фоне приложения вместо системного серого.
+  func bankForm() -> some View {
+    scrollContentBackground(.hidden).background(Ink.background)
+  }
+}
+
+private struct DepthScroll: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var reduce
+
+  @ViewBuilder func body(content: Content) -> some View {
+    if reduce {
       content
-        .rotation3DEffect(.degrees(phase.value * -22), axis: (x: 1, y: 0, z: 0),
-                          anchor: phase.value < 0 ? .bottom : .top, perspective: 0.5)
-        .scaleEffect(1 - abs(phase.value) * 0.06)
-        .opacity(1 - abs(phase.value) * 0.35)
+    } else {
+      content.scrollTransition(.interactive, axis: .vertical) { view, phase in
+        view
+          .rotation3DEffect(.degrees(phase.value * -22), axis: (x: 1, y: 0, z: 0),
+                            anchor: phase.value < 0 ? .bottom : .top, perspective: 0.5)
+          .scaleEffect(1 - abs(phase.value) * 0.06)
+          .opacity(1 - abs(phase.value) * 0.35)
+      }
     }
   }
 }

@@ -102,7 +102,7 @@ struct ReceiveQR: View {
       } else {
         Text("Введите положительную сумму с точностью до двух знаков.")
       }
-    }.navigationTitle("Мой QR")
+    }.bankForm().navigationTitle("Мой QR")
   }
 }
 

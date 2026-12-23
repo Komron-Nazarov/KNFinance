@@ -32,7 +32,8 @@ struct PiggyBankView: View {
               .stroke(Ink.signature, style: StrokeStyle(lineWidth: 10, lineCap: .round))
               .rotationEffect(.degrees(-90))
             VStack(spacing: 4) {
-              Text(money(total)).font(.system(size: 26, weight: .bold, design: .rounded))
+              Text(money(total)).font(.system(.title, design: .rounded, weight: .bold))
+                .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 18)
                 .monospacedDigit().contentTransition(.numericText(value: Double(total)))
                 .accessibilityIdentifier("piggy.total")
               Text("из " + money(goal)).font(.caption).foregroundStyle(.secondary)

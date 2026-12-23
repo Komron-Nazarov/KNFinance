@@ -198,7 +198,7 @@ struct RatesView: View {
       HStack {
         currencyMenu($fromCode)
         TextField("0", text: $input)
-          .font(.system(size: 30, weight: .semibold, design: .rounded))
+          .font(.system(.title, design: .rounded, weight: .semibold))
           .multilineTextAlignment(.trailing).keyboardType(.decimalPad)
           .accessibilityLabel("Сумма в валюте \(fromCode)")
           .accessibilityIdentifier("rates.amount")
@@ -225,7 +225,7 @@ struct RatesView: View {
         currencyMenu($toCode)
         Spacer()
         Text(result, format: .number.precision(.fractionLength(2)).locale(Locale(identifier: "ru_RU")))
-          .font(.system(size: 30, weight: .semibold, design: .rounded)).monospacedDigit()
+          .font(.system(.title, design: .rounded, weight: .semibold)).monospacedDigit()
           .contentTransition(.numericText(value: result))
           .animation(reduce ? nil : .snappy, value: result)
           .accessibilityIdentifier("rates.result")

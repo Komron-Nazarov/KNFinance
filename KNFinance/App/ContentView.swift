@@ -290,7 +290,7 @@ struct ContentView: View {
   private func quickLabel(_ title: String, _ icon: String, primary: Bool = false) -> some View {
     VStack(spacing: 8) {
       Image(systemName: icon).font(.system(size: 17, weight: .semibold)).frame(height: 22)
-      Text(title).font(.subheadline.weight(.semibold)).fixedSize(horizontal: true, vertical: false)
+      Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
     }
     .padding(10).frame(maxWidth: .infinity, minHeight: 78)
     .foregroundStyle(primary ? Color.white : Color.primary)

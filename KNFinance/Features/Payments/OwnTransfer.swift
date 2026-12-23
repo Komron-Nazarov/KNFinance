@@ -98,7 +98,7 @@ struct CardSourcePicker: View {
             }
             .buttonStyle(PressScaleStyle())
             .disabled(locked)
-            .accessibilityLabel("\(card.name), \(money(bank.cardBalance(card)))")
+            .accessibilityLabel("\(card.name), \(locked ? "заблокирована" : money(bank.cardBalance(card)))")
             .accessibilityAddTraits(selection == card ? .isSelected : [])
           }
         }.padding(.horizontal, Space.screen).padding(.vertical, 2)

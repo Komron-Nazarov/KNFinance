@@ -255,6 +255,7 @@ struct AppSettings: View {
           }
           Spacer(minLength: 6)
           Toggle("", isOn: $shakeToHide).labelsHidden().tint(Ink.red)
+            .accessibilityLabel("Встряхнуть — скрыть баланс")
         }
         .padding(14).card(Radius.panel)
 

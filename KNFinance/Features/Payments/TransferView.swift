@@ -192,6 +192,7 @@ struct HistoryView: View {
               } label: {
                 Image(systemName: "xmark").font(.caption.weight(.bold))
                   .frame(width: 30, height: 30).background(Ink.raised, in: Circle())
+                  .frame(width: 44, height: 44).contentShape(Rectangle())
               }
               .buttonStyle(.plain)
               .accessibilityLabel("Сбросить фильтры")
@@ -227,7 +228,7 @@ struct HistoryView: View {
     }
     .scrollContentBackground(.hidden).scrollDismissesKeyboard(.interactively).background(Ink.background)
     // Запас снизу, чтобы последняя операция не пряталась под док.
-    .contentMargins(.bottom, 56, for: .scrollContent)
+    .contentMargins(.bottom, Space.belowBar, for: .scrollContent)
     .onAppear {
       if reduce {
         barReady = true
@@ -275,7 +276,8 @@ struct Receipt: View {
           }
           if includeAmount {
             Text(money(op.signed(profile)))
-              .font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit()
+              .font(.system(.largeTitle, design: .rounded, weight: .bold)).monospacedDigit()
+              .lineLimit(1).minimumScaleFactor(0.6)
               .padding(.top, 4)
           }
           Text("Операция выполнена").font(.headline)
@@ -570,7 +572,8 @@ struct TransferView: View {
     VStack(spacing: 8) {
       Text("ВЫ ПЕРЕВОДИТЕ").font(.caption2.weight(.semibold)).tracking(1.6).foregroundStyle(.secondary)
       Text(money(amount ?? 0))
-        .font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+        .font(.system(.largeTitle, design: .rounded, weight: .bold)).monospacedDigit()
+        .lineLimit(1).minimumScaleFactor(0.6)
     }
     .frame(maxWidth: .infinity).padding(.top, 4)
     VStack(spacing: 0) {

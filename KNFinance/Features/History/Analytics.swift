@@ -70,13 +70,13 @@ struct AnalyticsView: View {
 
   private var monthSwitcher: some View {
     HStack {
-      Button { shift(-1) } label: { Image(systemName: "chevron.left").frame(width: 40, height: 40) }
+      Button { shift(-1) } label: { Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle()) }
         .accessibilityLabel("Предыдущий месяц")
       Spacer()
       Text(month.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "ru_RU"))).capitalized)
         .font(.headline).contentTransition(.numericText())
       Spacer()
-      Button { shift(1) } label: { Image(systemName: "chevron.right").frame(width: 40, height: 40) }
+      Button { shift(1) } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle()) }
         .disabled(isCurrentMonth).accessibilityLabel("Следующий месяц")
     }
     .buttonStyle(.plain)

@@ -75,7 +75,7 @@ private struct GoalEditor: View {
           Text("Ведите учёт накоплений вручную. Деньги остаются на счёте.")
         }
         if let error { Text(error).foregroundStyle(.secondary) }
-      }.navigationTitle("Моя цель").toolbar {
+      }.bankForm().navigationTitle("Моя цель").toolbar {
         ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Отмена") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Сохранить") {
@@ -112,7 +112,7 @@ struct AccountUpdates: View {
       Section("Последние движения по счёту") {
         ForEach(bank.history.prefix(5)) { OperationRow(op: $0, profile: bank.profile) }
       }
-    }.navigationTitle("Уведомления")
+    }.bankForm().navigationTitle("Уведомления")
   }
 }
 

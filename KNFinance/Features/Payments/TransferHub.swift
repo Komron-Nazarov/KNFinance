@@ -38,6 +38,8 @@ struct TransferHub: View {
           Button(action: scan) { tile("По QR", "qrcode.viewfinder") }
             .buttonStyle(PressScaleStyle())
         }
+        // Плитки одной высоты: растут вместе с крупным шрифтом.
+        .fixedSize(horizontal: false, vertical: true)
         .bankEntrance(delay: 0.08)
         PaymentsSection(bank: bank) { draft = $0 }.bankEntrance(delay: 0.16)
         let transfers = bank.history.filter {
@@ -128,7 +130,7 @@ struct TransferHub: View {
         .lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
     }
     .padding(14)
-    .frame(maxWidth: .infinity, minHeight: 112, maxHeight: 112, alignment: .topLeading)
+    .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .topLeading)
     .card(Radius.panel)
   }
 }

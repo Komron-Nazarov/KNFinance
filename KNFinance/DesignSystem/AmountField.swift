@@ -26,7 +26,7 @@ struct AmountField: View {
 
   private var field: some View {
     TextField("0", text: $text)
-      .font(.system(size: 28, weight: .semibold, design: .rounded))
+      .font(.system(.title, design: .rounded, weight: .semibold))
       .keyboardType(.decimalPad)
       .accessibilityLabel(label)
       .accessibilityIdentifier(identifier)

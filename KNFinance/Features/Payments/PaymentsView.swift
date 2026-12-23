@@ -341,7 +341,7 @@ struct PaymentForm: View {
   private var amountField: some View {
     VStack(alignment: .leading, spacing: 10) {
       TextField("Сумма в сомони", text: $input)
-        .font(.system(size: 30, weight: .bold, design: .rounded))
+        .font(.system(.title, design: .rounded, weight: .bold))
         .multilineTextAlignment(.center).keyboardType(.decimalPad)
         .focused($focus, equals: .amount)
         .padding(16).card(Radius.card)

@@ -220,7 +220,7 @@ struct PINSetup: View {
         Spacer()
         if onboarding && first == nil {
           Image(systemName: "lock.shield.fill")
-            .font(.system(size: 44)).foregroundStyle(Ink.redText)
+            .font(.largeTitle).foregroundStyle(Ink.redText)
             .symbolEffect(.bounce, value: failed)
         }
         Text(first == nil ? (onboarding ? "Защитите вход" : "Придумайте PIN-код") : "Повторите PIN-код")
@@ -366,7 +366,7 @@ struct PINRecovery: View {
   var body: some View {
     NavigationStack {
       VStack(spacing: 22) {
-        Image(systemName: "key.viewfinder").font(.system(size: 42, weight: .light)).foregroundStyle(Ink.redText)
+        Image(systemName: "key.viewfinder").font(.largeTitle.weight(.light)).foregroundStyle(Ink.redText)
           .padding(.top, 12)
         Text(sent == nil ? "Сброс PIN-кода" : "Введите код из SMS").font(.title2.weight(.bold))
         Text(message ?? (sent == nil

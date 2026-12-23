@@ -56,6 +56,7 @@ struct JournalView: View {
                 ContentUnavailableView("Не удалось прочитать журнал", systemImage: "exclamationmark.triangle")
             }
         }
+        .bankForm()
         .navigationTitle("Личный журнал")
         .toolbar {
             Button("Добавить", systemImage: "plus") { adding = true }
@@ -96,6 +97,7 @@ private struct EntryForm: View {
                     Text("Введите положительную сумму, до двух цифр после запятой.").font(.footnote)
                 }
             }
+            .bankForm()
             .navigationTitle(entry == nil ? "Новая операция" : "Изменить операцию")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Отмена") { dismiss() } }
