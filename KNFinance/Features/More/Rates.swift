@@ -200,6 +200,7 @@ struct RatesView: View {
         TextField("0", text: $input)
           .font(.system(size: 30, weight: .semibold, design: .rounded))
           .multilineTextAlignment(.trailing).keyboardType(.decimalPad)
+          .accessibilityLabel("Сумма в валюте \(fromCode)")
           .accessibilityIdentifier("rates.amount")
       }
       ZStack {

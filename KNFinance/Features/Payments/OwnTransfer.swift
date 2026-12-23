@@ -137,15 +137,7 @@ struct OwnTransferView: View {
             success(done)
           } else {
             route
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-              TextField("0", text: $input)
-                .font(.system(size: 28, weight: .semibold, design: .rounded))
-                .keyboardType(.decimalPad)
-                .accessibilityIdentifier("own.amount")
-              Text("TJS").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 16).padding(.vertical, 12)
-            .card(Radius.medium)
+            AmountField(text: $input, identifier: "own.amount")
             if let message = error ?? validation {
               Text(message).font(.footnote).foregroundStyle(Ink.redText)
             }

@@ -144,7 +144,7 @@ struct HistoryView: View {
           }
         }.padding(.vertical, 6).listRowBackground(Ink.surface)
       }
-      if !searchOnly {
+      if !searchOnly && !bank.awaitsHistory {
         VStack(alignment: .leading, spacing: 12) {
           Text("Движение по счёту").font(.headline)
           CashflowChart(flows: DailyFlow.aggregate(bank.history, for: bank.profile))
@@ -202,9 +202,14 @@ struct HistoryView: View {
         }.padding(.vertical, 8).bankEntrance().listRowBackground(Ink.surface)
       }
       if matches.isEmpty {
-        Text(!search.isEmpty || period != .all || method != .all
-             ? "Операций по фильтру не найдено" : "Пока нет операций")
-          .foregroundStyle(.secondary)
+        let filtered = !search.isEmpty || period != .all || method != .all || direction != .all
+        ListStateView(
+          kind: bank.historyState(
+            empty: filtered ? "Операций по фильтру не найдено" : "Пока нет операций",
+            symbol: filtered ? "magnifyingglass" : "clock.arrow.circlepath"),
+          retry: { await bank.refresh() }
+        )
+        .listRowBackground(Color.clear).listRowSeparator(.hidden)
       }
       ForEach(groups.keys.sorted(by: >), id: \.self) { day in
         Section {
@@ -528,16 +533,7 @@ struct TransferView: View {
     }
 
     SectionTitle("Сумма")
-    HStack(alignment: .firstTextBaseline, spacing: 8) {
-      TextField("0", text: $input)
-        .font(.system(size: 28, weight: .semibold, design: .rounded))
-        .keyboardType(.decimalPad)
-        .focused($amountFocused)
-        .accessibilityLabel("Сумма в сомони")
-      Text("TJS").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-    }
-    .padding(.horizontal, 16).padding(.vertical, 12)
-    .card(Radius.medium)
+    AmountField(text: $input, identifier: "transfer.amount", focus: $amountFocused)
     HStack(spacing: 8) {
       ForEach([50, 100, 200, 500], id: \.self) { value in
         Button { input = String(value) } label: {

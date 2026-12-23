@@ -182,9 +182,11 @@ extension EnvironmentValues {
 }
 
 /// Фирменный значок как у поставщиков в «Платежах»: графитовая подложка,
-/// белый символ и тонкая платиновая грань.
+/// белый символ (или буква поставщика) и тонкая платиновая грань.
 struct MarkBadge: View {
   let symbol: String
+  /// Буквенный знак вместо символа.
+  var mark: String? = nil
   var size: CGFloat = 40
   var round = false
   @Environment(\.colorScheme) private var scheme
@@ -198,8 +200,13 @@ struct MarkBadge: View {
     let edge = LinearGradient(colors: dark ? [Ink.platinum.opacity(0.9), Ink.platinum.opacity(0.15)]
                                            : [Color.black.opacity(0.14), Color.black.opacity(0.04)],
                               startPoint: .topLeading, endPoint: .bottomTrailing)
-    Image(systemName: symbol)
-      .font(.system(size: size * 0.4, weight: .semibold))
+    Group {
+      if let mark {
+        Text(mark).font(.system(size: size * 0.42, weight: .bold, design: .rounded))
+      } else {
+        Image(systemName: symbol).font(.system(size: size * 0.4, weight: .semibold))
+      }
+    }
       .foregroundStyle(dark ? Color.white : Color(white: 0.12))
       .frame(width: size, height: size)
       .background {

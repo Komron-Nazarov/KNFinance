@@ -70,8 +70,10 @@ struct ContentView: View {
       VStack(alignment: .leading, spacing: 20) {
         homeHeader.bankEntrance(when: contentReady)
         accountOverview
-        if bank.pending != nil { Label("Ожидаем подтверждения сервера", systemImage: "clock") }
-        if let problem = bank.problem { Label(problem, systemImage: "exclamationmark.triangle") }
+        if bank.pending != nil { ProblemBanner(text: "Ожидаем подтверждения сервера", symbol: "clock") }
+        if let problem = bank.problem {
+          ProblemBanner(text: problem, retry: bank.remote ? bank.refresh : nil)
+        }
         if showShortcuts {
           HomeShortcuts(
             bank: bank, topUp: { paymentDraft = PaymentDraft() }, pay: { paymentDraft = $0 }

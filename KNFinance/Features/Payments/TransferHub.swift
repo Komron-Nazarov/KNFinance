@@ -45,12 +45,11 @@ struct TransferHub: View {
         }
         SectionTitle("Последние переводы").padding(.top, 6).bankEntrance(delay: 0.22)
         if transfers.isEmpty {
-          VStack(spacing: 10) {
-            Image(systemName: "arrow.left.arrow.right")
-              .font(.system(size: 24, weight: .light)).foregroundStyle(.secondary)
-            Text("Здесь появится первый перевод.").foregroundStyle(.secondary)
-          }
-          .frame(maxWidth: .infinity).padding(.vertical, 28)
+          ListStateView(
+            kind: bank.historyState(
+              empty: "Здесь появится первый перевод.", symbol: "arrow.left.arrow.right"),
+            retry: { await bank.refresh() }
+          )
           .card(Radius.panel)
           .bankEntrance(delay: 0.28)
         } else {

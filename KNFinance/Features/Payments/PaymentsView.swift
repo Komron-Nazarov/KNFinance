@@ -185,33 +185,11 @@ struct ProviderList: View {
   }
 }
 
-/// Значок поставщика в стиле бренда: графитовый сквиркл с золотой гранью.
+/// Значок поставщика: буквенный знак или символ услуги на общей подложке.
 struct ProviderBadge: View {
   let provider: Provider
   var size: CGFloat = 44
-  @Environment(\.colorScheme) private var scheme
-  var body: some View {
-    let dark = scheme == .dark
-    let shape = RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
-    Group {
-      if let mark = provider.mark {
-        Text(mark).font(.system(size: size * 0.42, weight: .bold, design: .rounded))
-      } else {
-        Image(systemName: provider.symbol).font(.system(size: size * 0.38, weight: .semibold))
-      }
-    }
-    .foregroundStyle(dark ? Color.white : Color(white: 0.12))
-    .frame(width: size, height: size)
-    .background {
-      shape.fill(LinearGradient(colors: dark ? [Color(white: 0.22), Color(white: 0.07)] : [.white, Color(white: 0.9)],
-                                startPoint: .topLeading, endPoint: .bottomTrailing))
-        .overlay(shape.strokeBorder(
-          LinearGradient(colors: dark ? [Ink.platinum.opacity(0.9), Ink.platinum.opacity(0.15)]
-                                      : [Color.black.opacity(0.14), Color.black.opacity(0.04)],
-                         startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.8))
-    }
-    .accessibilityHidden(true)
-  }
+  var body: some View { MarkBadge(symbol: provider.symbol, mark: provider.mark, size: size) }
 }
 
 /// Форма платежа с подтверждением и квитанцией.

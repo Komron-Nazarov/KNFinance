@@ -137,14 +137,7 @@ struct SplitBillView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         SectionTitle("Сумма счёта")
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-          TextField("0", text: $input)
-            .font(.system(size: 28, weight: .semibold, design: .rounded))
-            .keyboardType(.decimalPad)
-            .accessibilityIdentifier("split.amount")
-          Text("TJS").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 12).card(Radius.medium)
+        AmountField(text: $input, label: "Сумма счёта в сомони", identifier: "split.amount")
 
         SectionTitle("Сколько человек")
         HStack(spacing: 8) {

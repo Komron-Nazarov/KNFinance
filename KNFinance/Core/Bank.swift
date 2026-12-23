@@ -49,6 +49,8 @@ struct Operation: Identifiable, Codable, Equatable {
   private var revision = 0
   var declined: String?
   private(set) var hasSnapshot = false
+  /// Показывать историю ещё рано: сервер пока ни разу не ответил.
+  var awaitsHistory: Bool { remote && !hasSnapshot }
   var recovered: Operation?
   var feedback = 0
   var profile: Profile { didSet { defaults.set(profile.rawValue, forKey: "bank.profile") } }
@@ -183,7 +185,7 @@ struct Operation: Identifiable, Codable, Equatable {
     } catch {
       guard version == revision else { return }
       ready = false
-      problem = "Нет связи с API. Данные обновятся при подключении."
+      problem = "Нет связи с сервером. Обновим данные, когда она появится."
     }
   }
   func submit(amount: Int64, recipient: Profile, card: CardKind? = nil) async throws -> Operation {
@@ -195,7 +197,7 @@ struct Operation: Identifiable, Codable, Equatable {
       feedback += 1
       return result
     }
-    guard let base = DemoAPI.baseURL(address) else { throw BankError("Проверьте адрес API.") }
+    guard let base = DemoAPI.baseURL(address) else { throw BankError("Проверьте адрес сервера в демо-настройках.") }
     let item = PendingTransfer(
       base: base, body: RequestBody(id: id, sender: profile, recipient: recipient, amount: amount))
     defaults.set(try JSONEncoder().encode(item), forKey: "bank.pending")
