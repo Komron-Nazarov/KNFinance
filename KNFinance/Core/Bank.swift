@@ -90,21 +90,22 @@ struct Operation: Identifiable, Codable, Equatable {
         return
       }
     }
-    if showcase && !remote && !defaults.bool(forKey: Self.showcaseKey) {
-      // Один раз заменяем стартовую историю на демо-данные для показа.
-      defaults.set(try? JSONEncoder().encode(Showcase.operations()), forKey: "bank.local.v1")
-      defaults.set(true, forKey: Self.showcaseKey)
+    if showcase && !remote && defaults.data(forKey: Self.historyKey) == nil,
+      let data = try? JSONEncoder().encode(Showcase.operations())
+    {
+      // Демо-данные подставляются только на пустое место: сохранённую историю не трогаем.
+      defaults.set(data, forKey: Self.historyKey)
     }
     if !remote { loadLocal() }
     loadTemplates()
   }
-  private static let showcaseKey = "bank.showcase.v2"
+  private static let historyKey = "bank.local.v1"
   /// При первом запуске вместо короткого seed.json показываем насыщенную демо-историю.
   private let prefersShowcase: Bool
 
   private func loadLocal() {
     do {
-      if let saved = defaults.data(forKey: "bank.local.v1") {
+      if let saved = defaults.data(forKey: Self.historyKey) {
         entries = try JSONDecoder().decode([Operation].self, from: saved)
       } else if prefersShowcase {
         entries = Showcase.operations()
@@ -118,18 +119,11 @@ struct Operation: Identifiable, Codable, Equatable {
 
   /// Убирает демо-данные: возвращает короткую стартовую историю.
   func clearShowcase() {
-    guard !remote, pending == nil,
-      let url = Bundle.main.url(forResource: "seed", withExtension: "json"),
+    guard let url = Bundle.main.url(forResource: "seed", withExtension: "json"),
       let data = try? Data(contentsOf: url),
       let ops = try? JSONDecoder().decode([Operation].self, from: data)
     else { return }
-    defaults.set(data, forKey: "bank.local.v1")
-    moves = []
-    defaults.removeObject(forKey: "bank.moves." + profile.rawValue)
-    entries = ops
-    ready = true
-    problem = nil
-    feedback += 1
+    replaceHistory(with: ops)
   }
 
   /// В истории сейчас демо-данные.
@@ -137,16 +131,22 @@ struct Operation: Identifiable, Codable, Equatable {
 
   /// Заменяет локальную историю демо-данными для показа (переводы, платежи, покупки за три месяца).
   func loadShowcase(now: Date = .now) {
-    guard !remote, pending == nil else { return }
-    let ops = Showcase.operations(now: now)
-    defaults.set(try? JSONEncoder().encode(ops), forKey: "bank.local.v1")
+    replaceHistory(with: Showcase.operations(now: now))
+  }
+
+  /// Заменяет локальную историю целиком. История общая для профилей,
+  /// поэтому переводы между картами сбрасываются у всех.
+  private func replaceHistory(with ops: [Operation]) {
+    guard !remote, pending == nil, let data = try? JSONEncoder().encode(ops) else { return }
+    defaults.set(data, forKey: Self.historyKey)
+    for profile in Profile.allCases { defaults.removeObject(forKey: Self.movesKey(profile)) }
     moves = []
-    defaults.removeObject(forKey: "bank.moves." + profile.rawValue)
     entries = ops
     ready = true
     problem = nil
     feedback += 1
   }
+
   func configure(profile: Profile, remote: Bool, address: String) {
     guard pending == nil, !sending else { return }
     revision += 1
@@ -270,7 +270,7 @@ struct Operation: Identifiable, Codable, Equatable {
 
   private func append(_ op: Operation) throws {
     let updated = [op] + entries
-    defaults.set(try JSONEncoder().encode(updated), forKey: "bank.local.v1")
+    defaults.set(try JSONEncoder().encode(updated), forKey: Self.historyKey)
     entries = updated
   }
 
@@ -332,7 +332,7 @@ struct Operation: Identifiable, Codable, Equatable {
     }
   }
 
-  private var movesKey: String { "bank.moves." + profile.rawValue }
+  private static func movesKey(_ profile: Profile) -> String { "bank.moves." + profile.rawValue }
 
   /// Перевод между своими картами: общий баланс счёта не меняется.
   @discardableResult
@@ -343,13 +343,13 @@ struct Operation: Identifiable, Codable, Equatable {
     try checkCard(from, amount: amount)
     let item = CardMove(from: from.rawValue, to: to.rawValue, amount: amount, date: now)
     moves.insert(item, at: 0)
-    defaults.set(try JSONEncoder().encode(moves), forKey: movesKey)
+    defaults.set(try JSONEncoder().encode(moves), forKey: Self.movesKey(profile))
     feedback += 1
     return item
   }
 
   private func loadMoves() {
-    moves = defaults.data(forKey: movesKey)
+    moves = defaults.data(forKey: Self.movesKey(profile))
       .flatMap { try? JSONDecoder().decode([CardMove].self, from: $0) } ?? []
   }
 

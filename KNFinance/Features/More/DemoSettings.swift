@@ -13,6 +13,7 @@ struct DemoSettings: View {
   @State private var profile: Profile
   @State private var remote: Bool
   @State private var address: String
+  @State private var confirming = false
   init(bank: Bank) {
     self.bank = bank
     _profile = State(initialValue: bank.profile)
@@ -40,16 +41,14 @@ struct DemoSettings: View {
           Section {
             if bank.showsShowcase {
               Button(role: .destructive) {
-                bank.clearShowcase()
-                dismiss()
+                confirming = true
               } label: {
                 Label("Убрать демо-данные", systemImage: "trash")
               }
               .accessibilityIdentifier("demo.clear")
             } else {
               Button {
-                bank.loadShowcase()
-                dismiss()
+                confirming = true
               } label: {
                 Label("Заполнить демо-данными", systemImage: "sparkles.rectangle.stack")
               }
@@ -62,6 +61,15 @@ struct DemoSettings: View {
           }
         }
       }.navigationTitle("Демо-настройки")
+        .alert("Заменить историю?", isPresented: $confirming) {
+          Button("Заменить", role: .destructive) {
+            if bank.showsShowcase { bank.clearShowcase() } else { bank.loadShowcase() }
+            dismiss()
+          }
+          Button("Отмена", role: .cancel) {}
+        } message: {
+          Text("Все операции на этом устройстве, включая ваши, будут заменены. Отменить это нельзя.")
+        }
         .toolbar {
           ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Закрыть") { dismiss() } }
           ToolbarItem(placement: .confirmationAction) {

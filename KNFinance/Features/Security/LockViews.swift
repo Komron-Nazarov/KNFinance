@@ -340,9 +340,16 @@ struct PrivacyShield: View {
 }
 
 
-/// Восстановление доступа, если PIN забыт: подтверждение по Face ID или SMS-коду,
+/// Восстановление доступа, если PIN забыт: подтверждение по Face ID или код-паролю iPhone,
 /// затем приложение предлагает придумать новый PIN. Данные на устройстве сохраняются.
 struct PINRecovery: View {
+  /// Имитация SMS-кода нужна только для показа: код виден на экране и ничего не защищает.
+  #if DEBUG
+    private static let demoCodeAvailable = true
+  #else
+    private static let demoCodeAvailable = false
+  #endif
+
   let lock: AppLock
   let verified: () -> Void
   @Environment(\.dismiss) private var dismiss
@@ -369,21 +376,30 @@ struct PINRecovery: View {
           .multilineTextAlignment(.center).padding(.horizontal, 8)
         if sent == nil {
           VStack(spacing: 10) {
-            if lock.biometry != .none {
+            if lock.canVerifyOwner {
               Button {
                 Task {
-                  if await lock.authenticate(reason: "Сброс PIN-кода KNFinance") { verified() }
+                  if await lock.authenticateOwner(reason: "Сброс PIN-кода KNFinance") { verified() }
                 }
               } label: {
-                Label("Подтвердить по \(lock.biometry.title)", systemImage: lock.biometry.symbol).primaryAction()
+                Label(
+                  lock.biometry == .none ? "Подтвердить код-паролем iPhone" : "Подтвердить по \(lock.biometry.title)",
+                  systemImage: lock.biometry.symbol
+                ).primaryAction()
               }
               .buttonStyle(PressScaleStyle())
+              .accessibilityIdentifier("recovery.owner")
+            } else if !Self.demoCodeAvailable {
+              Text("Чтобы сбросить PIN-код, включите код-пароль в настройках iPhone и вернитесь сюда.")
+                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
-            Button(action: sendCode) {
-              Label("Получить SMS-код", systemImage: "message").secondaryAction()
+            if Self.demoCodeAvailable {
+              Button(action: sendCode) {
+                Label("Получить SMS-код (демо)", systemImage: "message").secondaryAction()
+              }
+              .buttonStyle(PressScaleStyle())
+              .accessibilityIdentifier("recovery.sms")
             }
-            .buttonStyle(PressScaleStyle())
-            .accessibilityIdentifier("recovery.sms")
           }
           .padding(.top, 8)
           Spacer()

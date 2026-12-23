@@ -41,6 +41,7 @@ struct ContentView: View {
   @State private var introFinished = false
   @State private var offerPIN = false
   @State private var newPIN = false
+  @State private var cover = SecurityCover()
   @State private var paymentDraft: PaymentDraft?
   /// Главная оживает только после заставки и разблокировки.
   private var contentReady: Bool { introFinished && !lock.isLocked }
@@ -305,6 +306,24 @@ struct ContentView: View {
     }
   }
 
+  /// Что закрывает приложение: экран блокировки (после заставки) или заслонка вне активного состояния.
+  private var coverKind: SecurityCover.Kind {
+    if lock.isLocked { return introFinished ? .lock : .none }
+    return phase == .active ? .none : .shield
+  }
+
+  private func updateCover() {
+    cover.show(coverKind, style: UIUserInterfaceStyle(theme.scheme)) {
+      LockScreenHost(cover: cover, lock: lock, name: bank.profile.name) {
+        // Даём закрыться экрану восстановления, затем предлагаем новый PIN.
+        Task {
+          try? await Task.sleep(for: .milliseconds(600))
+          newPIN = true
+        }
+      }
+    }
+  }
+
   private func flipCard() {
     backVisible.toggle()
   }
@@ -420,19 +439,10 @@ struct ContentView: View {
           .allowsHitTesting(false)
         }
     }
-    // Экран блокировки лежит под заставкой: сначала рисуется логотип, затем PIN или Face ID.
-    .overlay {
-      if lock.isLocked {
-        LockScreen(lock: lock, name: bank.profile.name, ready: introFinished) {
-          // Даём закрыться экрану восстановления, затем предлагаем новый PIN.
-          Task {
-            try? await Task.sleep(for: .milliseconds(600))
-            newPIN = true
-          }
-        }
-          .transition(.opacity.combined(with: .scale(scale: 1.04)))
-      }
-    }
+    // Пока приложение заблокировано, содержимое недоступно и для VoiceOver.
+    .accessibilityHidden(lock.isLocked)
+    // Подложка под заставкой. Сам экран блокировки живёт в отдельном окне, см. SecurityCover.
+    .overlay { if lock.isLocked { Ink.background.ignoresSafeArea() } }
     .overlay {
       if !reduce && !introFinished {
         ZStack {
@@ -543,12 +553,12 @@ struct ContentView: View {
         do { try await Task.sleep(for: .seconds(delay)) } catch { return }
       }
     }.sensoryFeedback(.success, trigger: bank.feedback)
-    .overlay {
-      if phase != .active && !lock.isLocked { PrivacyShield() }
-    }
-    .animation(reduce ? nil : .easeOut(duration: 0.25), value: lock.isLocked)
+    .onChange(of: introFinished) { updateCover() }
     .onChange(of: phase) {
+      if phase != .inactive { cover.isForeground = phase == .active }
+      // Сначала блокировка, потом окно: иначе при возврате на миг открылось бы содержимое.
       lock.scenePhaseChanged(to: phase)
+      updateCover()
       if phase == .active { Task { await RatesStore.shared.refresh() } }
     }
     .task {
@@ -560,6 +570,7 @@ struct ContentView: View {
       }
     }
     .onChange(of: lock.isLocked) {
+      updateCover()
       if lock.isLocked {
         transfer = false; scanner = false; settings = false; revealDetails = false; paymentDraft = nil
       }

@@ -219,6 +219,20 @@ final class MemoryStore: SecretStore {
     }
   }
 
+  /// Можно ли подтвердить владельца средствами iPhone: биометрией или код-паролем.
+  var canVerifyOwner: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
+
+  /// Подтверждение владельца устройства: Face ID / Touch ID, а при неудаче код-пароль iPhone.
+  func authenticateOwner(reason: String) async -> Bool {
+    let context = LAContext()
+    guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return false }
+    return await withCheckedContinuation { continuation in
+      context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) {
+        @Sendable success, _ in continuation.resume(returning: success)
+      }
+    }
+  }
+
   func unlockWithBiometrics() async {
     guard canUseBiometrics, isLocked else { return }
     if await authenticate(reason: "Вход в KNFinance") {
