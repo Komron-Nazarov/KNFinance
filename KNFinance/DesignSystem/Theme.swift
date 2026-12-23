@@ -24,6 +24,14 @@ enum AppTheme: String, CaseIterable {
     case .dark: .dark
     }
   }
+  /// То же для окон UIKit.
+  var interfaceStyle: UIUserInterfaceStyle {
+    switch self {
+    case .system: .unspecified
+    case .light: .light
+    case .dark: .dark
+    }
+  }
 }
 
 enum Ink {

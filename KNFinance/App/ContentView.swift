@@ -313,12 +313,13 @@ struct ContentView: View {
   private var coverKind: SecurityCover.Kind {
     if lock.isLocked { return introFinished ? .lock : .none }
     if phase != .active { return .shield }
-    return lock.request.map { .confirm($0.id) } ?? .none
+    guard let request = lock.request else { return .none }
+    return .confirm(request.id)
   }
 
   private func updateCover() {
     let kind = coverKind
-    cover.show(kind, style: UIUserInterfaceStyle(theme.scheme)) {
+    cover.show(kind, style: theme.interfaceStyle) {
       switch kind {
       case .none: EmptyView()
       case .shield: PrivacyShield()
