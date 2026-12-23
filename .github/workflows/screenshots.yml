@@ -24,12 +24,13 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl ui "$UDID" appearance "${{ inputs.appearance || 'dark' }}"
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+      # Подпись нужна: без неё Keychain недоступен и приложение остаётся закрытым.
       - name: Съёмка
         run: |
           set -o pipefail
           xcodebuild test -scheme KNFinance -destination "id=$UDID" \
             -only-testing:KNFinanceUITests/ScreenshotTests -parallel-testing-enabled NO \
-            -resultBundlePath Shots.xcresult CODE_SIGNING_ALLOWED=NO | tail -40 || true
+            -resultBundlePath Shots.xcresult | tail -40 || true
       - name: Экспорт
         if: always()
         run: |

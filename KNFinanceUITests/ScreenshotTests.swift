@@ -50,6 +50,12 @@ import XCTest
     app.launch()
     let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
     _ = app.staticTexts["balance"].waitForExistence(timeout: 6)
+    // Снимки с историей за три месяца.
+    tapIfExists(app.buttons["header.profile"])
+    tapIfExists(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Демо-настройки'")).firstMatch)
+    tapIfExists(app.buttons["demo.showcase"])
+    tapIfExists(app.buttons["Заменить"])
+    tapIfExists(app.navigationBars["Профиль"].buttons["Назад"])
     Thread.sleep(forTimeInterval: 1.6)
     shot("02-Home")
     scroll(app)

@@ -172,7 +172,7 @@ struct LockScreen: View {
     .background {
       ZStack {
         Ink.background
-        RadialGradient(colors: [Ink.red.opacity(0.16), .clear], center: .top,
+        RadialGradient(colors: [Ink.lockGlow, .clear], center: .top,
                        startRadius: 0, endRadius: 420)
       }.ignoresSafeArea()
     }
