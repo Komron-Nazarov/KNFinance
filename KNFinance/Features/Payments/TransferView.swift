@@ -13,7 +13,7 @@ struct OperationRow: View {
   var body: some View {
     NavigationLink {
       ScrollView { Receipt(op: op, profile: profile).padding().bankEntrance() }
-        .background(Ink.background).navigationTitle("Квитанция")
+        .background(Ink.background).navigationTitle("Квитанция").pushedScreen()
     } label: {
       ViewThatFits(in: .horizontal) {
         HStack {
@@ -98,7 +98,7 @@ struct HistoryView: View {
         .toolbar {
           ToolbarItemGroup(placement: .topBarTrailing) {
             NavigationLink {
-              AnalyticsView(bank: bank)
+              AnalyticsView(bank: bank).pushedScreen()
             } label: {
               Image(systemName: "chart.pie")
             }.accessibilityLabel("Аналитика").accessibilityIdentifier("history.analytics")

@@ -47,6 +47,8 @@ struct Services: View {
   @Binding var path: [ServicePage]
   @Binding var theme: AppTheme
   let scan, configure: () -> Void
+  /// Раздел «Ещё» сейчас выбран.
+  let isCurrent: () -> Bool
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -88,7 +90,7 @@ struct Services: View {
           .card(Radius.panel)
           .bankEntrance(delay: 0.1)
 
-          NavigationLink { SupportChat() } label: { support }
+          NavigationLink { SupportChat().pushedScreen() } label: { support }
             .buttonStyle(Depth3DStyle(tilt: 8))
             .accessibilityIdentifier("support")
             .bankEntrance(delay: 0.14)
@@ -96,17 +98,21 @@ struct Services: View {
         .padding(Space.screen).padding(.bottom, Space.belowBar)
       }
       .background(Ink.background).buttonStyle(.plain).navigationTitle("Ещё")
+      .dockRoot(isCurrent: isCurrent)
       .navigationDestination(for: ServicePage.self) { page in
-        switch page {
-        case .receive: ReceiveQR(profile: bank.profile).bankEntrance()
-        case .rates: RatesView()
-        case .analytics: AnalyticsView(bank: bank)
-        case .piggy: PiggyBankView(bank: bank)
-        case .split: SplitBillView(bank: bank)
-        case .preferences: HomePreferences().bankEntrance()
-        case .settings: AppSettings(theme: $theme, configure: configure).bankEntrance()
-        case .help: BankHelp().bankEntrance()
+        Group {
+          switch page {
+          case .receive: ReceiveQR(profile: bank.profile).bankEntrance()
+          case .rates: RatesView()
+          case .analytics: AnalyticsView(bank: bank)
+          case .piggy: PiggyBankView(bank: bank)
+          case .split: SplitBillView(bank: bank)
+          case .preferences: HomePreferences().bankEntrance()
+          case .settings: AppSettings(theme: $theme, configure: configure).bankEntrance()
+          case .help: BankHelp().bankEntrance()
+          }
         }
+        .pushedScreen()
       }
     }
   }

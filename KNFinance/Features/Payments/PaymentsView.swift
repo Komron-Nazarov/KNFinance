@@ -55,7 +55,7 @@ struct PaymentsSection: View {
         let groups = PaymentGroup.allCases.filter { $0 != .mobile }
         ForEach(Array(groups.enumerated()), id: \.element) { index, group in
           NavigationLink {
-            ProviderList(group: group, open: open).bankEntrance()
+            ProviderList(group: group, open: open).bankEntrance().pushedScreen()
           } label: {
             GroupRow(group: group)
           }.buttonStyle(.plain)

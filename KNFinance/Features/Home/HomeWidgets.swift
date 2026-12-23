@@ -130,32 +130,32 @@ struct HomeShortcuts: View {
         Button(action: topUp) { bubble("Связь", "iphone.gen3", 0) }
           .accessibilityIdentifier("shortcut.mobile")
         NavigationLink {
-          ProviderList(group: .utilities, open: pay).bankEntrance()
+          ProviderList(group: .utilities, open: pay).bankEntrance().pushedScreen()
         } label: {
           bubble("ЖКХ", "house.fill", 1)
         }
         NavigationLink {
-          AnalyticsView(bank: bank)
+          AnalyticsView(bank: bank).pushedScreen()
         } label: {
           bubble("Аналитика", "chart.bar.xaxis", 2)
         }
         NavigationLink {
-          RatesView()
+          RatesView().pushedScreen()
         } label: {
           bubble("Курсы", "dollarsign.arrow.circlepath", 3)
         }
         NavigationLink {
-          PiggyBankView(bank: bank)
+          PiggyBankView(bank: bank).pushedScreen()
         } label: {
           bubble("Копилка", "dollarsign.circle.fill", 4)
         }
         NavigationLink {
-          SplitBillView(bank: bank)
+          SplitBillView(bank: bank).pushedScreen()
         } label: {
           bubble("Разделить", "person.2.fill", 5)
         }
         NavigationLink {
-          ProviderList(group: .internet, open: pay).bankEntrance()
+          ProviderList(group: .internet, open: pay).bankEntrance().pushedScreen()
         } label: {
           bubble("Интернет", "wifi", 6)
         }

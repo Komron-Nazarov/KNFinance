@@ -196,7 +196,7 @@ struct ProfileView: View {
   private func quick(_ title: String, _ symbol: String,
                      @ViewBuilder destination: @escaping () -> some View) -> some View {
     NavigationLink {
-      destination().bankEntrance()
+      destination().bankEntrance().pushedScreen()
     } label: {
       VStack(spacing: 8) {
         MarkBadge(symbol: symbol, size: 42, round: true)
@@ -219,7 +219,7 @@ struct ProfileView: View {
   private func link(_ title: String, _ symbol: String, detail: String? = nil,
                     @ViewBuilder destination: @escaping () -> some View) -> some View {
     NavigationLink {
-      destination().bankEntrance()
+      destination().bankEntrance().pushedScreen()
     } label: {
       row(title, symbol, detail: detail)
     }

@@ -147,6 +147,12 @@ import XCTest
     capture("KN-Profile")
     app.buttons["Личный журнал"].tap()
     XCTAssertTrue(app.navigationBars["Личный журнал"].waitForExistence(timeout: 4))
+    // На профиле и вложенных страницах нижней панели нет.
+    XCTAssertTrue(tabs.waitForNonExistence(timeout: 4))
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    XCTAssertFalse(tabs.exists)
+    app.navigationBars["Профиль"].buttons["Назад"].tap()
+    XCTAssertTrue(tabs.waitForExistence(timeout: 4))
     tabs.buttons["Платежи"].tap()
     XCTAssertTrue(app.navigationBars["Платежи"].exists)
     capture("KN-Transfers")
@@ -155,8 +161,6 @@ import XCTest
     app.buttons["Закрыть"].tap()
     tabs.buttons["Главная"].tap()
     app.buttons["header.profile"].tap()
-    XCTAssertTrue(app.navigationBars["Личный журнал"].waitForExistence(timeout: 4))
-    app.navigationBars.buttons.element(boundBy: 0).tap()
     app.buttons["Демо-настройки"].tap()
     XCTAssertTrue(app.buttons["Сохранить"].exists)
     app.buttons["Закрыть"].tap()
@@ -203,7 +207,9 @@ import XCTest
       app.navigationBars["Параметры главной"].waitForExistence(timeout: 4), app.debugDescription)
     app.buttons["1"].tap()
     app.buttons["3"].tap()
-    app.descendants(matching: .any)["bankNavigation"].firstMatch.buttons["Главная"].tap()
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    app.navigationBars["Профиль"].buttons["Назад"].tap()
+    XCTAssertTrue(app.buttons["nav.scan"].waitForExistence(timeout: 4))
     app.buttons["nav.scan"].tap()
     app.buttons["Считать демо-код"].tap()
     let next = app.buttons["Продолжить"]
@@ -221,10 +227,13 @@ import XCTest
     let nav = app.descendants(matching: .any)["bankNavigation"].firstMatch
     nav.buttons["Ещё"].tap()
     app.buttons["Помощь"].tap()
+    XCTAssertTrue(nav.waitForNonExistence(timeout: 4))
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    XCTAssertTrue(nav.waitForExistence(timeout: 4))
     nav.buttons["nav.scan"].tap()
     XCTAssertTrue(app.navigationBars["QR-сканер"].waitForExistence(timeout: 4))
     app.buttons["Закрыть"].tap()
-    XCTAssertTrue(app.navigationBars["Помощь"].waitForExistence(timeout: 4))
+    XCTAssertTrue(app.navigationBars["Ещё"].waitForExistence(timeout: 4))
     XCTAssertTrue(nav.buttons["Ещё"].isSelected)
   }
 

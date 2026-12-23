@@ -42,6 +42,9 @@ struct ContentView: View {
   @State private var offerPIN = false
   @State private var newPIN = false
   @State private var cover = SecurityCover()
+  @State private var dock = DockVisibility()
+  /// Профиль и вложенные страницы открываются без нижней панели, назад ведёт кнопка или жест.
+  private var dockHidden: Bool { tab == .profile || dock.pushed }
   @State private var paymentDraft: PaymentDraft?
   /// Главная оживает только после заставки и разблокировки.
   private var contentReady: Bool { introFinished && !lock.isLocked }
@@ -81,7 +84,7 @@ struct ContentView: View {
         }
         if showSpending {
           NavigationLink {
-            AnalyticsView(bank: bank)
+            AnalyticsView(bank: bank).pushedScreen()
           } label: {
             SpendingSummaryCard(bank: bank)
           }
@@ -95,7 +98,7 @@ struct ContentView: View {
         HStack {
           Text("Последние операции").font(.headline)
           Spacer()
-          NavigationLink("Все операции") { HistoryView(bank: bank) }
+          NavigationLink("Все операции") { HistoryView(bank: bank).pushedScreen() }
         }
         ForEach(bank.history.prefix(max(1, min(5, recentCount)))) { op in
           OperationRow(op: op, profile: bank.profile).depthScroll()
@@ -126,12 +129,12 @@ struct ContentView: View {
       .accessibilityIdentifier("header.profile")
       Spacer(minLength: 0)
       NavigationLink {
-        AccountUpdates(bank: bank).bankEntrance()
+        AccountUpdates(bank: bank).bankEntrance().pushedScreen()
       } label: {
         headerIcon("bell")
       }.accessibilityLabel("Уведомления")
       NavigationLink {
-        HistoryView(bank: bank, searchOnly: true)
+        HistoryView(bank: bank, searchOnly: true).pushedScreen()
       } label: {
         headerIcon("magnifyingglass")
       }.accessibilityLabel("Поиск операций").accessibilityIdentifier("header.search")
@@ -276,7 +279,7 @@ struct ContentView: View {
       !bank.ready || bank.pending != nil || bank.sending)
     .sensoryFeedback(.impact(weight: .medium), trigger: transfer) { _, new in new }
     NavigationLink {
-      ReceiveQR(profile: bank.profile).bankEntrance()
+      ReceiveQR(profile: bank.profile).bankEntrance().pushedScreen()
     } label: {
       quickLabel("Получить", "arrow.down.left")
     }
@@ -389,12 +392,28 @@ struct ContentView: View {
     .background(Ink.background).navigationTitle("Карта")
   }
 
+  private var bottomBar: some View {
+    BankNavigationBar(selection: $tab) { scanner = true }
+      // Плавное затемнение под доком: контент не просвечивает в вырезе вокруг кнопки QR.
+      .background(alignment: .bottom) {
+        LinearGradient(
+          colors: [Ink.background.opacity(0), Ink.background],
+          startPoint: .top, endPoint: .center
+        )
+        .frame(height: 130)
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
+      }
+      .transition(.move(edge: .bottom).combined(with: .opacity))
+  }
+
   var body: some View {
     VStack(spacing: 0) {
       TabView(selection: $tab) {
         NavigationStack {
           home
-            .navigationDestination(isPresented: $showingCard) { cardDetails }
+            .dockRoot { tab == .home }
+            .navigationDestination(isPresented: $showingCard) { cardDetails.pushedScreen() }
         }
           .environment(\.bankOffscreen, tab != .home)
           .toolbar(.hidden, for: .tabBar).tabItem { Label("Главная", systemImage: "house") }.tag(
@@ -403,10 +422,11 @@ struct ContentView: View {
           TransferHub(
             bank: bank, send: { transfer = true }, scan: { scanner = true },
             authorize: { await lock.confirm(reason: $0) })
+            .dockRoot { tab == .transfers }
         }.toolbar(.hidden, for: .tabBar).tabItem {
           Label("Платежи", systemImage: "arrow.left.arrow.right")
         }.tag(BankTab.transfers)
-        NavigationStack { HistoryView(bank: bank) }
+        NavigationStack { HistoryView(bank: bank).dockRoot { tab == .history } }
           .toolbar(.hidden, for: .tabBar).tabItem {
             Label("История", systemImage: "clock.arrow.circlepath")
           }.tag(BankTab.history)
@@ -419,25 +439,17 @@ struct ContentView: View {
           .tag(BankTab.profile)
         Services(
           bank: bank, path: $servicesPath, theme: $theme, scan: { scanner = true },
-          configure: { settings = true }
+          configure: { settings = true }, isCurrent: { tab == .more }
         )
         .toolbar(.hidden, for: .tabBar).tabItem { Label("Ещё", systemImage: "ellipsis.circle") }
         .tag(
           BankTab.more)
       }
+      .environment(dock)
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      BankNavigationBar(selection: $tab) { scanner = true }
-        // Плавное затемнение под доком: контент не просвечивает в вырезе вокруг кнопки QR.
-        .background(alignment: .bottom) {
-          LinearGradient(
-            colors: [Ink.background.opacity(0), Ink.background],
-            startPoint: .top, endPoint: .center
-          )
-          .frame(height: 130)
-          .ignoresSafeArea(edges: .bottom)
-          .allowsHitTesting(false)
-        }
+      VStack(spacing: 0) { if !dockHidden { bottomBar } }
+        .animation(reduce ? nil : .snappy(duration: 0.25), value: dockHidden)
     }
     // Пока приложение заблокировано, содержимое недоступно и для VoiceOver.
     .accessibilityHidden(lock.isLocked)

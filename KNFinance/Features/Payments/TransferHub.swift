@@ -31,7 +31,7 @@ struct TransferHub: View {
             .disabled(bank.remote || !bank.ready)
             .accessibilityIdentifier("transfers.own")
           NavigationLink {
-            ReceiveQR(profile: bank.profile).bankEntrance()
+            ReceiveQR(profile: bank.profile).bankEntrance().pushedScreen()
           } label: {
             tile("Получить", "arrow.down.left")
           }.buttonStyle(PressScaleStyle())
