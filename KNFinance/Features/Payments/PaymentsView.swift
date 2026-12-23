@@ -194,6 +194,7 @@ struct ProviderBadge: View {
 
 /// Форма платежа с подтверждением и квитанцией.
 struct PaymentForm: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let bank: Bank
   let authorize: (String) async -> Bool
   @Environment(\.dismiss) private var dismiss
@@ -360,9 +361,9 @@ struct PaymentForm: View {
 
   private var summary: some View {
     VStack(spacing: 8) {
-      LabeledContent("На карте", value: money(bank.cardBalance(card)))
+      LabeledContent("На карте", value: money(bank.cardBalance(card), hidden: hidesAmounts))
       if let limit = bank.dailyLimit {
-        LabeledContent("Лимит на сегодня", value: money(max(0, limit - bank.spentToday())))
+        LabeledContent("Лимит на сегодня", value: money(max(0, limit - bank.spentToday()), hidden: hidesAmounts))
       }
       if let validation, !account.isEmpty || !input.isEmpty {
         Label(validation, systemImage: "info.circle").font(.footnote)

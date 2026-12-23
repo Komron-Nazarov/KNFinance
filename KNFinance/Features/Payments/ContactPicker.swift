@@ -29,13 +29,22 @@ struct PickedContact: Equatable {
     picker.delegate = self
     picker.displayedPropertyKeys = [CNContactPhoneNumbersKey]
     picker.predicateForEnablingContact = NSPredicate(format: "phoneNumbers.@count > 0")
+    // Один номер берём сразу, из нескольких пользователь выбирает сам.
+    picker.predicateForSelectionOfContact = NSPredicate(format: "phoneNumbers.@count == 1")
     self.completion = completion
     top.present(picker, animated: true)
   }
 
   nonisolated func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {
+    finish(contact, phone: contact.phoneNumbers.first?.value.stringValue ?? "")
+  }
+
+  nonisolated func contactPicker(_ picker: CNContactPickerViewController, didSelect property: CNContactProperty) {
+    finish(property.contact, phone: (property.value as? CNPhoneNumber)?.stringValue ?? "")
+  }
+
+  private nonisolated func finish(_ contact: CNContact, phone: String) {
     let name = CNContactFormatter.string(from: contact, style: .fullName) ?? ""
-    let phone = contact.phoneNumbers.first?.value.stringValue ?? ""
     MainActor.assumeIsolated {
       completion?(PickedContact(name: name, phone: phone))
       completion = nil

@@ -12,21 +12,30 @@ struct CurrencyRate: Identifiable, Hashable {
   let code: String
   let name: String
   /// Сколько сомони за 1 единицу валюты (банк покупает / продаёт).
-  let buy: Double
-  let sell: Double
+  let buy: Decimal
+  let sell: Decimal
   var id: String { code }
 
-  static let spread = 0.006
+  static let spread = Decimal(6) / 1000
 
   init(code: String, name: String, mid: Double) {
     self.code = code
     self.name = name
-    buy = mid * (1 - Self.spread)
-    sell = mid * (1 + Self.spread)
+    let middle = Self.rounded(Decimal(mid), 8)
+    buy = Self.rounded(middle * (1 - Self.spread), 8)
+    sell = Self.rounded(middle * (1 + Self.spread), 8)
+  }
+
+  /// Банковское округление до нужного числа знаков.
+  static func rounded(_ value: Decimal, _ scale: Int) -> Decimal {
+    var source = value
+    var result = Decimal()
+    NSDecimalRound(&result, &source, scale, .bankers)
+    return result
   }
 
   static let tjs = CurrencyRate(code: "TJS", name: "Сомони", unit: 1)
-  private init(code: String, name: String, unit: Double) {
+  private init(code: String, name: String, unit: Decimal) {
     self.code = code
     self.name = name
     buy = unit
@@ -41,9 +50,9 @@ struct CurrencyRate: Identifiable, Hashable {
   static let fallback: [String: Double] = ["USD": 10.95, "EUR": 11.90, "RUB": 0.118, "CNY": 1.52]
 
   /// Конвертация через сомони: банк покупает исходную валюту и продаёт целевую.
-  static func convert(_ amount: Double, from: CurrencyRate, to: CurrencyRate) -> Double {
+  static func convert(_ amount: Decimal, from: CurrencyRate, to: CurrencyRate) -> Decimal {
     guard from.code != to.code else { return amount }
-    return amount * from.buy / to.sell
+    return rounded(amount * from.buy / to.sell, 2)
   }
 }
 

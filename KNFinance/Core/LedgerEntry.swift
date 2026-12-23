@@ -14,7 +14,8 @@ struct LedgerEntry: Codable, Identifiable {
     var dirams: Int64
 
     static func parseAmount(_ input: String) -> Int64? {
-        let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Вставленная сумма бывает с пробелами между разрядами: «1 000,50».
+        let value = input.filter { !$0.isWhitespace }
             .replacingOccurrences(of: ",", with: ".")
         guard value.range(of: #"^[0-9]{1,12}(\.[0-9]{1,2})?$"#, options: .regularExpression) != nil else { return nil }
         let parts = value.components(separatedBy: ".")

@@ -14,6 +14,7 @@ private struct SavingsGoal: Codable {
 }
 
 struct GoalCard: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   @AppStorage private var stored: Data
   @State private var editing = false
   init(profile: Profile, defaults: UserDefaults) {
@@ -34,7 +35,7 @@ struct GoalCard: View {
           Text(goal.name).font(.headline)
           ProgressView(value: Double(min(goal.saved, goal.target)), total: Double(goal.target))
             .tint(Ink.red)
-          Text(money(goal.saved) + " из " + money(goal.target)).font(.caption).monospacedDigit()
+          Text(money(goal.saved, hidden: hidesAmounts) + " из " + money(goal.target, hidden: hidesAmounts)).font(.caption).monospacedDigit()
         } else {
           Text("Создать цель").font(.headline)
         }

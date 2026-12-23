@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct CardControls: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let bank: Bank
   let card: CardKind
   @State private var online = true
@@ -34,7 +35,7 @@ struct CardControls: View {
         VStack(alignment: .leading, spacing: 2) {
           Text("Суточный лимит").font(.subheadline.weight(.medium))
           if let limit = bank.dailyLimit {
-            Text("Сегодня осталось \(money(max(0, limit - bank.spentToday())))")
+            Text("Сегодня осталось \(money(max(0, limit - bank.spentToday()), hidden: hidesAmounts))")
               .font(.caption).foregroundStyle(.secondary).monospacedDigit()
           } else {
             Text("Переводы и платежи без ограничений").font(.caption).foregroundStyle(.secondary)

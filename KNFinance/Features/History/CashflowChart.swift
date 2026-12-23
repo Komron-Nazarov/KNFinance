@@ -38,6 +38,7 @@ struct DailyFlow: Identifiable, Equatable {
 
 /// Столбчатая диаграмма движения средств за неделю.
 struct CashflowChart: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let flows: [DailyFlow]
   @Environment(\.accessibilityReduceMotion) private var reduce
   @State private var shown = false
@@ -57,8 +58,8 @@ struct CashflowChart: View {
         let flow = selection
         let incoming = flow?.incoming ?? flows.reduce(0) { $0 + $1.incoming }
         let outgoing = flow?.outgoing ?? flows.reduce(0) { $0 + $1.outgoing }
-        Text("+\(money(incoming))").foregroundStyle(Ink.positiveText)
-        Text("−\(money(outgoing))").foregroundStyle(Ink.redText)
+        Text((hidesAmounts ? "" : "+") + money(incoming, hidden: hidesAmounts)).foregroundStyle(Ink.positiveText)
+        Text((hidesAmounts ? "" : "−") + money(outgoing, hidden: hidesAmounts)).foregroundStyle(Ink.redText)
       }
       .font(.caption.weight(.semibold)).monospacedDigit()
       .contentTransition(.numericText())

@@ -598,6 +598,7 @@ struct ContentView: View {
         transfer = false; scanner = false; settings = false; revealDetails = false; paymentDraft = nil
       }
     }
+    .environment(\.hidesAmounts, hideBalance)
     .preferredColorScheme(theme.scheme).tint(.primary).environment(
       \.locale, Locale(identifier: "ru_RU"))
   }

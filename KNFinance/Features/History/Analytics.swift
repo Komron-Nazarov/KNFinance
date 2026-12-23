@@ -9,6 +9,7 @@ import SwiftUI
 
 /// Экран аналитики: кольцевая диаграмма трат и разбивка по категориям за месяц.
 struct AnalyticsView: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let bank: Bank
   @State private var month = Date.now
   @State private var selectedCategory: SpendCategory?
@@ -111,7 +112,7 @@ struct AnalyticsView: View {
       VStack(spacing: 4) {
         Text(mode == 1 ? "Траты по дням недели" : selected?.category.title ?? "Все расходы")
           .font(.subheadline).foregroundStyle(.secondary)
-        Text(money(mode == 1 ? total : selected?.amount ?? total))
+        Text(money(mode == 1 ? total : selected?.amount ?? total, hidden: hidesAmounts))
           .font(.system(.title, design: .rounded, weight: .bold)).monospacedDigit()
           .contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
         if mode == 0, let selected, total > 0 {
@@ -136,7 +137,7 @@ struct AnalyticsView: View {
       Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(tint)
         .frame(width: 30, height: 30).background(tint.opacity(0.14), in: Circle())
       Text(title).font(.caption).foregroundStyle(.secondary)
-      Text(money(value)).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+      Text(money(value, hidden: hidesAmounts)).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
     }
     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
     .card(Radius.card)
@@ -152,7 +153,7 @@ struct AnalyticsView: View {
           Text(spend.category.title).font(.subheadline.weight(chosen ? .bold : .semibold))
             .foregroundStyle(chosen ? spend.category.tint : Color.primary)
           Spacer()
-          Text(money(spend.amount)).font(.subheadline.weight(.semibold)).monospacedDigit()
+          Text(money(spend.amount, hidden: hidesAmounts)).font(.subheadline.weight(.semibold)).monospacedDigit()
         }
         GeometryReader { proxy in
           Capsule().fill(Color.primary.opacity(0.07))
@@ -190,6 +191,7 @@ extension AnyTransition {
 
 /// Карточка «Траты за месяц» на главной.
 struct SpendingSummaryCard: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let bank: Bank
 
   var body: some View {
@@ -203,7 +205,7 @@ struct SpendingSummaryCard: View {
           if total == 0 {
             Text("Пока без трат").font(.title3.weight(.bold))
           } else {
-            Text(money(total)).font(.title3.weight(.bold)).monospacedDigit()
+            Text(money(total, hidden: hidesAmounts)).font(.title3.weight(.bold)).monospacedDigit()
           }
         }
         Spacer()
@@ -443,6 +445,7 @@ struct Pie3DChart: View {
 
 /// 3D-башни: траты по дням недели за месяц.
 struct Towers3DChart: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   /// Семь значений, понедельник…воскресенье.
   let values: [Int64]
   var replay: Int = 0
@@ -496,7 +499,7 @@ struct Towers3DChart: View {
             let grow = reduce ? 1 : Renderer3D.ease((time - 0.5) / 0.6)
             let topPoint = camera.project(Point3(x: x, y: Double(value) / peak * 3.2 + 0.4, z: 0))
             context.opacity = grow
-            context.draw(Text(money(value)).font(.caption.weight(.bold)).foregroundStyle(Ink.redText),
+            context.draw(Text(money(value, hidden: hidesAmounts)).font(.caption.weight(.bold)).foregroundStyle(Ink.redText),
                          at: topPoint)
             context.opacity = 1
           }
@@ -512,7 +515,7 @@ struct Towers3DChart: View {
     .onChange(of: replay) { restart() }
     .onAppear { restart() }
     .accessibilityElement()
-    .accessibilityLabel("Траты по дням недели: " + zip(days, values).map { "\($0) \(money($1))" }.joined(separator: ", "))
+    .accessibilityLabel("Траты по дням недели: " + zip(days, values).map { "\($0) \(money($1, hidden: hidesAmounts))" }.joined(separator: ", "))
   }
 
   private func restart() {

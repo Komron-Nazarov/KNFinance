@@ -62,6 +62,7 @@ struct MiniCard: View {
 
 /// «Списать с»: горизонтальный выбор карты с остатками.
 struct CardSourcePicker: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let bank: Bank
   @Binding var selection: CardKind
   var title = "Списать с"
@@ -82,7 +83,7 @@ struct CardSourcePicker: View {
                 MiniCard(card: card, digits: card.digits(bank.profile), locked: locked)
                 VStack(alignment: .leading, spacing: 2) {
                   Text(card.name).font(.subheadline.weight(.semibold))
-                  Text(locked ? "Заблокирована" : money(bank.cardBalance(card)))
+                  Text(locked ? "Заблокирована" : money(bank.cardBalance(card), hidden: hidesAmounts))
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
               }
@@ -98,7 +99,7 @@ struct CardSourcePicker: View {
             }
             .buttonStyle(PressScaleStyle())
             .disabled(locked)
-            .accessibilityLabel("\(card.name), \(locked ? "заблокирована" : money(bank.cardBalance(card)))")
+            .accessibilityLabel("\(card.name), \(locked ? "заблокирована" : money(bank.cardBalance(card), hidden: hidesAmounts))")
             .accessibilityAddTraits(selection == card ? .isSelected : [])
           }
         }.padding(.horizontal, Space.screen).padding(.vertical, 2)
@@ -112,6 +113,7 @@ struct CardSourcePicker: View {
 
 /// Перевод между своими картами.
 struct OwnTransferView: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let bank: Bank
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduce
@@ -189,7 +191,7 @@ struct OwnTransferView: View {
   private func side(_ title: String, _ card: Binding<CardKind>) -> some View {
     Menu {
       ForEach(CardKind.allCases, id: \.self) { kind in
-        Button("\(kind.name) · \(money(bank.cardBalance(kind)))") { card.wrappedValue = kind }
+        Button("\(kind.name) · \(money(bank.cardBalance(kind), hidden: hidesAmounts))") { card.wrappedValue = kind }
           .disabled(bank.isLocked(kind))
       }
     } label: {
@@ -199,7 +201,7 @@ struct OwnTransferView: View {
           Text(title.uppercased()).font(.caption2.weight(.semibold)).tracking(1.4)
             .foregroundStyle(.secondary)
           Text(card.wrappedValue.name).font(.headline)
-          Text(money(bank.cardBalance(card.wrappedValue))).font(.subheadline)
+          Text(money(bank.cardBalance(card.wrappedValue), hidden: hidesAmounts)).font(.subheadline)
             .foregroundStyle(.secondary).monospacedDigit()
             .contentTransition(.numericText())
         }

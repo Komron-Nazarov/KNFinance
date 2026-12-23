@@ -19,6 +19,9 @@ enum Profile: String, CaseIterable, Codable {
 /// Сумма в дирамах для экрана: «1 250,00 с.». Единственный формат денег в приложении.
 func money(_ value: Int64) -> String { moneyText(Decimal(value)) }
 
+/// Сумма с учётом режима «скрыть суммы».
+func money(_ value: Int64, hidden: Bool) -> String { hidden ? "••••••" : money(value) }
+
 func moneyText(_ dirams: Decimal) -> String {
   (dirams / 100).formatted(
     .number.locale(Locale(identifier: "ru_RU")).precision(.fractionLength(2))) + " с."
@@ -32,8 +35,12 @@ struct Operation: Identifiable, Codable, Equatable {
   var detail: String? = nil
   /// Карта списания или зачисления (только локальный режим); `nil` — общий счёт.
   var card: String? = nil
+  /// Карта зачисления у получателя. У прежних операций её нет, для них действует `card`.
+  var toCard: String? = nil
   var time: Date { ISO8601DateFormatter().date(from: date) ?? .distantPast }
   func signed(_ p: Profile) -> Int64 { recipient == p.rawValue ? amount : -amount }
+  /// Карта, которой операция касается у этого профиля.
+  func card(for p: Profile) -> String? { recipient == p.rawValue ? toCard ?? card : card }
   func counterparty(_ p: Profile) -> String {
     let other = sender == p.rawValue ? recipient : sender
     return Profile(rawValue: other)?.name ?? title
@@ -250,7 +257,7 @@ struct Operation: Identifiable, Codable, Equatable {
     let op = Operation(
       id: key, sender: profile.rawValue, recipient: recipient.rawValue,
       amount: amount, title: "Перевод", date: ISO8601DateFormatter().string(from: Date()),
-      card: card?.rawValue)
+      card: card?.rawValue, toCard: card == nil ? nil : Self.creditCard.rawValue)
     try append(op)
     return op
   }
@@ -311,6 +318,9 @@ struct Operation: Identifiable, Codable, Equatable {
 
   // MARK: Карты
 
+  /// Входящие переводы зачисляются на основную карту получателя.
+  static let creditCard = CardKind.physical
+
   /// Доля общих операций: на электронной карте одна пятая, на премиальной четверть, остальное на основной.
   private static let walletShare: Int64 = 5
   private static let premiumShare: Int64 = 4
@@ -319,7 +329,7 @@ struct Operation: Identifiable, Codable, Equatable {
   /// операции с выбранной картой и переводы между своими картами меняют только её.
   func cardBalance(_ card: CardKind) -> Int64 {
     let ops = history
-    let shared = ops.filter { $0.card == nil }.reduce(0) { $0 + $1.signed(profile) }
+    let shared = ops.filter { $0.card(for: profile) == nil }.reduce(0) { $0 + $1.signed(profile) }
     let wallet = shared / Self.walletShare
     let premium = shared / Self.premiumShare
     var value: Int64
@@ -328,7 +338,7 @@ struct Operation: Identifiable, Codable, Equatable {
     case .physical: value = shared - wallet - premium
     case .premium: value = premium
     }
-    value += ops.filter { $0.card == card.rawValue }.reduce(0) { $0 + $1.signed(profile) }
+    value += ops.filter { $0.card(for: profile) == card.rawValue }.reduce(0) { $0 + $1.signed(profile) }
     for move in moves {
       if move.to == card.rawValue { value += move.amount }
       if move.from == card.rawValue { value -= move.amount }

@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct OperationRow: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let op: Operation
   let profile: Profile
   var body: some View {
@@ -58,7 +59,7 @@ struct OperationRow: View {
     return category.symbol
   }
   var amount: some View {
-    Text((op.signed(profile) > 0 ? "+" : "") + money(op.signed(profile)))
+    Text((op.signed(profile) > 0 && !hidesAmounts ? "+" : "") + money(op.signed(profile), hidden: hidesAmounts))
       .font(.subheadline.weight(.semibold))
       .foregroundStyle(incoming ? Ink.positiveText : Color.primary)
       .monospacedDigit()
@@ -120,7 +121,7 @@ struct HistoryView: View {
     let matches = bank.history.filter {
       let incoming = $0.recipient == bank.profile.rawValue
       return (direction == .all || (direction == .incoming) == incoming)
-        && period.contains($0.time) && method.matches($0)
+        && period.contains($0.time) && method.matches($0, for: bank.profile)
         && (search.isEmpty
           || [$0.title, $0.counterparty(bank.profile), money($0.amount), $0.id].joined(
             separator: " "
@@ -293,7 +294,7 @@ struct Receipt: View {
         VStack(spacing: 0) {
           row(op.sender == profile.rawValue ? "Получатель" : "Отправитель", op.counterparty(profile))
           if let detail = op.detail { row("Реквизит", detail) }
-          if let raw = op.card, let card = CardKind(rawValue: raw) { row("Карта", card.name) }
+          if let raw = op.card(for: profile), let card = CardKind(rawValue: raw) { row("Карта", card.name) }
           row("Категория", op.category(for: profile).title)
           row("Комиссия", money(0))
           row("Дата и время", date)
@@ -360,6 +361,7 @@ private struct NotchMask: View {
 }
 
 struct TransferView: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let bank: Bank
   let authorize: (String) async -> Bool
   @Environment(\.dismiss) private var dismiss
@@ -553,7 +555,7 @@ struct TransferView: View {
       if let validation {
         Label(validation, systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
       } else if let amount {
-        Text("После перевода останется " + money(available - amount)).monospacedDigit()
+        Text("После перевода останется " + money(available - amount, hidden: hidesAmounts)).monospacedDigit()
           .font(.subheadline).foregroundStyle(.secondary)
           .accessibilityIdentifier("projection")
       }

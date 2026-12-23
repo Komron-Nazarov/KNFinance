@@ -212,11 +212,12 @@ enum PaymentMethodFilter: Hashable, CaseIterable {
     }
   }
 
-  func matches(_ op: Operation) -> Bool {
-    switch self {
+  func matches(_ op: Operation, for profile: Profile? = nil) -> Bool {
+    let used = profile.map { op.card(for: $0) } ?? op.card
+    return switch self {
     case .all: true
-    case .card(let card): op.card == card.rawValue
-    case .account: op.card == nil && !op.recipient.hasPrefix("phone:")
+    case .card(let card): used == card.rawValue
+    case .account: used == nil && !op.recipient.hasPrefix("phone:")
     case .phone: op.recipient.hasPrefix("phone:")
     }
   }
@@ -249,7 +250,7 @@ extension Operation {
   /// Способ оплаты или зачисления для истории: карта, счёт, номер телефона.
   func method(for profile: Profile) -> String {
     let incoming = recipient == profile.rawValue
-    if let card = card.flatMap(CardKind.init(rawValue:)) {
+    if let card = card(for: profile).flatMap(CardKind.init(rawValue:)) {
       return (incoming ? "На карту " : "Карта ") + card.name + " •• " + card.digits(profile)
     }
     if recipient.hasPrefix("phone:") { return "По номеру " + (detail ?? "") }

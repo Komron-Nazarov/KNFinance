@@ -10,6 +10,7 @@ import SwiftUI
 
 /// Копилка: округление каждой покупки вверх, разница уходит в накопления.
 struct PiggyBankView: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let bank: Bank
   @AppStorage("features.roundUpStep") private var step = 1000
   @Environment(\.accessibilityReduceMotion) private var reduce
@@ -32,7 +33,7 @@ struct PiggyBankView: View {
               .stroke(Ink.signature, style: StrokeStyle(lineWidth: 10, lineCap: .round))
               .rotationEffect(.degrees(-90))
             VStack(spacing: 4) {
-              Text(money(total)).font(.system(.title, design: .rounded, weight: .bold))
+              Text(money(total, hidden: hidesAmounts)).font(.system(.title, design: .rounded, weight: .bold))
                 .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 18)
                 .monospacedDigit().contentTransition(.numericText(value: Double(total)))
                 .accessibilityIdentifier("piggy.total")
@@ -62,10 +63,10 @@ struct PiggyBankView: View {
             HStack {
               VStack(alignment: .leading, spacing: 2) {
                 Text(op.counterparty(bank.profile)).font(.subheadline.weight(.medium)).lineLimit(1)
-                Text(money(op.amount)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                Text(money(op.amount, hidden: hidesAmounts)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
               }
               Spacer()
-              Text("+" + money(rest == 0 ? 0 : Int64(step) - rest))
+              Text((hidesAmounts ? "" : "+") + money(rest == 0 ? 0 : Int64(step) - rest, hidden: hidesAmounts))
                 .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Ink.positiveText)
                 .contentTransition(.numericText())
             }
@@ -90,6 +91,7 @@ struct PiggyBankView: View {
 
 /// Прогноз трат до конца месяца при текущем темпе.
 struct ForecastCard: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let bank: Bank
   var now: Date = .now
 
@@ -100,10 +102,10 @@ struct ForecastCard: View {
         MarkBadge(symbol: "chart.line.uptrend.xyaxis", size: 34)
         VStack(alignment: .leading, spacing: 1) {
           Text("Прогноз на месяц").font(.subheadline.weight(.semibold))
-          Text("≈ " + money(forecast.perDay) + " в день").font(.caption).foregroundStyle(.secondary)
+          Text("≈ " + money(forecast.perDay, hidden: hidesAmounts) + " в день").font(.caption).foregroundStyle(.secondary)
         }
         Spacer()
-        Text(money(forecast.projected)).font(.headline).monospacedDigit()
+        Text(money(forecast.projected, hidden: hidesAmounts)).font(.headline).monospacedDigit()
           .accessibilityIdentifier("forecast.projected")
       }
       GeometryReader { proxy in
@@ -115,7 +117,7 @@ struct ForecastCard: View {
         }
       }
       .frame(height: 6)
-      Text("Потрачено " + money(forecast.spent) + " · прошло \(Int(forecast.progress * 100))% месяца")
+      Text("Потрачено " + money(forecast.spent, hidden: hidesAmounts) + " · прошло \(Int(forecast.progress * 100))% месяца")
         .font(.caption).foregroundStyle(.secondary)
     }
     .padding(16).card(Radius.panel)

@@ -140,8 +140,9 @@ struct RatesView: View {
 
   private var options: [CurrencyRate] { [.tjs] + store.rates }
   private func rate(_ code: String) -> CurrencyRate { options.first { $0.code == code } ?? .tjs }
-  private var amount: Double { Double(input.replacingOccurrences(of: ",", with: ".")) ?? 0 }
-  private var result: Double { CurrencyRate.convert(amount, from: rate(fromCode), to: rate(toCode)) }
+  private var parsed: Int64? { LedgerEntry.parseAmount(input) }
+  private var amount: Decimal { Decimal(parsed ?? 0) / 100 }
+  private var result: Decimal { CurrencyRate.convert(amount, from: rate(fromCode), to: rate(toCode)) }
 
   var body: some View {
     ScrollView {
@@ -226,9 +227,14 @@ struct RatesView: View {
         Spacer()
         Text(result, format: .number.precision(.fractionLength(2)).locale(Locale(identifier: "ru_RU")))
           .font(.system(.title, design: .rounded, weight: .semibold)).monospacedDigit()
-          .contentTransition(.numericText(value: result))
+          .contentTransition(.numericText(value: NSDecimalNumber(decimal: result).doubleValue))
           .animation(reduce ? nil : .snappy, value: result)
           .accessibilityIdentifier("rates.result")
+      }
+      if parsed == nil && !input.isEmpty {
+        Text("Введите сумму больше нуля, до двух цифр после запятой.")
+          .font(.footnote).foregroundStyle(Ink.redText)
+          .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
     .padding(18)
@@ -279,7 +285,7 @@ struct RatesView: View {
       VStack(alignment: .trailing, spacing: 2) {
         Text(rate.buy, format: .number.precision(.fractionLength(rate.buy < 1 ? 4 : 2)))
           .font(.subheadline.weight(.semibold)).monospacedDigit()
-          .contentTransition(.numericText(value: rate.buy))
+          .contentTransition(.numericText(value: NSDecimalNumber(decimal: rate.buy).doubleValue))
         Text(rate.sell, format: .number.precision(.fractionLength(rate.sell < 1 ? 4 : 2)))
           .font(.caption).foregroundStyle(.secondary).monospacedDigit()
       }

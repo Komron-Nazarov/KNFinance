@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct ProfileView: View {
+  @Environment(\.hidesAmounts) private var hidesAmounts
   let bank: Bank
   let lock: AppLock
   @Binding var theme: AppTheme
@@ -168,7 +169,7 @@ struct ProfileView: View {
     return HStack(spacing: 0) {
       stat("\(history.count)", "операций")
       Divider().frame(height: 28)
-      stat(money(Insights.roundUp(mine, profile: bank.profile)), "в копилке")
+      stat(money(Insights.roundUp(mine, profile: bank.profile), hidden: hidesAmounts), "в копилке")
       Divider().frame(height: 28)
       stat("\(bank.templates.count)", "шаблонов")
     }
