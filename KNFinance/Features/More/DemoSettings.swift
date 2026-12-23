@@ -20,47 +20,46 @@ struct DemoSettings: View {
     _remote = State(initialValue: bank.remote)
     _address = State(initialValue: bank.address)
   }
+  private var locked: Bool { bank.pending != nil || bank.sending }
+
   var body: some View {
     NavigationStack {
-      Form {
-        Picker("Профиль", selection: $profile) {
-          ForEach(Profile.allCases, id: \.self) { Text($0.name).tag($0) }
-        }
-        Picker("Режим", selection: $remote) {
-          Text("На устройстве").tag(false)
-          Text("Демо API").tag(true)
-        }
-        if remote {
-          TextField("Адрес API", text: $address).keyboardType(.URL).textInputAutocapitalization(
-            .never
-          ).autocorrectionDisabled()
-          Text("На iPhone укажите адрес компьютера в общей сети Wi-Fi.").font(.footnote)
-        }
-        if bank.pending != nil { Text("Настройки доступны после проверки перевода.") }
-        if !bank.remote {
-          Section {
-            if bank.showsShowcase {
-              Button(role: .destructive) {
-                confirming = true
-              } label: {
-                Label("Убрать демо-данные", systemImage: "trash")
-              }
-              .accessibilityIdentifier("demo.clear")
-            } else {
-              Button {
-                confirming = true
-              } label: {
-                Label("Заполнить демо-данными", systemImage: "sparkles.rectangle.stack")
-              }
-              .accessibilityIdentifier("demo.showcase")
-            }
-          } header: {
-            Text("Демо-данные")
-          } footer: {
-            Text("Три месяца операций для показа: зарплата, покупки, платежи и переводы. Текущая история на устройстве будет заменена.")
+      ScrollView {
+        VStack(alignment: .leading, spacing: 18) {
+          SectionTitle("Профиль")
+          Picker("Профиль", selection: $profile) {
+            ForEach(Profile.allCases, id: \.self) { Text($0.name).tag($0) }
           }
+          .pickerStyle(.segmented)
+
+          SectionTitle("Режим")
+          VStack(alignment: .leading, spacing: 10) {
+            Picker("Режим", selection: $remote) {
+              Text("На устройстве").tag(false)
+              Text("Демо API").tag(true)
+            }
+            .pickerStyle(.segmented)
+            Text(remote ? "Операции идут через демо-сервер." : "Операции хранятся только на этом iPhone.")
+              .font(.footnote).foregroundStyle(.secondary)
+          }
+          .padding(14).card(Radius.panel)
+          if remote {
+            TextInputCard(placeholder: "Адрес API", text: $address)
+              .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+            Text("На iPhone укажите адрес компьютера в общей сети Wi-Fi.")
+              .font(.footnote).foregroundStyle(.secondary)
+          }
+          if bank.pending != nil {
+            Text("Настройки доступны после проверки перевода.")
+              .font(.footnote).foregroundStyle(Ink.warning)
+          }
+          if !bank.remote { showcase }
         }
-      }.bankForm().navigationTitle("Демо-настройки")
+        .padding(Space.screen)
+      }
+      .background(Ink.background)
+      .navigationTitle("Демо-настройки")
+      .navigationBarTitleDisplayMode(.inline)
         .alert("Заменить историю?", isPresented: $confirming) {
           Button("Заменить", role: .destructive) {
             if bank.showsShowcase { bank.clearShowcase() } else { bank.loadShowcase() }
@@ -72,15 +71,31 @@ struct DemoSettings: View {
         }
         .toolbar {
           ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Закрыть") { dismiss() } }
-          ToolbarItem(placement: .confirmationAction) {
-            Button("Сохранить") {
-              bank.configure(profile: profile, remote: remote, address: address)
-              dismiss()
-            }
-            .disabled(
-              bank.pending != nil || bank.sending || (remote && DemoAPI.baseURL(address) == nil))
-          }
+        }
+        .bottomAction("Сохранить", disabled: locked || (remote && DemoAPI.baseURL(address) == nil)) {
+          bank.configure(profile: profile, remote: remote, address: address)
+          dismiss()
         }
     }
+  }
+
+  @ViewBuilder private var showcase: some View {
+    SectionTitle("Демо-данные")
+    Button { confirming = true } label: {
+      HStack(spacing: 14) {
+        MarkBadge(symbol: bank.showsShowcase ? "trash" : "sparkles.rectangle.stack", size: 36)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(bank.showsShowcase ? "Убрать демо-данные" : "Заполнить демо-данными")
+            .font(.subheadline.weight(.semibold))
+          Text("Зарплата, покупки и переводы за три месяца").font(.caption).foregroundStyle(.secondary)
+        }
+        Spacer(minLength: 0)
+      }
+      .padding(14).card(Radius.panel).contentShape(Rectangle())
+    }
+    .buttonStyle(PressScaleStyle())
+    .accessibilityIdentifier(bank.showsShowcase ? "demo.clear" : "demo.showcase")
+    Text("Текущая история на устройстве будет заменена.")
+      .font(.footnote).foregroundStyle(.secondary)
   }
 }

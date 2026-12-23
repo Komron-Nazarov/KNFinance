@@ -331,40 +331,74 @@ struct SecuritySettings: View {
 
   var body: some View {
     @Bindable var lock = lock
-    Form {
-      Section {
-        Toggle(
-          "Вход по PIN-коду",
-          isOn: Binding(get: { lock.isEnabled }, set: { $0 ? (settingUp = true) : turnOff() })
-        )
-        .tint(Ink.positive)
-        .accessibilityIdentifier("security.pin")
-        if lock.isEnabled {
-          if lock.biometry != .none {
-            Toggle("Вход по \(lock.biometry.title)", isOn: $lock.biometricsEnabled).tint(Ink.positive)
-          }
-          Picker("Автоблокировка", selection: $lock.autoLockAfter) {
-            ForEach(AppLock.autoLockOptions, id: \.self) { seconds in
-              Text(seconds == 0 ? "Сразу" : seconds < 60 ? "Через \(seconds) с" : "Через \(seconds / 60) мин")
-                .tag(seconds)
+    ScrollView {
+      VStack(alignment: .leading, spacing: 18) {
+        SectionTitle("Вход")
+        VStack(spacing: 0) {
+          ToggleRow(title: "Вход по PIN-коду", symbol: "lock.shield",
+                    isOn: Binding(get: { lock.isEnabled }, set: { $0 ? (settingUp = true) : turnOff() }))
+            .accessibilityIdentifier("security.pin")
+          if lock.isEnabled {
+            if lock.biometry != .none {
+              RowDivider()
+              ToggleRow(title: "Вход по \(lock.biometry.title)", symbol: lock.biometry.symbol,
+                        isOn: $lock.biometricsEnabled)
             }
-          }
-          Button("Сменить PIN-код") {
-            Task { if await lock.confirm(reason: "Смена PIN-кода") { settingUp = true } }
+            RowDivider()
+            HStack(spacing: 14) {
+              MarkBadge(symbol: "timer", size: 36)
+              Text("Автоблокировка").font(.subheadline.weight(.semibold))
+              Spacer(minLength: 4)
+              Picker("Автоблокировка", selection: $lock.autoLockAfter) {
+                ForEach(AppLock.autoLockOptions, id: \.self) { seconds in
+                  Text(seconds == 0 ? "Сразу" : seconds < 60 ? "Через \(seconds) с" : "Через \(seconds / 60) мин")
+                    .tag(seconds)
+                }
+              }
+              .labelsHidden().pickerStyle(.menu)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            RowDivider()
+            Button {
+              Task { if await lock.confirm(reason: "Смена PIN-кода") { settingUp = true } }
+            } label: {
+              HStack(spacing: 14) {
+                MarkBadge(symbol: "key", size: 36)
+                Text("Сменить PIN-код").font(.subheadline.weight(.semibold))
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+              }
+              .padding(.horizontal, 14).padding(.vertical, 10).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
           }
         }
-      } footer: {
+        .card(Radius.panel)
         Text("PIN-код хранится в Keychain в виде солёного хеша и не покидает устройство. После пяти неверных попыток ввод блокируется, и каждая следующая пауза длиннее.")
+          .font(.footnote).foregroundStyle(.secondary)
+
+        SectionTitle("Что защищено")
+        VStack(spacing: 0) {
+          protection("Приложение скрывает данные в переключателе приложений.", "eye.slash")
+          RowDivider()
+          protection("Переводы, оплата и реквизиты карты открываются после подтверждения владельца.", "creditcard")
+        }
+        .card(Radius.panel)
       }
-      Section {
-        Label("Приложение скрывает данные в переключателе приложений.", systemImage: "eye.slash")
-        Label("Переводы, оплата и реквизиты карты открываются после подтверждения владельца.", systemImage: "creditcard")
-      }
-      .font(.subheadline).foregroundStyle(.secondary)
+      .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
-    .scrollContentBackground(.hidden).background(Ink.background)
+    .background(Ink.background)
     .navigationTitle("Безопасность")
     .sheet(isPresented: $settingUp) { PINSetup(lock: lock) }
+  }
+
+  private func protection(_ text: String, _ symbol: String) -> some View {
+    HStack(spacing: 14) {
+      MarkBadge(symbol: symbol, size: 36)
+      Text(text).font(.subheadline).foregroundStyle(.secondary)
+      Spacer(minLength: 0)
+    }
+    .padding(.horizontal, 14).padding(.vertical, 11)
   }
 
   private func turnOff() {

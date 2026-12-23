@@ -63,41 +63,67 @@ private struct GoalEditor: View {
     _saved = State(initialValue: goal.map { input($0.saved) } ?? "")
     self.save = save
   }
+  /// Доля накопленного для живого превью, пока вводятся суммы.
+  private var progress: Double {
+    guard let total = LedgerEntry.parseAmount(target), let amount = LedgerEntry.parseAmount(saved)
+    else { return 0 }
+    return min(1, Double(amount) / Double(total))
+  }
+
   var body: some View {
     NavigationStack {
-      Form {
-        Section("Цель") { TextField("Например, на поездку", text: $name) }
-        Section("Нужно накопить, сомони") {
-          TextField("Целевая сумма", text: $target).keyboardType(.decimalPad)
-        }
-        Section {
-          TextField("Уже накоплено", text: $saved).keyboardType(.decimalPad)
-        } footer: {
-          Text("Ведите учёт накоплений вручную. Деньги остаются на счёте.")
-        }
-        if let error { Text(error).foregroundStyle(.secondary) }
-      }.bankForm().navigationTitle("Моя цель").toolbar {
-        ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Отмена") { dismiss() } }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("Сохранить") {
-            let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            let zero =
-              saved.isEmpty
-              || saved.range(of: #"^0+([.,]0{1,2})?$"#, options: .regularExpression) != nil
-            guard !title.isEmpty, let total = LedgerEntry.parseAmount(target),
-              let amount = zero ? Int64(0) : LedgerEntry.parseAmount(saved)
-            else {
-              error = "Укажите название и корректные суммы с точностью до двух знаков."
-              return
+      ScrollView {
+        VStack(alignment: .leading, spacing: 18) {
+          VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) {
+              MarkBadge(symbol: "target", size: 44)
+              Text(name.isEmpty ? "Новая цель" : name).font(.title3.weight(.bold)).lineLimit(2)
+              Spacer(minLength: 8)
+              Text("\(Int(progress * 100))%").font(.headline).monospacedDigit()
             }
-            do {
-              try save(SavingsGoal(name: title, target: total, saved: amount))
-              dismiss()
-            } catch { self.error = "Не удалось сохранить цель." }
+            ProgressView(value: progress).tint(Ink.positive)
           }
+          .heroCard()
+          .accessibilityElement(children: .combine)
+
+          SectionTitle("Название")
+          TextInputCard(placeholder: "Например, на поездку", text: $name)
+          SectionTitle("Нужно накопить")
+          AmountField(text: $target, label: "Целевая сумма", identifier: "goal.target")
+          SectionTitle("Уже накоплено")
+          AmountField(text: $saved, label: "Уже накоплено", identifier: "goal.saved")
+          Text("Ведите учёт накоплений вручную. Деньги остаются на счёте.")
+            .font(.footnote).foregroundStyle(.secondary)
+          if let error { Text(error).font(.footnote).foregroundStyle(Ink.warning) }
         }
+        .padding(Space.screen)
       }
+      .scrollDismissesKeyboard(.interactively)
+      .background(Ink.background)
+      .navigationTitle("Моя цель")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { BankBackButton(title: "Отмена") { dismiss() } }
+      }
+      .bottomAction("Сохранить", action: submit)
     }
+  }
+
+  private func submit() {
+    let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    let zero =
+      saved.isEmpty
+      || saved.range(of: #"^0+([.,]0{1,2})?$"#, options: .regularExpression) != nil
+    guard !title.isEmpty, let total = LedgerEntry.parseAmount(target),
+      let amount = zero ? Int64(0) : LedgerEntry.parseAmount(saved)
+    else {
+      error = "Укажите название и корректные суммы с точностью до двух знаков."
+      return
+    }
+    do {
+      try save(SavingsGoal(name: title, target: total, saved: amount))
+      dismiss()
+    } catch { self.error = "Не удалось сохранить цель." }
   }
 }
 
