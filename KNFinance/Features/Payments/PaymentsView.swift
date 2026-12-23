@@ -268,7 +268,7 @@ struct PaymentForm: View {
             amountField
             CardSourcePicker(bank: bank, selection: $card)
             summary
-            if let error { Label(error, systemImage: "exclamationmark.circle").foregroundStyle(Ink.redText) }
+            if let error { Label(error, systemImage: "exclamationmark.circle").foregroundStyle(Ink.warning) }
             Button(action: pay) {
               Group {
                 if paying { ProgressView().tint(.white) } else {

@@ -56,6 +56,10 @@ enum Ink {
   static let red = Color(red: 224 / 255, green: 0, blue: 36 / 255)
   /// Красный для текста и мелких значков: в тёмной теме светлее фирменного, контраст не ниже 4,5.
   static let redText = dynamic(light: rgb(204, 0, 33), dark: rgb(255, 92, 108))
+  /// Расходы на графиках и шкалах: спокойный графит, красный остаётся главным действиям и бренду.
+  static let spending = dynamic(light: rgb(92, 98, 110), dark: rgb(168, 174, 186))
+  /// Ошибки и предупреждения: янтарный, контраст не ниже 4,5.
+  static let warning = dynamic(light: rgb(146, 82, 0), dark: rgb(255, 184, 77))
   /// Платина: холодный нейтральный акцент вместо золота.
   static let platinum = dynamic(light: rgb(108, 114, 126), dark: rgb(206, 210, 218))
 

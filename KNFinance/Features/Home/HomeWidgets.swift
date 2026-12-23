@@ -34,7 +34,7 @@ struct GoalCard: View {
         if let goal {
           Text(goal.name).font(.headline)
           ProgressView(value: Double(min(goal.saved, goal.target)), total: Double(goal.target))
-            .tint(Ink.red)
+            .tint(Ink.positive)
           Text(money(goal.saved, hidden: hidesAmounts) + " из " + money(goal.target, hidden: hidesAmounts)).font(.caption).monospacedDigit()
         } else {
           Text("Создать цель").font(.headline)

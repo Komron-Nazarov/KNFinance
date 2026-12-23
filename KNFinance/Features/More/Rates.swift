@@ -216,9 +216,9 @@ struct RatesView: View {
         } label: {
           Image(systemName: "arrow.up.arrow.down").font(.system(size: 14, weight: .bold))
             .rotationEffect(.degrees(spin))
-            .foregroundStyle(.white).frame(width: 38, height: 38)
-            .background(Ink.red.gradient, in: Circle())
-            .shadow(color: Ink.red.opacity(0.35), radius: 8, y: 3)
+            .foregroundStyle(Color.primary).frame(width: 38, height: 38)
+            .background(Ink.raised, in: Circle())
+            .overlay(Circle().strokeBorder(Ink.hairline, lineWidth: 0.75))
         }
         .accessibilityLabel("Поменять валюты")
       }
@@ -233,7 +233,7 @@ struct RatesView: View {
       }
       if parsed == nil && !input.isEmpty {
         Text("Введите сумму больше нуля, до двух цифр после запятой.")
-          .font(.footnote).foregroundStyle(Ink.redText)
+          .font(.footnote).foregroundStyle(Ink.warning)
           .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
@@ -275,7 +275,7 @@ struct RatesView: View {
         Chart(Array(points.enumerated()), id: \.offset) { point in
           LineMark(x: .value("Время", point.offset), y: .value("Курс", point.element))
             .interpolationMethod(.catmullRom)
-            .foregroundStyle((change ?? 0) >= 0 ? Ink.positiveText : Ink.redText)
+            .foregroundStyle((change ?? 0) >= 0 ? Ink.positiveText : Ink.spending)
         }
         .chartXAxis(.hidden).chartYAxis(.hidden)
         .chartYScale(domain: (points.min() ?? 0)...(points.max() ?? 1))

@@ -152,7 +152,7 @@ struct HistoryView: View {
           GeometryReader { proxy in
             let share = CGFloat(incoming) / CGFloat(max(1, bank.history.count))
             ZStack(alignment: .leading) {
-              Capsule().fill(bank.history.isEmpty ? Color.secondary.opacity(0.2) : Ink.red)
+              Capsule().fill(bank.history.isEmpty ? Color.secondary.opacity(0.2) : Ink.spending)
               Rectangle().fill(Ink.positive)
                 .frame(width: proxy.size.width * share * (barReady ? 1 : 0))
             }.clipShape(Capsule())
@@ -162,7 +162,7 @@ struct HistoryView: View {
               .foregroundStyle(Ink.positiveText)
             Spacer()
             Label("Исходящие · \(bank.history.count - incoming)", systemImage: "arrow.up.right")
-              .foregroundStyle(Ink.redText)
+              .foregroundStyle(Color.secondary)
           }.font(.caption.weight(.semibold))
           Picker("Направление", selection: $direction) {
             ForEach(Direction.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -452,7 +452,7 @@ struct TransferView: View {
         HStack(spacing: 10) {
           Text(String(other.name.prefix(1)))
             .font(.system(size: 16, weight: .semibold, design: .rounded))
-            .foregroundStyle(chosen ? .white : Ink.redText)
+            .foregroundStyle(chosen ? Color.white : Color.primary)
             .frame(width: 36, height: 36)
             .background {
               Circle().fill(chosen ? AnyShapeStyle(Ink.red.gradient) : AnyShapeStyle(Ink.raised))
@@ -504,7 +504,7 @@ struct TransferView: View {
       HStack(spacing: 10) {
         VStack(alignment: .leading, spacing: 2) {
           if let contactName {
-            Text(contactName).font(.caption.weight(.semibold)).foregroundStyle(Ink.redText)
+            Text(contactName).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
           }
           TextField("+992 90 123 45 67", text: $phone)
             .font(.system(.body, design: .rounded).weight(.medium))
@@ -600,7 +600,7 @@ struct TransferView: View {
       LabeledContent("Итого к списанию", value: money(amount ?? 0)).padding(16)
         .fontWeight(.semibold)
     }.card(Radius.panel)
-    if let error { Label(error, systemImage: "exclamationmark.circle").foregroundStyle(Ink.redText) }
+    if let error { Label(error, systemImage: "exclamationmark.circle").foregroundStyle(Ink.warning) }
     if waiting {
       ProgressView("Отправляем перевод…").frame(maxWidth: .infinity)
     } else if bank.pending != nil {

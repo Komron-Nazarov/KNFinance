@@ -141,7 +141,7 @@ struct OwnTransferView: View {
             route
             AmountField(text: $input, identifier: "own.amount")
             if let message = error ?? validation {
-              Text(message).font(.footnote).foregroundStyle(Ink.redText)
+              Text(message).font(.footnote).foregroundStyle(Ink.warning)
             }
             Button(action: confirm) { Text("Перевести").primaryAction() }
               .buttonStyle(PressScaleStyle())

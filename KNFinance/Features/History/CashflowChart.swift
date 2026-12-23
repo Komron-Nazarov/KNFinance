@@ -59,7 +59,7 @@ struct CashflowChart: View {
         let incoming = flow?.incoming ?? flows.reduce(0) { $0 + $1.incoming }
         let outgoing = flow?.outgoing ?? flows.reduce(0) { $0 + $1.outgoing }
         Text((hidesAmounts ? "" : "+") + money(incoming, hidden: hidesAmounts)).foregroundStyle(Ink.positiveText)
-        Text((hidesAmounts ? "" : "−") + money(outgoing, hidden: hidesAmounts)).foregroundStyle(Ink.redText)
+        Text((hidesAmounts ? "" : "−") + money(outgoing, hidden: hidesAmounts)).foregroundStyle(Color.primary)
       }
       .font(.caption.weight(.semibold)).monospacedDigit()
       .contentTransition(.numericText())
@@ -87,7 +87,7 @@ struct CashflowChart: View {
             .zIndex(-1)
         }
       }
-      .chartForegroundStyleScale(["Входящие": Ink.positive, "Исходящие": Ink.red])
+      .chartForegroundStyleScale(["Входящие": Ink.positive, "Исходящие": Ink.spending])
       .chartLegend(.hidden)
       .chartXSelection(value: $selected)
       .chartXAxis {

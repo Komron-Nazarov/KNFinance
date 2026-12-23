@@ -39,7 +39,7 @@ struct AnalyticsView: View {
         donut.bankEntrance()
         HStack(spacing: 10) {
           totalTile("Поступления", income, tint: Ink.positiveText, symbol: "arrow.down.left")
-          totalTile("Расходы", total, tint: Ink.redText, symbol: "arrow.up.right")
+          totalTile("Расходы", total, tint: .primary, symbol: "arrow.up.right")
         }.bankEntrance(delay: 0.08)
         if isCurrentMonth { ForecastCard(bank: bank).bankEntrance(delay: 0.1) }
         if !spends.isEmpty {
@@ -210,7 +210,7 @@ struct SpendingSummaryCard: View {
           }
         }
         Spacer()
-        Image(systemName: "chart.pie.fill").font(.title3).foregroundStyle(Ink.red)
+        Image(systemName: "chart.pie.fill").font(.title3).foregroundStyle(Ink.platinum)
       }
       GeometryReader { proxy in
         HStack(spacing: 3) {
@@ -500,7 +500,7 @@ struct Towers3DChart: View {
             let grow = reduce ? 1 : Renderer3D.ease((time - 0.5) / 0.6)
             let topPoint = camera.project(Point3(x: x, y: Double(value) / peak * 3.2 + 0.4, z: 0))
             context.opacity = grow
-            context.draw(Text(money(value, hidden: hidesAmounts)).font(.caption.weight(.bold)).foregroundStyle(Ink.redText),
+            context.draw(Text(money(value, hidden: hidesAmounts)).font(.caption.weight(.bold)).foregroundStyle(Color.primary),
                          at: topPoint)
             context.opacity = 1
           }

@@ -112,8 +112,8 @@ struct ForecastCard: View {
         let spentShare = forecast.projected > 0 ? Double(forecast.spent) / Double(forecast.projected) : 0
         ZStack(alignment: .leading) {
           Capsule().fill(Color.primary.opacity(0.07))
-          Capsule().fill(Ink.red.opacity(0.25)).frame(width: proxy.size.width * forecast.progress)
-          Capsule().fill(Ink.red.gradient).frame(width: proxy.size.width * min(1, spentShare) * forecast.progress)
+          Capsule().fill(Ink.spending.opacity(0.25)).frame(width: proxy.size.width * forecast.progress)
+          Capsule().fill(Ink.spending).frame(width: proxy.size.width * min(1, spentShare) * forecast.progress)
         }
       }
       .frame(height: 6)

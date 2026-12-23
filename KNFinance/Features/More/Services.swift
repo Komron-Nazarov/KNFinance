@@ -188,8 +188,8 @@ struct Services: View {
       }
       Spacer()
       Image(systemName: "bubble.left.and.text.bubble.right.fill")
-        .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-        .frame(width: 38, height: 38).background(Ink.red.gradient, in: Circle())
+        .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.primary)
+        .frame(width: 38, height: 38).background(Ink.raised, in: Circle())
     }
     .padding(14)
     .card(Radius.panel)
@@ -231,7 +231,7 @@ struct AppSettings: View {
             Text("В симуляторе: Device → Shake").font(.caption).foregroundStyle(.secondary)
           }
           Spacer(minLength: 6)
-          Toggle("", isOn: $shakeToHide).labelsHidden().tint(Ink.red)
+          Toggle("", isOn: $shakeToHide).labelsHidden().tint(Ink.positive)
             .accessibilityLabel("Встряхнуть — скрыть баланс")
         }
         .padding(14).card(Radius.panel)
@@ -310,7 +310,7 @@ struct HomePreferences: View {
       MarkBadge(symbol: symbol, size: 36)
       Text(title).font(.subheadline.weight(.semibold))
       Spacer()
-      Toggle("", isOn: value).labelsHidden().tint(Ink.red).accessibilityLabel(title)
+      Toggle("", isOn: value).labelsHidden().tint(Ink.positive).accessibilityLabel(title)
     }
     .padding(.horizontal, 14).padding(.vertical, 10)
   }

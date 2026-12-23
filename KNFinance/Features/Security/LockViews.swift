@@ -68,7 +68,7 @@ struct PINPad: View {
               .frame(width: key, height: key).contentShape(Circle())
           }
           .buttonStyle(PressScaleStyle())
-          .foregroundStyle(Ink.redText)
+          .foregroundStyle(Color.primary)
           .accessibilityLabel("Войти по \(biometry.title)")
         } else {
           Color.clear.frame(width: key, height: key)
@@ -144,7 +144,7 @@ struct LockScreen: View {
         Text(name).font(.system(.largeTitle, design: .default, weight: .bold))
         Text(message ?? "Введите PIN-код")
           .font(.subheadline)
-          .foregroundStyle(message == nil ? Color.secondary : Ink.redText)
+          .foregroundStyle(message == nil ? Color.secondary : Ink.warning)
           .multilineTextAlignment(.center)
           .contentTransition(.opacity)
       }
@@ -155,7 +155,7 @@ struct LockScreen: View {
         digit: enter, delete: { if !pin.isEmpty { pin.removeLast() } },
         biometrics: { Task { await lock.unlockWithBiometrics() } })
       Button("Забыли PIN-код?") { recovering = true }
-        .font(.subheadline.weight(.medium)).foregroundStyle(Ink.redText)
+        .font(.subheadline.weight(.medium)).foregroundStyle(Color.primary)
         .accessibilityIdentifier("lock.forgot")
       Spacer(minLength: 12)
     }
@@ -213,7 +213,7 @@ struct PINPrompt: View {
       VStack(spacing: 8) {
         Text("Введите PIN-код").font(.title2.weight(.bold))
         Text(message ?? reason)
-          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.redText)
+          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.warning)
           .multilineTextAlignment(.center)
       }
       PINDots(count: pin.count, failed: failed)
@@ -257,7 +257,7 @@ struct PINSetup: View {
         Spacer()
         if onboarding && first == nil {
           Image(systemName: "lock.shield.fill")
-            .font(.largeTitle).foregroundStyle(Ink.redText)
+            .font(.largeTitle).foregroundStyle(Ink.platinum)
             .symbolEffect(.bounce, value: failed)
         }
         Text(first == nil ? (onboarding ? "Защитите вход" : "Придумайте PIN-код") : "Повторите PIN-код")
@@ -265,12 +265,12 @@ struct PINSetup: View {
         Text(message ?? (onboarding && first == nil
           ? "Придумайте 4 цифры. Они понадобятся при каждом входе в KNFinance."
           : "4 цифры для входа в приложение"))
-          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.redText)
+          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.warning)
           .multilineTextAlignment(.center)
         PINDots(count: pin.count, failed: failed)
         if lock.biometry != .none {
           Toggle("Входить по \(lock.biometry.title)", isOn: $biometrics)
-            .tint(Ink.red).padding(.horizontal, 24)
+            .tint(Ink.positive).padding(.horizontal, 24)
         }
         Spacer()
         PINPad(digit: enter, delete: { if !pin.isEmpty { pin.removeLast() } })
@@ -337,11 +337,11 @@ struct SecuritySettings: View {
           "Вход по PIN-коду",
           isOn: Binding(get: { lock.isEnabled }, set: { $0 ? (settingUp = true) : turnOff() })
         )
-        .tint(Ink.red)
+        .tint(Ink.positive)
         .accessibilityIdentifier("security.pin")
         if lock.isEnabled {
           if lock.biometry != .none {
-            Toggle("Вход по \(lock.biometry.title)", isOn: $lock.biometricsEnabled).tint(Ink.red)
+            Toggle("Вход по \(lock.biometry.title)", isOn: $lock.biometricsEnabled).tint(Ink.positive)
           }
           Picker("Автоблокировка", selection: $lock.autoLockAfter) {
             ForEach(AppLock.autoLockOptions, id: \.self) { seconds in
@@ -414,13 +414,13 @@ struct PINRecovery: View {
   var body: some View {
     NavigationStack {
       VStack(spacing: 22) {
-        Image(systemName: "key.viewfinder").font(.largeTitle.weight(.light)).foregroundStyle(Ink.redText)
+        Image(systemName: "key.viewfinder").font(.largeTitle.weight(.light)).foregroundStyle(Ink.platinum)
           .padding(.top, 12)
         Text(sent == nil ? "Сброс PIN-кода" : "Введите код из SMS").font(.title2.weight(.bold))
         Text(message ?? (sent == nil
           ? "Подтвердите, что это вы. История и карты останутся на месте, нужно будет только придумать новый PIN."
           : "Отправили 4 цифры на \(maskedPhone)"))
-          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.redText)
+          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.warning)
           .multilineTextAlignment(.center).padding(.horizontal, 8)
         if sent == nil {
           VStack(spacing: 10) {
