@@ -13,8 +13,7 @@ enum ServicePage: String, CaseIterable {
   case analytics = "Аналитика"
   case piggy = "Копилка"
   case split = "Разделить счёт"
-  case settings = "Настройки"
-  case preferences = "Параметры главной"
+  case journal = "Личный журнал"
   case help = "Помощь"
   var icon: String {
     switch self {
@@ -23,8 +22,7 @@ enum ServicePage: String, CaseIterable {
     case .analytics: "chart.bar.xaxis"
     case .piggy: "dollarsign.circle.fill"
     case .split: "person.2.fill"
-    case .settings: "gearshape.fill"
-    case .preferences: "rectangle.3.group.fill"
+    case .journal: "book.fill"
     case .help: "questionmark.bubble.fill"
     }
   }
@@ -35,8 +33,7 @@ enum ServicePage: String, CaseIterable {
     case .analytics: "Траты в 3D"
     case .piggy: "Сдача копится сама"
     case .split: "Доли и QR друзьям"
-    case .settings: "Тема, жесты, демо-режим"
-    case .preferences: "Что показывать на главной"
+    case .journal: "Свои доходы и расходы"
     case .help: "Ответы на частые вопросы"
     }
   }
@@ -45,8 +42,7 @@ enum ServicePage: String, CaseIterable {
 struct Services: View {
   let bank: Bank
   @Binding var path: [ServicePage]
-  @Binding var theme: AppTheme
-  let scan, configure: () -> Void
+  let scan: () -> Void
   /// Раздел «Ещё» сейчас выбран.
   let isCurrent: () -> Bool
 
@@ -79,9 +75,9 @@ struct Services: View {
           .buttonStyle(Depth3DStyle(tilt: 10))
           .bankEntrance(delay: 0.05)
 
-          SectionTitle("Приложение")
+          SectionTitle("Полезное")
           VStack(spacing: 0) {
-            ForEach([ServicePage.settings, .preferences, .help], id: \.self) { page in
+            ForEach([ServicePage.journal, .help], id: \.self) { page in
               NavigationLink(value: page) { serviceRow(page) }
                 .accessibilityLabel(page.rawValue)
               if page != .help { Divider().overlay(Ink.hairline).padding(.leading, 66) }
@@ -107,8 +103,7 @@ struct Services: View {
           case .analytics: AnalyticsView(bank: bank)
           case .piggy: PiggyBankView(bank: bank)
           case .split: SplitBillView(bank: bank)
-          case .preferences: HomePreferences().bankEntrance()
-          case .settings: AppSettings(theme: $theme, configure: configure).bankEntrance()
+          case .journal: JournalView().bankEntrance()
           case .help: BankHelp().bankEntrance()
           }
         }
@@ -204,17 +199,16 @@ struct Services: View {
   }
 }
 
-/// Настройки приложения: тема с живым превью, жесты и демо-режим.
+/// Оформление и жесты: тема с живым превью и скрытие баланса встряхиванием.
 struct AppSettings: View {
   @Binding var theme: AppTheme
-  let configure: () -> Void
   @AppStorage("features.shakeToHide") private var shakeToHide = true
   @Environment(\.accessibilityReduceMotion) private var reduce
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 18) {
-        SectionTitle("Оформление")
+        SectionTitle("Тема")
         HStack(spacing: 10) {
           ForEach(AppTheme.allCases, id: \.self) { option in
             Button {
@@ -241,26 +235,11 @@ struct AppSettings: View {
             .accessibilityLabel("Встряхнуть — скрыть баланс")
         }
         .padding(14).card(Radius.panel)
-
-        SectionTitle("Демо")
-        Button(action: configure) {
-          HStack(spacing: 14) {
-            MarkBadge(symbol: "network", size: 36)
-            VStack(alignment: .leading, spacing: 1) {
-              Text("Демопрофиль и API").font(.subheadline.weight(.semibold))
-              Text("Профиль, сервер и сброс данных").font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-          }
-          .padding(14).card(Radius.panel).contentShape(Rectangle())
-        }
-        .buttonStyle(PressScaleStyle())
       }
       .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .background(Ink.background)
-    .navigationTitle(ServicePage.settings.rawValue)
+    .navigationTitle("Оформление и жесты")
   }
 
   private func themeTile(_ option: AppTheme) -> some View {
@@ -323,7 +302,7 @@ struct HomePreferences: View {
       .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .background(Ink.background)
-    .navigationTitle(ServicePage.preferences.rawValue)
+    .navigationTitle("Параметры главной")
   }
 
   private func toggle(_ title: String, _ symbol: String, _ value: Binding<Bool>) -> some View {

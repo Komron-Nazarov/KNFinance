@@ -2,7 +2,7 @@
 //  ProfileView.swift
 //  KNFinance
 //
-//  Профиль: визитка клиента, быстрые действия, фишки и настройки.
+//  Профиль: визитка клиента, безопасность и настройки. Сервисы собраны на главной и в «Ещё».
 //
 
 import SwiftUI
@@ -14,7 +14,6 @@ struct ProfileView: View {
   @Binding var theme: AppTheme
   let openSettings: () -> Void
   let back: () -> Void
-  @AppStorage("features.shakeToHide") private var shakeToHide = true
 
   private static let version =
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -24,36 +23,6 @@ struct ProfileView: View {
       VStack(alignment: .leading, spacing: 22) {
         hero.bankEntrance()
         stats.bankEntrance(delay: 0.04)
-        quickRow.bankEntrance(delay: 0.08)
-
-        VStack(alignment: .leading, spacing: 10) {
-          SectionTitle("Фишки KNFinance")
-          ForecastCard(bank: bank)
-          group {
-            link("Копилка с округлением", "dollarsign.circle", detail: "сдача копится сама") {
-              PiggyBankView(bank: bank)
-            }
-            .accessibilityIdentifier("profile.piggy")
-            divider
-            link("Разделить счёт", "person.2", detail: "доли и QR для друзей") {
-              SplitBillView(bank: bank)
-            }
-            .accessibilityIdentifier("profile.split")
-            divider
-            HStack(spacing: 12) {
-              MarkBadge(symbol: "iphone.radiowaves.left.and.right", size: 32)
-              VStack(alignment: .leading, spacing: 1) {
-                Text("Встряхнуть — скрыть баланс").font(.subheadline.weight(.medium))
-                Text("В симуляторе: Device → Shake").font(.caption).foregroundStyle(.secondary)
-              }
-              Spacer(minLength: 6)
-              Toggle("", isOn: $shakeToHide).labelsHidden().tint(Ink.red)
-                .accessibilityLabel("Встряхнуть — скрыть баланс")
-            }
-            .padding(.horizontal, 14).padding(.vertical, 10)
-          }
-        }
-        .bankEntrance(delay: 0.12)
 
         VStack(alignment: .leading, spacing: 10) {
           SectionTitle("Аккаунт")
@@ -72,30 +41,22 @@ struct ProfileView: View {
             }
           }
         }
-        .bankEntrance(delay: 0.16)
+        .bankEntrance(delay: 0.08)
 
         VStack(alignment: .leading, spacing: 10) {
           SectionTitle("Приложение")
           group {
-            HStack(spacing: 12) {
-              MarkBadge(symbol: "circle.lefthalf.filled", size: 32)
-              Text("Тема").font(.subheadline.weight(.medium))
-              Spacer(minLength: 4)
-              Picker("Тема", selection: $theme) {
-                ForEach(AppTheme.allCases, id: \.self) { Text($0.title).tag($0) }
-              }
-              .labelsHidden().pickerStyle(.menu).accessibilityIdentifier("theme")
+            link("Оформление и жесты", "circle.lefthalf.filled", detail: "Тема: " + theme.title.lowercased()) {
+              AppSettings(theme: $theme)
             }
-            .padding(.horizontal, 14).frame(minHeight: 54)
+            .accessibilityIdentifier("profile.appearance")
             divider
-            link("Параметры главной", "rectangle.3.group") { HomePreferences() }
-            divider
-            link("Личный журнал", "book") { JournalView() }
-            divider
-            link("Помощь", "questionmark.bubble") { BankHelp() }
+            link("Параметры главной", "rectangle.3.group", detail: "что показывать на первом экране") {
+              HomePreferences()
+            }
           }
         }
-        .bankEntrance(delay: 0.2)
+        .bankEntrance(delay: 0.12)
 
         VStack(spacing: 6) {
           Color.primary.opacity(0.25)
@@ -184,29 +145,6 @@ struct ProfileView: View {
     }
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .combine)
-  }
-
-  private var quickRow: some View {
-    HStack(spacing: 10) {
-      quick("Мой QR", "qrcode") { ReceiveQR(profile: bank.profile) }
-      quick("Курсы", "dollarsign.arrow.circlepath") { RatesView() }
-      quick("Аналитика", "chart.pie") { AnalyticsView(bank: bank) }
-    }
-  }
-
-  private func quick(_ title: String, _ symbol: String,
-                     @ViewBuilder destination: @escaping () -> some View) -> some View {
-    NavigationLink {
-      destination().bankEntrance().pushedScreen()
-    } label: {
-      VStack(spacing: 8) {
-        MarkBadge(symbol: symbol, size: 42, round: true)
-        Text(title).font(.caption.weight(.semibold))
-      }
-      .frame(maxWidth: .infinity).padding(.vertical, 14)
-      .card(Radius.card)
-    }
-    .buttonStyle(PressScaleStyle())
   }
 
   // MARK: - Строки

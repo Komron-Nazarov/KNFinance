@@ -127,6 +127,13 @@ import XCTest
     Thread.sleep(forTimeInterval: 1.0)
     shot("14-Rates")
     tapIfExists(app.navigationBars.buttons.firstMatch, timeout: 2)
+    for (name, title) in [("Копилка", "14b-Piggy"), ("Разделить счёт", "14c-Split"),
+                          ("Личный журнал", "14d-Journal")] {
+      tapIfExists(app.buttons[name])
+      Thread.sleep(forTimeInterval: 1.0)
+      shot(title)
+      tapIfExists(app.navigationBars.buttons.firstMatch, timeout: 2)
+    }
 
     tabButton(tabs, "Главная")
     tapIfExists(app.buttons["header.profile"])
@@ -135,14 +142,6 @@ import XCTest
     app.swipeUp()
     Thread.sleep(forTimeInterval: 0.5)
     shot("15b-Profile-Lower")
-    tapIfExists(app.buttons["profile.piggy"])
-    Thread.sleep(forTimeInterval: 1.0)
-    shot("15c-Piggy")
-    tapIfExists(app.navigationBars.buttons.firstMatch, timeout: 2)
-    tapIfExists(app.buttons["profile.split"])
-    Thread.sleep(forTimeInterval: 1.0)
-    shot("15d-Split")
-    tapIfExists(app.navigationBars.buttons.firstMatch, timeout: 2)
     tapIfExists(app.buttons["profile.security"])
     Thread.sleep(forTimeInterval: 0.6)
     shot("16-Security")

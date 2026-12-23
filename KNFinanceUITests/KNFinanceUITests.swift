@@ -73,18 +73,17 @@ import XCTest
     capture("Home-Premium")
     tabs.buttons["Главная"].tap()
     app.buttons["header.profile"].tap()
-    let picker = app.buttons["theme"]
+    app.buttons["profile.appearance"].tap()
     for mode in ["Светлая", "Тёмная"] {
-      picker.tap()
       app.buttons[mode].tap()
-      XCTAssertTrue(picker.label.contains(mode) || picker.value as? String == mode)
+      XCTAssertTrue(app.buttons[mode].isSelected)
     }
     app.terminate()
     app.launch()
     tabs.buttons["Главная"].tap()
     app.buttons["header.profile"].tap()
-    XCTAssertTrue(picker.label.contains("Тёмная") || picker.value as? String == "Тёмная")
-    picker.tap()
+    app.buttons["profile.appearance"].tap()
+    XCTAssertTrue(app.buttons["Тёмная"].isSelected)
     app.buttons["Системная"].tap()
   }
 
@@ -145,8 +144,8 @@ import XCTest
     tabs.buttons["Главная"].tap()
     app.buttons["header.profile"].tap()
     capture("KN-Profile")
-    app.buttons["Личный журнал"].tap()
-    XCTAssertTrue(app.navigationBars["Личный журнал"].waitForExistence(timeout: 4))
+    app.buttons["profile.security"].tap()
+    XCTAssertTrue(app.navigationBars["Безопасность"].waitForExistence(timeout: 4))
     // На профиле и вложенных страницах нижней панели нет.
     XCTAssertTrue(tabs.waitForNonExistence(timeout: 4))
     app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -161,7 +160,7 @@ import XCTest
     app.buttons["Закрыть"].tap()
     tabs.buttons["Главная"].tap()
     app.buttons["header.profile"].tap()
-    app.buttons["Демо-настройки"].tap()
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Демо-настройки'")).firstMatch.tap()
     XCTAssertTrue(app.buttons["Сохранить"].exists)
     app.buttons["Закрыть"].tap()
     app.navigationBars["Профиль"].buttons["Назад"].tap()
@@ -202,7 +201,7 @@ import XCTest
     XCTAssertTrue(app.staticTexts["Недавние операции"].exists)
     app.navigationBars["Поиск операций"].buttons.firstMatch.tap()
     app.buttons["header.profile"].tap()
-    app.buttons["Параметры главной"].tap()
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Параметры главной'")).firstMatch.tap()
     XCTAssertTrue(
       app.navigationBars["Параметры главной"].waitForExistence(timeout: 4), app.debugDescription)
     app.buttons["1"].tap()

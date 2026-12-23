@@ -474,8 +474,8 @@ struct ContentView: View {
           .tabItem { Label("Профиль", systemImage: "person.crop.circle") }
           .tag(BankTab.profile)
         Services(
-          bank: bank, path: $servicesPath, theme: $theme, scan: { scanner = true },
-          configure: { settings = true }, isCurrent: { tab == .more }
+          bank: bank, path: $servicesPath, scan: { scanner = true },
+          isCurrent: { tab == .more }
         )
         .toolbar(.hidden, for: .tabBar).tabItem { Label("Ещё", systemImage: "ellipsis.circle") }
         .tag(

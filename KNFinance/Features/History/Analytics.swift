@@ -41,6 +41,7 @@ struct AnalyticsView: View {
           totalTile("Поступления", income, tint: Ink.positiveText, symbol: "arrow.down.left")
           totalTile("Расходы", total, tint: Ink.redText, symbol: "arrow.up.right")
         }.bankEntrance(delay: 0.08)
+        if isCurrentMonth { ForecastCard(bank: bank).bankEntrance(delay: 0.1) }
         if !spends.isEmpty {
           Text("Категории").font(.title3.bold())
           VStack(spacing: 0) {
