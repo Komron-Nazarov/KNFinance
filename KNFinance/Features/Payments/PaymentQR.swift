@@ -59,7 +59,7 @@ struct PaymentQR: Identifiable {
 
   nonisolated static func readImage(_ data: Data) throws -> String {
     let request = VNDetectBarcodesRequest()
-    request.revision = VNDetectBarcodesRequestRevision1
+    request.revision = VNDetectBarcodesRequestRevision3
     request.symbologies = [.qr]
     try VNImageRequestHandler(data: data).perform([request])
     guard let values = request.results, values.count == 1,
