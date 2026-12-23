@@ -59,7 +59,8 @@ struct PaymentQR: Identifiable {
 
   nonisolated static func readImage(_ data: Data) throws -> String {
     let request = VNDetectBarcodesRequest()
-    request.revision = VNDetectBarcodesRequestRevision3
+    // Новые версии распознавания не находят код в симуляторе, первая работает и там, и на iPhone.
+    request.revision = VNDetectBarcodesRequestRevision1
     request.symbologies = [.qr]
     try VNImageRequestHandler(data: data).perform([request])
     guard let values = request.results, values.count == 1,
