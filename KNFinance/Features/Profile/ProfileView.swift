@@ -15,6 +15,9 @@ struct ProfileView: View {
   let back: () -> Void
   @AppStorage("features.shakeToHide") private var shakeToHide = true
 
+  private static let version =
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
@@ -97,7 +100,7 @@ struct ProfileView: View {
           Color.primary.opacity(0.25)
             .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
             .frame(width: 28, height: 28)
-          Text("KNFinance · версия 2.0").font(.caption2).foregroundStyle(.secondary)
+          Text("KNFinance · версия " + Self.version).font(.caption2).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity).padding(.top, 4)
         .accessibilityHidden(true)

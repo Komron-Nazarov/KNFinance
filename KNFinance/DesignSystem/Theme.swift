@@ -48,12 +48,8 @@ enum Ink {
   static let red = Color(red: 224 / 255, green: 0, blue: 36 / 255)
   /// Красный для текста и мелких значков: в тёмной теме светлее фирменного, контраст не ниже 4,5.
   static let redText = dynamic(light: rgb(204, 0, 33), dark: rgb(255, 92, 108))
-  static let redDeep = Color(red: 0.45, green: 0, blue: 0.08)
   /// Платина: холодный нейтральный акцент вместо золота.
   static let platinum = dynamic(light: rgb(108, 114, 126), dark: rgb(206, 210, 218))
-  /// Серебро электронной карты.
-  static let silver = dynamic(light: rgb(122, 128, 140), dark: rgb(190, 196, 206))
-  static let graphite = Color(red: 0.11, green: 0.11, blue: 0.13)
 
   /// Витринные карточки (шапки экранов): графит ночью, светлый фарфор днём.
   static let heroTop = dynamic(light: .white, dark: UIColor(white: 0.15, alpha: 1))
@@ -122,7 +118,6 @@ enum Tone {
   static let amber = pair((168, 118, 34), (216, 168, 86))
   static let plum = pair((118, 78, 136), (170, 134, 196))
   static let teal = pair((26, 122, 116), (88, 180, 168))
-  static let rose = pair((170, 76, 104), (216, 128, 152))
   static let slate = pair((72, 96, 146), (130, 154, 206))
   static let sea = pair((34, 126, 90), (96, 188, 144))
   static let graphite = pair((92, 96, 106), (168, 172, 182))

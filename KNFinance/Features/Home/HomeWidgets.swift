@@ -124,51 +124,40 @@ struct HomeShortcuts: View {
   @Environment(\.accessibilityReduceMotion) private var reduce
   @State private var appeared = false
 
-  /// Каждая услуга со своим спокойным тоном.
-  private enum Tones {
-    static let mobile = Tone.coral
-    static let utilities = Tone.amber
-    static let analytics = Tone.plum
-    static let rates = Tone.teal
-    static let piggy = Tone.rose
-    static let split = Tone.slate
-    static let internet = Tone.sea
-  }
-
   var body: some View {
     ScrollView(.horizontal) {
       HStack(alignment: .top, spacing: 14) {
-        Button(action: topUp) { bubble("Связь", "iphone.gen3", Tones.mobile, 0) }
+        Button(action: topUp) { bubble("Связь", "iphone.gen3", 0) }
           .accessibilityIdentifier("shortcut.mobile")
         NavigationLink {
           ProviderList(group: .utilities, open: pay).bankEntrance()
         } label: {
-          bubble("ЖКХ", "house.fill", Tones.utilities, 1)
+          bubble("ЖКХ", "house.fill", 1)
         }
         NavigationLink {
           AnalyticsView(bank: bank)
         } label: {
-          bubble("Аналитика", "chart.bar.xaxis", Tones.analytics, 2)
+          bubble("Аналитика", "chart.bar.xaxis", 2)
         }
         NavigationLink {
           RatesView()
         } label: {
-          bubble("Курсы", "dollarsign.arrow.circlepath", Tones.rates, 3)
+          bubble("Курсы", "dollarsign.arrow.circlepath", 3)
         }
         NavigationLink {
           PiggyBankView(bank: bank)
         } label: {
-          bubble("Копилка", "dollarsign.circle.fill", Tones.piggy, 4)
+          bubble("Копилка", "dollarsign.circle.fill", 4)
         }
         NavigationLink {
           SplitBillView(bank: bank)
         } label: {
-          bubble("Разделить", "person.2.fill", Tones.split, 5)
+          bubble("Разделить", "person.2.fill", 5)
         }
         NavigationLink {
           ProviderList(group: .internet, open: pay).bankEntrance()
         } label: {
-          bubble("Интернет", "wifi", Tones.internet, 6)
+          bubble("Интернет", "wifi", 6)
         }
       }
       .padding(.horizontal, Space.screen).padding(.vertical, 6)
@@ -179,7 +168,7 @@ struct HomeShortcuts: View {
     .onAppear { appeared = true }
   }
 
-  private func bubble(_ title: String, _ symbol: String, _ tone: [Color], _ index: Int) -> some View {
+  private func bubble(_ title: String, _ symbol: String, _ index: Int) -> some View {
     let gradient = LinearGradient(colors: [Ink.red, Ink.platinum.opacity(0.6)],
                                   startPoint: .topTrailing, endPoint: .bottomLeading)
     return VStack(spacing: 7) {

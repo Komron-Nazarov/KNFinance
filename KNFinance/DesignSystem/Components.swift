@@ -79,7 +79,6 @@ struct GlyphBadge: View {
 /// Заголовок раздела: строчный, с разрядкой, как на гравировке карты.
 struct SectionTitle: View {
   let text: String
-  var trailing: AnyView? = nil
   init(_ text: String) { self.text = text }
   var body: some View {
     Text(text.uppercased())

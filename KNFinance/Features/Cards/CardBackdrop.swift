@@ -10,7 +10,6 @@ import SwiftUI
 struct CardBackdrop: View {
   let kind: CardKind
   let locked: Bool
-  var isProfileHeader = false
   @Environment(\.colorScheme) private var scheme
   @Environment(\.scenePhase) private var scene
   @Environment(\.bankOffscreen) private var offscreen
@@ -68,9 +67,9 @@ struct CardBackdrop: View {
           for i in 0..<3 {
             let inset = Double(i) * 0.035
             var orbit = context
-            orbit.translateBy(x: size.width * (isProfileHeader ? 0.79 : 0.5), y: size.height * 0.5)
+            orbit.translateBy(x: size.width * 0.5, y: size.height * 0.5)
             orbit.rotate(by: .degrees(-18 + Double(i) * 13 + 12 * sin(angle + Double(i) * 0.85)))
-            let radiusX = size.width * ((isProfileHeader ? 0.26 : 0.48) - inset)
+            let radiusX = size.width * (0.48 - inset)
             let radiusY = size.height * (0.38 + inset)
             let ring = Path(
               ellipseIn: CGRect(x: -radiusX, y: -radiusY, width: 2 * radiusX, height: 2 * radiusY))
@@ -109,20 +108,12 @@ struct CardBackdrop: View {
       }
     }
     .mask {
-      if isProfileHeader {
-        LinearGradient(stops: [
-          .init(color: .clear, location: 0.24),
-          .init(color: .white.opacity(0.4), location: 0.54),
-          .init(color: .white, location: 0.86),
-        ], startPoint: .leading, endPoint: .trailing)
-      } else {
-        LinearGradient(stops: [
-          .init(color: .clear, location: 0),
-          .init(color: .white, location: kind == .premium ? 0.06 : 0.25),
-          .init(color: .white, location: kind == .premium ? 0.94 : 0.72),
-          .init(color: .clear, location: 1),
-        ], startPoint: .top, endPoint: .bottom)
-      }
+      LinearGradient(stops: [
+        .init(color: .clear, location: 0),
+        .init(color: .white, location: kind == .premium ? 0.06 : 0.25),
+        .init(color: .white, location: kind == .premium ? 0.94 : 0.72),
+        .init(color: .clear, location: 1),
+      ], startPoint: .top, endPoint: .bottom)
     }
   }
 }

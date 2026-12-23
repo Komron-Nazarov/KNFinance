@@ -40,28 +40,6 @@ enum ServicePage: String, CaseIterable {
     case .help: "Ответы на частые вопросы"
     }
   }
-  /// Тон значка, как у хайлайтов на главной.
-  var tone: [Color] {
-    switch self {
-    case .receive, .settings: Tone.graphite
-    case .rates: Tone.teal
-    case .analytics: Tone.plum
-    case .piggy: Tone.rose
-    case .split: Tone.slate
-    case .preferences: Tone.coral
-    case .help: Tone.sea
-    }
-  }
-
-}
-
-/// Значок с градиентом услуги на мягкой подложке.
-struct ToneBadge: View {
-  let symbol: String
-  var tone: [Color] = []
-  var size: CGFloat = 40
-
-  var body: some View { MarkBadge(symbol: symbol, size: size) }
 }
 
 struct Services: View {
@@ -168,7 +146,7 @@ struct Services: View {
 
   private func gridTile(_ page: ServicePage) -> some View {
     VStack(alignment: .leading, spacing: 14) {
-      ToneBadge(symbol: page.icon, tone: page.tone, size: 40)
+      MarkBadge(symbol: page.icon, size: 40)
       VStack(alignment: .leading, spacing: 2) {
         Text(page.rawValue).font(.subheadline.weight(.semibold)).lineLimit(1)
         Text(page.subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -181,7 +159,7 @@ struct Services: View {
 
   private func serviceRow(_ page: ServicePage) -> some View {
     HStack(spacing: 14) {
-      ToneBadge(symbol: page.icon, tone: page.tone, size: 36)
+      MarkBadge(symbol: page.icon, size: 36)
       VStack(alignment: .leading, spacing: 1) {
         Text(page.rawValue).font(.subheadline.weight(.semibold))
         Text(page.subtitle).font(.caption).foregroundStyle(.secondary)
@@ -247,8 +225,7 @@ struct AppSettings: View {
 
         SectionTitle("Жесты")
         HStack(spacing: 14) {
-          ToneBadge(symbol: "iphone.radiowaves.left.and.right",
-                    tone: Tone.coral, size: 36)
+          MarkBadge(symbol: "iphone.radiowaves.left.and.right", size: 36)
           VStack(alignment: .leading, spacing: 1) {
             Text("Встряхнуть — скрыть баланс").font(.subheadline.weight(.semibold))
             Text("В симуляторе: Device → Shake").font(.caption).foregroundStyle(.secondary)
@@ -262,7 +239,7 @@ struct AppSettings: View {
         SectionTitle("Демо")
         Button(action: configure) {
           HStack(spacing: 14) {
-            ToneBadge(symbol: "network", tone: Tone.slate, size: 36)
+            MarkBadge(symbol: "network", size: 36)
             VStack(alignment: .leading, spacing: 1) {
               Text("Демопрофиль и API").font(.subheadline.weight(.semibold))
               Text("Профиль, сервер и сброс данных").font(.caption).foregroundStyle(.secondary)
@@ -328,14 +305,11 @@ struct HomePreferences: View {
 
         SectionTitle("Блоки главной")
         VStack(spacing: 0) {
-          toggle("Хайлайты услуг", "circle.hexagongrid.fill",
-                 Tone.coral, $showShortcuts)
+          toggle("Хайлайты услуг", "circle.hexagongrid.fill", $showShortcuts)
           Divider().overlay(Ink.hairline).padding(.leading, 64)
-          toggle("Траты за месяц", "chart.bar.xaxis",
-                 Tone.plum, $showSpending)
+          toggle("Траты за месяц", "chart.bar.xaxis", $showSpending)
           Divider().overlay(Ink.hairline).padding(.leading, 64)
-          toggle("Цель накоплений", "target",
-                 Tone.teal, $showGoal)
+          toggle("Цель накоплений", "target", $showGoal)
         }
         .card(Radius.panel)
         Text("Изменения сразу видны на главной.").font(.footnote).foregroundStyle(.secondary)
@@ -346,9 +320,9 @@ struct HomePreferences: View {
     .navigationTitle(ServicePage.preferences.rawValue)
   }
 
-  private func toggle(_ title: String, _ symbol: String, _ tone: [Color], _ value: Binding<Bool>) -> some View {
+  private func toggle(_ title: String, _ symbol: String, _ value: Binding<Bool>) -> some View {
     HStack(spacing: 14) {
-      ToneBadge(symbol: symbol, tone: tone, size: 36)
+      MarkBadge(symbol: symbol, size: 36)
       Text(title).font(.subheadline.weight(.semibold))
       Spacer()
       Toggle("", isOn: value).labelsHidden().tint(Ink.red).accessibilityLabel(title)

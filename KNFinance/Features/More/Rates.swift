@@ -254,7 +254,10 @@ struct RatesView: View {
 
   private func row(_ rate: CurrencyRate) -> some View {
     let points = store.history[rate.code] ?? []
-    let change = points.count > 1 ? (points.last! - points.first!) / points.first! * 100 : nil
+    var change: Double?
+    if points.count > 1, let first = points.first, let last = points.last, first > 0 {
+      change = (last - first) / first * 100
+    }
     return HStack(spacing: 12) {
       CurrencyFlag(code: rate.code)
       VStack(alignment: .leading, spacing: 2) {

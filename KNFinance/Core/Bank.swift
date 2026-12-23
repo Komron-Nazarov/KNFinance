@@ -115,7 +115,10 @@ struct Operation: Identifiable, Codable, Equatable {
       } else if prefersShowcase {
         entries = Showcase.operations()
       } else {
-        let data = try Data(contentsOf: Bundle.main.url(forResource: "seed", withExtension: "json")!)
+        guard let url = Bundle.main.url(forResource: "seed", withExtension: "json") else {
+          throw BankError("Не найдена стартовая история.")
+        }
+        let data = try Data(contentsOf: url)
         entries = try JSONDecoder().decode([Operation].self, from: data)
       }
       ready = true
@@ -266,7 +269,7 @@ struct Operation: Identifiable, Codable, Equatable {
     try checkCard(card, amount: amount)
     let op = Operation(
       id: key, sender: profile.rawValue, recipient: "phone:" + number.digits, amount: amount,
-      title: name?.isEmpty == false ? name! : "Перевод по номеру",
+      title: name.flatMap { $0.isEmpty ? nil : $0 } ?? "Перевод по номеру",
       date: ISO8601DateFormatter().string(from: now), detail: number.display, card: card?.rawValue)
     try append(op)
     feedback += 1
@@ -308,13 +311,17 @@ struct Operation: Identifiable, Codable, Equatable {
 
   // MARK: Карты
 
+  /// Доля общих операций: на электронной карте одна пятая, на премиальной четверть, остальное на основной.
+  private static let walletShare: Int64 = 5
+  private static let premiumShare: Int64 = 4
+
   /// Остаток на карте. Общие операции делятся между картами как раньше,
   /// операции с выбранной картой и переводы между своими картами меняют только её.
   func cardBalance(_ card: CardKind) -> Int64 {
     let ops = history
     let shared = ops.filter { $0.card == nil }.reduce(0) { $0 + $1.signed(profile) }
-    let wallet = shared / 5
-    let premium = shared / 4
+    let wallet = shared / Self.walletShare
+    let premium = shared / Self.premiumShare
     var value: Int64
     switch card {
     case .wallet: value = wallet

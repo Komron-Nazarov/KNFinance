@@ -5,7 +5,6 @@
 //  Аналитика расходов по категориям.
 //
 
-import Charts
 import SwiftUI
 
 /// Экран аналитики: кольцевая диаграмма трат и разбивка по категориям за месяц.
@@ -332,7 +331,6 @@ struct Pie3DChart: View {
   @State private var selectedAt = Date.distantPast
   @State private var yaw = 0.6
   @State private var dragYaw = 0.0
-  @State private var dragging = false
   /// Таймлайн работает только пока идёт анимация, затем кадр замирает.
   @State private var animating = true
 
@@ -342,10 +340,9 @@ struct Pie3DChart: View {
     TimelineView(.animation(paused: reduce || !animating)) { timeline in
       let time = timeline.date.timeIntervalSince(start)
       let grow = reduce ? 1 : Renderer3D.ease(time / 1.0)
-      let spin = 0.0
       let pop = reduce ? 1 : Renderer3D.ease(timeline.date.timeIntervalSince(selectedAt) / 0.35)
       Canvas { context, size in
-        let camera = Camera3D(yaw: yaw + dragYaw + spin, scale: min(size.width, size.height / 0.78) * 0.42,
+        let camera = Camera3D(yaw: yaw + dragYaw, scale: min(size.width, size.height / 0.78) * 0.42,
                               center: CGPoint(x: size.width / 2, y: size.height * 0.46))
         // Тень под кольцом.
         let shadow = CGRect(x: size.width / 2 - camera.scale * 1.05, y: size.height * 0.46 + camera.scale * 0.42,
@@ -360,13 +357,11 @@ struct Pie3DChart: View {
     .gesture(
       DragGesture(minimumDistance: 4)
         .onChanged { value in
-          dragging = true
           dragYaw = -value.translation.width / 90
         }
         .onEnded { _ in
           yaw += dragYaw
           dragYaw = 0
-          dragging = false
         }
     )
     .onTapGesture { cycle() }

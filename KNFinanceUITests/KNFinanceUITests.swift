@@ -113,8 +113,8 @@ import XCTest
     XCTAssertTrue(app.navigationBars["Мой QR"].exists)
   }
 
-  private func capture(_ name: String, screenshot: XCUIScreenshot = XCUIScreen.main.screenshot()) {
-    let image = XCTAttachment(screenshot: screenshot)
+  private func capture(_ name: String, screenshot: XCUIScreenshot? = nil) {
+    let image = XCTAttachment(screenshot: screenshot ?? XCUIScreen.main.screenshot())
     image.name = name
     image.lifetime = .keepAlways
     add(image)
@@ -193,7 +193,7 @@ import XCTest
     XCTAssertTrue(search.waitForExistence(timeout: 4))
     search.tap()
     search.typeText("48000000")
-    XCTAssertTrue(app.staticTexts["Операций по запросу не найдено"].exists)
+    XCTAssertTrue(app.staticTexts["Операций по фильтру не найдено"].exists)
     app.buttons["Очистить поиск"].tap()
     XCTAssertTrue(app.staticTexts["Недавние операции"].exists)
     app.navigationBars["Поиск операций"].buttons.firstMatch.tap()
