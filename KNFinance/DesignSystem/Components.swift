@@ -89,14 +89,14 @@ struct SectionTitle: View {
   }
 }
 
+/// Кнопка «Назад» для панели навигации. Размер и круглую форму задаёт система,
+/// поэтому она совпадает с системной стрелкой на вложенных страницах.
 struct BankBackButton: View {
   let title: String
   let action: () -> Void
 
   var body: some View {
-    Button(action: action) {
-      Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-    }.accessibilityLabel(title)
+    Button(title, systemImage: "chevron.left", action: action).labelStyle(.iconOnly)
   }
 }
 
