@@ -255,14 +255,14 @@ private struct CardDisplay: View {
         )
         .overlay { glare() }
         .overlay { lockTreatment }
-        .clipShape(.rect(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.18)))
-        .background(RoundedRectangle(cornerRadius: 18).fill(glow).offset(y: 2 + abs(tiltY) * 2))
+        .clipShape(.rect(cornerRadius: Radius.card))
+        .overlay(RoundedRectangle(cornerRadius: Radius.card).strokeBorder(.primary.opacity(0.18)))
+        .background(RoundedRectangle(cornerRadius: Radius.card).fill(glow).offset(y: 2 + abs(tiltY) * 2))
       } back: {
         CardReverse(kind: kind, owner: owner, digits: digits, number: number, reflection: reflection)
           .overlay { glare(mirrored: true) }
           .overlay { lockTreatment }
-          .clipShape(.rect(cornerRadius: 18))
+          .clipShape(.rect(cornerRadius: Radius.card))
 
       }
       .animation(reduce ? nil : .timingCurve(0.40, 0.04, 0.23, 1, duration: 0.88), value: flipped)
@@ -323,7 +323,7 @@ private struct CardDisplay: View {
       if selected && locked {
         Rectangle().fill(.black.opacity(0.24))
           .overlay {
-            RoundedRectangle(cornerRadius: 18)
+            RoundedRectangle(cornerRadius: Radius.card)
               .strokeBorder(.white.opacity(0.32), lineWidth: 1)
           }
         if !reduce {

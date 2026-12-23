@@ -41,9 +41,9 @@ struct PaymentsSection: View {
                   }
                 }
             }
-          }.padding(.horizontal, 20).padding(.vertical, 2)
+          }.padding(.horizontal, Space.screen).padding(.vertical, 2)
         }
-        .scrollIndicators(.hidden).padding(.horizontal, -20)
+        .scrollIndicators(.hidden).padding(.horizontal, -Space.screen)
       }
 
       SectionTitle("Оплата услуг").padding(.top, 6)
@@ -62,7 +62,7 @@ struct PaymentsSection: View {
           if index < groups.count - 1 { Divider().overlay(Ink.hairline).padding(.leading, 66) }
         }
       }
-      .card(22)
+      .card(Radius.panel)
     }
   }
 
@@ -100,8 +100,8 @@ struct PaymentsSection: View {
                        center: .bottomTrailing, startRadius: 0, endRadius: 190)
       }
     }
-    .clipShape(.rect(cornerRadius: 22, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+    .clipShape(.rect(cornerRadius: Radius.panel, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
       .strokeBorder(.white.opacity(0.10), lineWidth: 0.5))
   }
 }
@@ -119,7 +119,7 @@ private struct TemplateChip: View {
       }
     }
     .padding(12).frame(width: 128, alignment: .leading)
-    .card(18)
+    .card(Radius.card)
   }
 }
 
@@ -177,8 +177,8 @@ struct ProviderList: View {
           if index < providers.count - 1 { Divider().overlay(Ink.hairline).padding(.leading, 70) }
         }
       }
-      .card(22)
-      .padding(20)
+      .card(Radius.panel)
+      .padding(Space.screen)
     }
     .background(Ink.background)
     .navigationTitle(group.title)
@@ -289,7 +289,7 @@ struct PaymentForm: View {
             amountField
             CardSourcePicker(bank: bank, selection: $card)
             summary
-            if let error { Label(error, systemImage: "exclamationmark.circle").foregroundStyle(Ink.red) }
+            if let error { Label(error, systemImage: "exclamationmark.circle").foregroundStyle(Ink.redText) }
             Button(action: pay) {
               Group {
                 if paying { ProgressView().tint(.white) } else {
@@ -302,7 +302,7 @@ struct PaymentForm: View {
             .opacity(validation == nil ? 1 : 0.55)
             .accessibilityIdentifier("payment.pay")
           }
-        }.padding(22)
+        }.padding(Space.screen)
       }
       .background(Ink.background)
       .scrollDismissesKeyboard(.interactively)
@@ -325,7 +325,7 @@ struct PaymentForm: View {
       } else {
         Image(systemName: "iphone.gen3").font(.system(size: 22, weight: .semibold))
           .frame(width: 52, height: 52)
-          .card(18)
+          .card(Radius.card)
       }
       VStack(alignment: .leading, spacing: 3) {
         Text(provider?.name ?? "Оператор определится по номеру").font(.headline)
@@ -355,7 +355,7 @@ struct PaymentForm: View {
             .transition(.scale.combined(with: .opacity))
         }
       }
-      .padding(16).card(18)
+      .padding(16).card(Radius.card)
       .animation(reduce ? nil : .spring(duration: 0.3), value: normalized != nil)
     }
   }
@@ -366,7 +366,7 @@ struct PaymentForm: View {
         .font(.system(size: 30, weight: .bold, design: .rounded))
         .multilineTextAlignment(.center).keyboardType(.decimalPad)
         .focused($focus, equals: .amount)
-        .padding(16).card(18)
+        .padding(16).card(Radius.card)
         .accessibilityIdentifier("payment.amount")
       HStack(spacing: 8) {
         ForEach([10, 20, 50, 100], id: \.self) { value in

@@ -58,7 +58,7 @@ struct CardControls: View {
           .padding(.horizontal, 14).padding(.bottom, 12)
       }
     }
-    .card(18)
+    .card(Radius.card)
     .disabled(bank.isLocked(card))
     .opacity(bank.isLocked(card) ? 0.55 : 1)
     .task(id: card) { load() }

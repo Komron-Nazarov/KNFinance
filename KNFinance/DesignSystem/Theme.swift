@@ -46,6 +46,8 @@ enum Ink {
 
   /// Фирменный красный KN.
   static let red = Color(red: 224 / 255, green: 0, blue: 36 / 255)
+  /// Красный для текста и мелких значков: в тёмной теме светлее фирменного, контраст не ниже 4,5.
+  static let redText = dynamic(light: rgb(204, 0, 33), dark: rgb(255, 92, 108))
   static let redDeep = Color(red: 0.45, green: 0, blue: 0.08)
   /// Платина: холодный нейтральный акцент вместо золота.
   static let platinum = dynamic(light: rgb(108, 114, 126), dark: rgb(206, 210, 218))
@@ -66,9 +68,39 @@ enum Ink {
   /// Поступления: глубокий изумруд, спокойный и читаемый в обеих темах.
   static let positive = dynamic(light: rgb(14, 168, 104), dark: rgb(52, 222, 146))
 
+  /// Поступления в тексте: в светлой теме темнее, контраст не ниже 4,5.
+  static let positiveText = dynamic(light: rgb(8, 122, 74), dark: rgb(52, 222, 146))
+
+  /// Красная заливка кнопок и акцентных плашек.
+  static let action = LinearGradient(
+    colors: [Color(red: 0.95, green: 0.08, blue: 0.22), red, Color(red: 0.62, green: 0, blue: 0.11)],
+    startPoint: .topLeading, endPoint: .bottomTrailing)
+
   /// Градиент фирменного кольца (красный → платина).
   static let signature = AngularGradient(
     colors: [red, Color(white: 0.86), red], center: .center)
+}
+
+/// Отступы экранов.
+enum Space {
+  /// Поля экрана. Ленты во всю ширину компенсируют их отрицательным отступом.
+  static let screen: CGFloat = 20
+  /// Запас под нижней панелью и кнопкой QR.
+  static let belowBar: CGFloat = 72
+}
+
+/// Скругления: чем крупнее элемент, тем больше радиус.
+enum Radius {
+  /// Плашки, миниатюры, поля.
+  static let small: CGFloat = 14
+  /// Компактные карточки и строки выбора.
+  static let medium: CGFloat = 16
+  /// Банковская карта и плитки.
+  static let card: CGFloat = 18
+  /// Списки и панели.
+  static let panel: CGFloat = 22
+  /// Витринные карточки.
+  static let hero: CGFloat = 28
 }
 
 /// Спокойные тона услуг и категорий: приглушённые, тональные (без переходов между разными цветами),

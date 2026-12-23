@@ -66,12 +66,7 @@ struct BankNavigationBar: View {
         Image(systemName: "qrcode.viewfinder")
           .font(.system(size: 30, weight: .semibold)).foregroundStyle(.white)
           .frame(width: 54, height: 54)
-          .background(
-            LinearGradient(
-              colors: [Ink.red, Color(red: 0.65, green: 0, blue: 0.10)],
-              startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: Circle()
-          )
+          .background(Ink.action, in: Circle())
           .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.75))
           .padding(4)
           .overlay(Circle().strokeBorder(Ink.signature, lineWidth: 1.2).opacity(0.9))

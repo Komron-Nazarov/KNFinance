@@ -97,12 +97,12 @@ struct ProfileView: View {
           Color.primary.opacity(0.25)
             .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
             .frame(width: 28, height: 28)
-          Text("KNFinance · версия 2.0").font(.caption2).foregroundStyle(.tertiary)
+          Text("KNFinance · версия 2.0").font(.caption2).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity).padding(.top, 4)
         .accessibilityHidden(true)
       }
-      .padding(20).padding(.bottom, 110)
+      .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .buttonStyle(.plain)
     .background(Ink.background)
@@ -152,8 +152,8 @@ struct ProfileView: View {
           .offset(x: 120, y: 10)
       }
     }
-    .clipShape(.rect(cornerRadius: 26, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+    .clipShape(.rect(cornerRadius: Radius.hero, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
       .strokeBorder(LinearGradient(colors: [Ink.heroText.opacity(0.16), Ink.heroText.opacity(0.03)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.7))
     .float3D(radius: 26)
@@ -170,7 +170,7 @@ struct ProfileView: View {
       stat("\(bank.templates.count)", "шаблонов")
     }
     .padding(.vertical, 14)
-    .card(20)
+    .card(Radius.panel)
   }
 
   private func stat(_ value: String, _ title: String) -> some View {
@@ -200,7 +200,7 @@ struct ProfileView: View {
         Text(title).font(.caption.weight(.semibold))
       }
       .frame(maxWidth: .infinity).padding(.vertical, 14)
-      .card(18)
+      .card(Radius.card)
     }
     .buttonStyle(PressScaleStyle())
   }
@@ -208,7 +208,7 @@ struct ProfileView: View {
   // MARK: - Строки
 
   private func group(@ViewBuilder _ content: () -> some View) -> some View {
-    VStack(spacing: 0, content: content).card(20).depthScroll()
+    VStack(spacing: 0, content: content).card(Radius.panel).depthScroll()
   }
 
   private var divider: some View { Divider().overlay(Ink.hairline).padding(.leading, 58) }

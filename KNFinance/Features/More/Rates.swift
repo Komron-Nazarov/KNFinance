@@ -158,11 +158,11 @@ struct RatesView: View {
             if index < store.rates.count - 1 { Divider().overlay(Ink.hairline).padding(.leading, 65) }
           }
         }
-        .card(22)
+        .card(Radius.panel)
         .bankEntrance(delay: 0.08)
         Text("Покупка и продажа банком, сомони за единицу валюты. Курс обновляется автоматически, пока экран открыт и при возвращении в приложение.")
           .font(.footnote).foregroundStyle(.secondary)
-      }.padding(20).padding(.bottom, 56)
+      }.padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .background(Ink.background)
     .scrollDismissesKeyboard(.interactively)
@@ -231,7 +231,7 @@ struct RatesView: View {
       }
     }
     .padding(18)
-    .card(26)
+    .card(Radius.hero)
   }
 
   private func currencyMenu(_ selection: Binding<String>) -> some View {
@@ -265,7 +265,7 @@ struct RatesView: View {
         Chart(Array(points.enumerated()), id: \.offset) { point in
           LineMark(x: .value("Время", point.offset), y: .value("Курс", point.element))
             .interpolationMethod(.catmullRom)
-            .foregroundStyle((change ?? 0) >= 0 ? Ink.positive : Ink.red)
+            .foregroundStyle((change ?? 0) >= 0 ? Ink.positiveText : Ink.redText)
         }
         .chartXAxis(.hidden).chartYAxis(.hidden)
         .chartYScale(domain: (points.min() ?? 0)...(points.max() ?? 1))

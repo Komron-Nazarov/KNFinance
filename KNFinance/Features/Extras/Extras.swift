@@ -42,7 +42,7 @@ struct PiggyBankView: View {
           Text("Каждая покупка округляется вверх, а сдача откладывается сюда.")
             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity).padding(20).card(26)
+        .frame(maxWidth: .infinity).padding(20).card(Radius.hero)
         .float3D()
 
         SectionTitle("Округлять до")
@@ -65,7 +65,7 @@ struct PiggyBankView: View {
               }
               Spacer()
               Text("+" + money(rest == 0 ? 0 : Int64(step) - rest))
-                .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Ink.positive)
+                .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Ink.positiveText)
                 .contentTransition(.numericText())
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
@@ -75,9 +75,9 @@ struct PiggyBankView: View {
             Text("Пока нет покупок").font(.subheadline).foregroundStyle(.secondary).padding(16)
           }
         }
-        .card(20)
+        .card(Radius.panel)
       }
-      .padding(20).padding(.bottom, 60)
+      .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .background(Ink.background)
     .navigationTitle("Копилка")
@@ -117,7 +117,7 @@ struct ForecastCard: View {
       Text("Потрачено " + money(forecast.spent) + " · прошло \(Int(forecast.progress * 100))% месяца")
         .font(.caption).foregroundStyle(.secondary)
     }
-    .padding(16).card(20)
+    .padding(16).card(Radius.panel)
     .accessibilityElement(children: .combine)
   }
 }
@@ -144,7 +144,7 @@ struct SplitBillView: View {
             .accessibilityIdentifier("split.amount")
           Text("TJS").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 16).padding(.vertical, 12).card(16)
+        .padding(.horizontal, 16).padding(.vertical, 12).card(Radius.medium)
 
         SectionTitle("Сколько человек")
         HStack(spacing: 8) {
@@ -160,7 +160,7 @@ struct SplitBillView: View {
                 .frame(maxWidth: .infinity).frame(height: 44)
                 .foregroundStyle(chosen ? .white : .primary)
                 .background(chosen ? AnyShapeStyle(Ink.red.gradient) : AnyShapeStyle(Ink.raised),
-                            in: .rect(cornerRadius: 14, style: .continuous))
+                            in: .rect(cornerRadius: Radius.small, style: .continuous))
             }
             .buttonStyle(PressScaleStyle())
             .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -184,8 +184,8 @@ struct SplitBillView: View {
                     Text(money(share)).font(.subheadline.weight(.semibold)).monospacedDigit()
                   }
                   .padding(.horizontal, 14).padding(.vertical, 10)
-                  .background(Ink.surface, in: .rect(cornerRadius: 14, style: .continuous))
-                  .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                  .background(Ink.surface, in: .rect(cornerRadius: Radius.small, style: .continuous))
+                  .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
                     .strokeBorder(chosen ? Ink.red : Ink.hairline, lineWidth: chosen ? 1.5 : 0.75))
                 }
                 .buttonStyle(PressScaleStyle())
@@ -196,7 +196,7 @@ struct SplitBillView: View {
             VStack(spacing: 12) {
               Image(uiImage: image).interpolation(.none).resizable().scaledToFit()
                 .frame(width: 200, height: 200).padding(12)
-                .background(.white, in: .rect(cornerRadius: 18, style: .continuous))
+                .background(.white, in: .rect(cornerRadius: Radius.card, style: .continuous))
                 .id(shares[selected])
                 .transition(.blurReplace)
                 .accessibilityLabel("QR-код на \(money(shares[selected]))")
@@ -208,14 +208,14 @@ struct SplitBillView: View {
               }
               .buttonStyle(PressScaleStyle())
             }
-            .frame(maxWidth: .infinity).padding(18).card(24)
+            .frame(maxWidth: .infinity).padding(18).card(Radius.panel)
           } else {
             Text("Выберите долю гостя, чтобы показать ему QR-код.")
               .font(.footnote).foregroundStyle(.secondary)
           }
         }
       }
-      .padding(20).padding(.bottom, 60)
+      .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .background(Ink.background)
     .scrollDismissesKeyboard(.interactively)

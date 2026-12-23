@@ -38,7 +38,7 @@ struct GoalCard: View {
         } else {
           Text("Создать цель").font(.headline)
         }
-      }.padding(16).card(18).contentShape(Rectangle())
+      }.padding(16).card(Radius.card).contentShape(Rectangle())
     }.buttonStyle(.plain).accessibilityIdentifier("home.goal")
       .sheet(isPresented: $editing) {
         GoalEditor(goal: goal) { stored = try JSONEncoder().encode($0) }
@@ -171,10 +171,10 @@ struct HomeShortcuts: View {
           bubble("Интернет", "wifi", Tones.internet, 6)
         }
       }
-      .padding(.horizontal, 22).padding(.vertical, 6)
+      .padding(.horizontal, Space.screen).padding(.vertical, 6)
     }
     .scrollIndicators(.hidden)
-    .padding(.horizontal, -22)
+    .padding(.horizontal, -Space.screen)
     .buttonStyle(Depth3DStyle(tilt: 18))
     .onAppear { appeared = true }
   }

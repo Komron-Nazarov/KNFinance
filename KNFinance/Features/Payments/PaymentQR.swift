@@ -195,7 +195,7 @@ struct ScanQR: View {
                 .rotationEffect(.degrees(angle)).padding(26)
             }.allowsHitTesting(false).accessibilityHidden(true)
           }.aspectRatio(1, contentMode: .fit).frame(maxWidth: 330).clipShape(
-            .rect(cornerRadius: 28))
+            .rect(cornerRadius: Radius.hero))
           Text(camera ? "Наведите камеру на QR получателя" : "Сканируйте код получателя KNFinance")
             .font(.headline).multilineTextAlignment(.center)
           if let message {

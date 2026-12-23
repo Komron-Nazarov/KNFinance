@@ -99,9 +99,9 @@ struct ContentView: View {
           OperationRow(op: op, profile: bank.profile).depthScroll()
         }
       }
-      .padding(22)
+      .padding(Space.screen)
       // Запас снизу: контент не прячется под док и кнопку QR.
-      .padding(.bottom, 56)
+      .padding(.bottom, Space.belowBar)
     }.background(Ink.background).foregroundStyle(Color.primary)
   }
 
@@ -143,7 +143,7 @@ struct ContentView: View {
   private func avatar(size: CGFloat) -> some View {
     Text(String(bank.profile.name.prefix(1)))
       .font(.system(size: size * 0.39, weight: .semibold, design: .rounded))
-      .foregroundStyle(Ink.red)
+      .foregroundStyle(Ink.redText)
       .frame(width: size, height: size)
       .background(
         LinearGradient(colors: [Ink.red.opacity(0.19), Ink.red.opacity(0.05)],
@@ -179,7 +179,7 @@ struct ContentView: View {
         .accessibilityIdentifier("cardBalance")
     }
     .padding(.horizontal, 14).padding(.vertical, 9)
-    .background(.thinMaterial, in: .rect(cornerRadius: 14))
+    .background(.thinMaterial, in: .rect(cornerRadius: Radius.small))
     .animation(reduce ? nil : .easeInOut(duration: 0.28), value: card)
     .animation(reduce || hideBalance ? nil : .easeInOut(duration: 0.28), value: demoCardBalance)
     .transaction { if hideBalance { $0.animation = nil } }
@@ -226,7 +226,7 @@ struct ContentView: View {
     }
     .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 13)
     .background {
-      let shape = RoundedRectangle(cornerRadius: 20)
+      let shape = RoundedRectangle(cornerRadius: Radius.panel)
       shape.fill(Ink.surface.opacity(colorScheme == .dark ? 0.61 : 0.65))
         .overlay {
           shape.strokeBorder(
@@ -240,7 +240,7 @@ struct ContentView: View {
     VStack(alignment: .leading, spacing: 20) {
       balanceHeader.bankEntrance(when: contentReady, delay: 0.12)
       CardCarousel(bank: bank, page: $page) { showingCard = true }
-        .padding(.horizontal, -22)
+        .padding(.horizontal, -Space.screen)
         .background {
           if card == .premium {
             CardBackdrop(kind: card, locked: bank.isLocked(card))
@@ -258,7 +258,7 @@ struct ContentView: View {
         // Extend the card's existing backdrop behind the balance without changing the layout.
         CardBackdrop(kind: card, locked: bank.isLocked(card))
           .id(card).transition(.opacity)
-          .padding(.horizontal, -22)
+          .padding(.horizontal, -Space.screen)
           .padding(.top, -54)
       }
     }
@@ -293,11 +293,9 @@ struct ContentView: View {
     .padding(10).frame(maxWidth: .infinity, minHeight: 78)
     .foregroundStyle(primary ? Color.white : Color.primary)
     .background {
-      let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+      let shape = RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
       if primary {
-        shape.fill(LinearGradient(
-          colors: [Color(red: 0.95, green: 0.08, blue: 0.22), Color(red: 0.62, green: 0, blue: 0.11)],
-          startPoint: .topLeading, endPoint: .bottomTrailing))
+        shape.fill(Ink.action)
           .overlay(shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
           .shadow(color: Ink.red.opacity(0.18), radius: 8, y: 4)
       } else {
@@ -368,15 +366,15 @@ struct ContentView: View {
             Divider()
             Text("Владелец").font(.caption).foregroundStyle(.secondary)
             Text(revealDetails ? bank.profile.cardholder : "••••  •••••••").font(.subheadline.weight(.medium))
-          }.padding(14).background(Ink.background, in: .rect(cornerRadius: 12))
-            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.primary.opacity(0.10)) }
+          }.padding(14).background(Ink.background, in: .rect(cornerRadius: Radius.small))
+            .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(.primary.opacity(0.10)) }
           Label(bank.isLocked(card) ? "Карта заблокирована" : "Карта активна",
                 systemImage: bank.isLocked(card) ? "lock.fill" : "lock.open").font(.subheadline)
           Button(bank.isLocked(card) ? "Разблокировать карту" : "Заблокировать карту") {
             withAnimation(reduce ? nil : .easeInOut(duration: 0.28)) { bank.toggleCard(card) }
           }.buttonStyle(.bordered)
         }.padding().frame(maxWidth: .infinity, alignment: .leading)
-            .card(18).padding(.horizontal)
+            .card(Radius.card).padding(.horizontal)
           .bankEntrance(delay: 0.08)
         Text("Блокировка действует на карточные операции. Переводы со счёта остаются доступны.")
           .font(.footnote).foregroundStyle(.secondary).padding(.horizontal)

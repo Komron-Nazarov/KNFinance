@@ -28,17 +28,14 @@ extension View {
     self.font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity)
       .padding(.vertical, 16)
       .background {
-        Capsule().fill(
-          LinearGradient(
-            colors: [Color(red: 0.95, green: 0.08, blue: 0.22), Ink.red, Color(red: 0.66, green: 0, blue: 0.12)],
-            startPoint: .top, endPoint: .bottom))
+        Capsule().fill(Ink.action)
           .overlay(Capsule().strokeBorder(.white.opacity(0.16), lineWidth: 0.5))
       }
       .shadow(color: Ink.red.opacity(0.32), radius: 14, y: 6)
   }
 
   /// Карточка: поверхность, скругление и тонкая обводка.
-  func card(_ radius: CGFloat = 22, padding: CGFloat? = nil) -> some View {
+  func card(_ radius: CGFloat = Radius.panel, padding: CGFloat? = nil) -> some View {
     self.padding(padding ?? 0)
       .background {
         RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Ink.surface)

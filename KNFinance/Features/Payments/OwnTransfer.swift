@@ -88,9 +88,9 @@ struct CardSourcePicker: View {
               }
               .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 10)
               .background {
-                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Ink.surface)
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Ink.surface)
                   .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                       .strokeBorder(selection == card ? Ink.red : Ink.hairline,
                                     lineWidth: selection == card ? 1.5 : 0.5)
                   }
@@ -101,10 +101,10 @@ struct CardSourcePicker: View {
             .accessibilityLabel("\(card.name), \(money(bank.cardBalance(card)))")
             .accessibilityAddTraits(selection == card ? .isSelected : [])
           }
-        }.padding(.horizontal, 22).padding(.vertical, 2)
+        }.padding(.horizontal, Space.screen).padding(.vertical, 2)
       }
       .scrollIndicators(.hidden)
-      .padding(.horizontal, -22)
+      .padding(.horizontal, -Space.screen)
     }
     .sensoryFeedback(.selection, trigger: selection)
   }
@@ -145,9 +145,9 @@ struct OwnTransferView: View {
               Text("TJS").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
-            .card(16)
+            .card(Radius.medium)
             if let message = error ?? validation {
-              Text(message).font(.footnote).foregroundStyle(Ink.red)
+              Text(message).font(.footnote).foregroundStyle(Ink.redText)
             }
             Button(action: confirm) { Text("Перевести").primaryAction() }
               .buttonStyle(PressScaleStyle())
@@ -155,7 +155,7 @@ struct OwnTransferView: View {
               .accessibilityIdentifier("own.confirm")
           }
         }
-        .padding(22)
+        .padding(Space.screen)
       }
       .background(Ink.background)
       .scrollDismissesKeyboard(.interactively)
@@ -191,7 +191,7 @@ struct OwnTransferView: View {
       }
       side("Куда", $to)
     }
-    .card(24)
+    .card(Radius.panel)
   }
 
   private func side(_ title: String, _ card: Binding<CardKind>) -> some View {

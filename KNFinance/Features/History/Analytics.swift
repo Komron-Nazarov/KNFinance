@@ -38,8 +38,8 @@ struct AnalyticsView: View {
         monthSwitcher
         donut.bankEntrance()
         HStack(spacing: 10) {
-          totalTile("Поступления", income, tint: Ink.positive, symbol: "arrow.down.left")
-          totalTile("Расходы", total, tint: Ink.red, symbol: "arrow.up.right")
+          totalTile("Поступления", income, tint: Ink.positiveText, symbol: "arrow.down.left")
+          totalTile("Расходы", total, tint: Ink.redText, symbol: "arrow.up.right")
         }.bankEntrance(delay: 0.08)
         if !spends.isEmpty {
           Text("Категории").font(.title3.bold())
@@ -56,11 +56,11 @@ struct AnalyticsView: View {
             }
           }
           .padding(.vertical, 4)
-          .card(20)
+          .card(Radius.panel)
           .bankEntrance(delay: 0.14)
         }
       }
-      .padding(20).padding(.bottom, 56)
+      .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .background(Ink.background)
     .navigationTitle("Аналитика")
@@ -122,13 +122,13 @@ struct AnalyticsView: View {
           Text("Трат пока нет").font(.caption).foregroundStyle(.secondary)
         } else {
           Text(mode == 0 ? "Коснитесь кольца или категории · вращайте пальцем" : "Вращайте пальцем")
-            .font(.caption).foregroundStyle(.tertiary)
+            .font(.caption).foregroundStyle(.secondary)
         }
       }
       .animation(reduce ? nil : .snappy, value: selectedCategory)
     }
     .padding(16)
-    .card(26)
+    .card(Radius.hero)
     .accessibilityIdentifier("analytics.donut")
   }
 
@@ -140,7 +140,7 @@ struct AnalyticsView: View {
       Text(money(value)).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
     }
     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-    .card(18)
+    .card(Radius.card)
   }
 
   private func row(_ spend: CategorySpend) -> some View {
@@ -233,7 +233,7 @@ struct SpendingSummaryCard: View {
       }
     }
     .padding(16)
-    .card(20)
+    .card(Radius.panel)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("home.spending")
   }
@@ -501,7 +501,7 @@ struct Towers3DChart: View {
             let grow = reduce ? 1 : Renderer3D.ease((time - 0.5) / 0.6)
             let topPoint = camera.project(Point3(x: x, y: Double(value) / peak * 3.2 + 0.4, z: 0))
             context.opacity = grow
-            context.draw(Text(money(value)).font(.caption.weight(.bold)).foregroundStyle(Ink.red),
+            context.draw(Text(money(value)).font(.caption.weight(.bold)).foregroundStyle(Ink.redText),
                          at: topPoint)
             context.opacity = 1
           }

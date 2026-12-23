@@ -51,7 +51,7 @@ struct TransferHub: View {
             Text("Здесь появится первый перевод.").foregroundStyle(.secondary)
           }
           .frame(maxWidth: .infinity).padding(.vertical, 28)
-          .card(22)
+          .card(Radius.panel)
           .bankEntrance(delay: 0.28)
         } else {
           let recent = Array(transfers.prefix(4))
@@ -62,12 +62,12 @@ struct TransferHub: View {
             }
           }
           .padding(.vertical, 6)
-          .card(22)
+          .card(Radius.panel)
           .bankEntrance(delay: 0.28)
         }
       }
-      .padding(20)
-      .padding(.bottom, 56)
+      .padding(Space.screen)
+      .padding(.bottom, Space.belowBar)
     }
     .background(Ink.background).buttonStyle(.plain).navigationTitle("Платежи")
     .sheet(item: $draft) { PaymentForm(bank: bank, draft: $0, authorize: authorize) }
@@ -114,8 +114,8 @@ struct TransferHub: View {
         }
       }
     }
-    .clipShape(.rect(cornerRadius: 28, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
+    .clipShape(.rect(cornerRadius: Radius.hero, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
       .strokeBorder(LinearGradient(colors: [Ink.heroText.opacity(0.16), Ink.heroText.opacity(0.03)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.7))
     .shadow(color: .black.opacity(0.25), radius: 18, y: 10)
@@ -130,6 +130,6 @@ struct TransferHub: View {
     }
     .padding(14)
     .frame(maxWidth: .infinity, minHeight: 112, maxHeight: 112, alignment: .topLeading)
-    .card(20)
+    .card(Radius.panel)
   }
 }

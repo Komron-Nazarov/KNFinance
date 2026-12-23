@@ -147,7 +147,7 @@ struct SupportChat: View {
         Text(message.text).font(.subheadline)
           .foregroundStyle(mine ? .white : .primary)
         Text(message.time, format: .dateTime.hour().minute())
-          .font(.caption2).foregroundStyle(mine ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(.tertiary))
+          .font(.caption2).foregroundStyle(mine ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(.secondary))
       }
       .padding(.horizontal, 13).padding(.vertical, 9)
       .background {
@@ -184,7 +184,7 @@ struct SupportChat: View {
         .lineLimit(1...4)
         .focused($focused)
         .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(Ink.surface, in: .rect(cornerRadius: 20, style: .continuous))
+        .background(Ink.surface, in: .rect(cornerRadius: Radius.panel, style: .continuous))
         .accessibilityIdentifier("support.input")
       Button(action: send) {
         Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
@@ -257,7 +257,7 @@ private struct TypingBubble: View {
       }
     }
     .padding(.horizontal, 14).padding(.vertical, 12)
-    .background(Ink.surface, in: .rect(cornerRadius: 18, style: .continuous))
+    .background(Ink.surface, in: .rect(cornerRadius: Radius.card, style: .continuous))
     .padding(.leading, 36)
     .onAppear { phase = true }
     .accessibilityLabel(agent ? "Оператор печатает" : "Бот печатает")

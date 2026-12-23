@@ -57,8 +57,8 @@ struct CashflowChart: View {
         let flow = selection
         let incoming = flow?.incoming ?? flows.reduce(0) { $0 + $1.incoming }
         let outgoing = flow?.outgoing ?? flows.reduce(0) { $0 + $1.outgoing }
-        Text("+\(money(incoming))").foregroundStyle(Ink.positive)
-        Text("−\(money(outgoing))").foregroundStyle(Ink.red)
+        Text("+\(money(incoming))").foregroundStyle(Ink.positiveText)
+        Text("−\(money(outgoing))").foregroundStyle(Ink.redText)
       }
       .font(.caption.weight(.semibold)).monospacedDigit()
       .contentTransition(.numericText())

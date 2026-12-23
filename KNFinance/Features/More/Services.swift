@@ -107,7 +107,7 @@ struct Services: View {
               if page != .help { Divider().overlay(Ink.hairline).padding(.leading, 66) }
             }
           }
-          .card(22)
+          .card(Radius.panel)
           .bankEntrance(delay: 0.1)
 
           NavigationLink { SupportChat() } label: { support }
@@ -115,7 +115,7 @@ struct Services: View {
             .accessibilityIdentifier("support")
             .bankEntrance(delay: 0.14)
         }
-        .padding(20).padding(.bottom, 90)
+        .padding(Space.screen).padding(.bottom, Space.belowBar)
       }
       .background(Ink.background).buttonStyle(.plain).navigationTitle("Ещё")
       .navigationDestination(for: ServicePage.self) { page in
@@ -138,7 +138,7 @@ struct Services: View {
       Image(systemName: symbol).font(.system(size: 26, weight: .medium))
         .frame(width: 50, height: 50)
         .background(dark ? Ink.heroText : Color.white.opacity(0.18),
-                    in: .rect(cornerRadius: 15, style: .continuous))
+                    in: .rect(cornerRadius: Radius.medium, style: .continuous))
         .foregroundStyle(dark ? Ink.heroInverse : Color.white)
       VStack(alignment: .leading, spacing: 2) {
         Text(title).font(.headline)
@@ -156,13 +156,12 @@ struct Services: View {
           RadialGradient(colors: [Ink.red.opacity(0.4), .clear], center: .topTrailing,
                          startRadius: 0, endRadius: 180)
         } else {
-          LinearGradient(colors: [Color(red: 0.95, green: 0.08, blue: 0.22), Color(red: 0.55, green: 0, blue: 0.1)],
-                         startPoint: .topLeading, endPoint: .bottomTrailing)
+          Ink.action
         }
       }
     }
-    .clipShape(.rect(cornerRadius: 24, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+    .clipShape(.rect(cornerRadius: Radius.panel, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
       .strokeBorder(.white.opacity(0.14), lineWidth: 0.6))
     .shadow(color: (dark ? Color.black : Ink.red).opacity(0.15), radius: 12, y: 6)
   }
@@ -177,7 +176,7 @@ struct Services: View {
     }
     .padding(14)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .card(20)
+    .card(Radius.panel)
   }
 
   private func serviceRow(_ page: ServicePage) -> some View {
@@ -214,7 +213,7 @@ struct Services: View {
         .frame(width: 38, height: 38).background(Ink.red.gradient, in: Circle())
     }
     .padding(14)
-    .card(22)
+    .card(Radius.panel)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
@@ -257,7 +256,7 @@ struct AppSettings: View {
           Spacer(minLength: 6)
           Toggle("", isOn: $shakeToHide).labelsHidden().tint(Ink.red)
         }
-        .padding(14).card(20)
+        .padding(14).card(Radius.panel)
 
         SectionTitle("Демо")
         Button(action: configure) {
@@ -270,11 +269,11 @@ struct AppSettings: View {
             Spacer()
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
           }
-          .padding(14).card(20).contentShape(Rectangle())
+          .padding(14).card(Radius.panel).contentShape(Rectangle())
         }
         .buttonStyle(PressScaleStyle())
       }
-      .padding(20).padding(.bottom, 90)
+      .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .background(Ink.background)
     .navigationTitle(ServicePage.settings.rawValue)
@@ -297,8 +296,8 @@ struct AppSettings: View {
         }
       }
       .frame(height: 74)
-      .clipShape(.rect(cornerRadius: 14, style: .continuous))
-      .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+      .clipShape(.rect(cornerRadius: Radius.small, style: .continuous))
+      .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
         .strokeBorder(chosen ? Ink.red : Ink.hairline, lineWidth: chosen ? 2 : 0.75))
       Text(option.title).font(.caption.weight(chosen ? .semibold : .regular))
         .foregroundStyle(chosen ? Color.primary : Color.secondary)
@@ -324,7 +323,7 @@ struct HomePreferences: View {
           }
           .pickerStyle(.segmented)
         }
-        .padding(14).card(20)
+        .padding(14).card(Radius.panel)
 
         SectionTitle("Блоки главной")
         VStack(spacing: 0) {
@@ -337,10 +336,10 @@ struct HomePreferences: View {
           toggle("Цель накоплений", "target",
                  Tone.teal, $showGoal)
         }
-        .card(20)
+        .card(Radius.panel)
         Text("Изменения сразу видны на главной.").font(.footnote).foregroundStyle(.secondary)
       }
-      .padding(20).padding(.bottom, 90)
+      .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .background(Ink.background)
     .navigationTitle(ServicePage.preferences.rawValue)
@@ -402,10 +401,10 @@ struct BankHelp: View {
             }
           }
           .padding(14)
-          .card(20)
+          .card(Radius.panel)
         }
       }
-      .padding(20).padding(.bottom, 90)
+      .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .background(Ink.background)
     .navigationTitle(ServicePage.help.rawValue)
