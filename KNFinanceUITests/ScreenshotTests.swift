@@ -58,6 +58,12 @@ import XCTest
     tapIfExists(app.navigationBars["Профиль"].buttons["Назад"])
     Thread.sleep(forTimeInterval: 1.6)
     shot("02-Home")
+    let theme = app.descendants(matching: .any)["home.theme"].firstMatch
+    tapIfExists(theme)
+    Thread.sleep(forTimeInterval: 1.0)
+    shot("02b-Home-Switched")
+    tapIfExists(theme)
+    Thread.sleep(forTimeInterval: 0.6)
     scroll(app)
     Thread.sleep(forTimeInterval: 0.8)
     shot("03-Home-Scrolled")

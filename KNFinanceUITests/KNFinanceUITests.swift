@@ -87,6 +87,19 @@ import XCTest
     app.buttons["Системная"].tap()
   }
 
+  func testThemeSliderOnHome() {
+    let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
+    app.launch()
+    let slider = app.descendants(matching: .any)["home.theme"].firstMatch
+    XCTAssertTrue(slider.waitForExistence(timeout: 6))
+    let before = slider.value as? String
+    slider.tap()
+    XCTAssertNotEqual(slider.value as? String, before)
+    slider.tap()
+    XCTAssertEqual(slider.value as? String, before)
+  }
+
   func testHomeGoalPrivacyAndReceiving() {
     let app = XCUIApplication()
     app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString

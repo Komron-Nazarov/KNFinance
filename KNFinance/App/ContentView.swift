@@ -153,6 +153,10 @@ struct ContentView: View {
       .accessibilityLabel("Профиль")
       .accessibilityIdentifier("header.profile")
       Spacer(minLength: 0)
+      // Та же настройка, что «Профиль → Оформление и жесты».
+      ThemeSlider(isDark: (theme.scheme ?? colorScheme) == .dark) { dark in
+        ThemeFade.run { theme = dark ? .dark : .light }
+      }
       NavigationLink {
         AccountUpdates(bank: bank).bankEntrance().pushedScreen()
       } label: {
