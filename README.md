@@ -6,7 +6,7 @@
 
 Демо мобильного банка для iPhone: карты, переводы, платежи, аналитика и вход по PIN или Face ID. Приложение написано на Swift и SwiftUI без сторонних библиотек. Для показа на двух телефонах есть сервер на Go и PostgreSQL.
 
-Это учебный проект: счета и операции вымышлены, настоящих денег в нём нет.
+**Статус:** демо, в разработке. Это учебный проект: счета и операции вымышлены, настоящих денег в нём нет.
 
 <p align="center">
   <img src="demo/tabs.png" alt="Главная в светлой и тёмной теме, аналитика, история и копилка" width="900">
@@ -15,7 +15,7 @@
   <img src="demo/card-faces.png" alt="Три карты: электронная, основная и премиальная" width="720">
 </p>
 
-Видео с работой приложения: [demo/KNFinance.mp4](demo/KNFinance.mp4).
+Видео перевода между двумя телефонами, снято на прежней версии интерфейса: [demo/KNFinance.mp4](demo/KNFinance.mp4).
 
 **In English.** A demo mobile banking app for iPhone: cards, transfers, payments, analytics and sign-in with a PIN or Face ID. Built with Swift and SwiftUI, no third-party libraries. A small Go and PostgreSQL server lets two phones send money to each other. All accounts and transactions are fictional.
 
