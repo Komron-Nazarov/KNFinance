@@ -132,7 +132,7 @@ struct Services: View {
         if dark {
           LinearGradient(colors: [Ink.heroTop, Ink.heroBottom],
                          startPoint: .topLeading, endPoint: .bottomTrailing)
-          RadialGradient(colors: [Ink.red.opacity(0.4), .clear], center: .topTrailing,
+          RadialGradient(colors: [Ink.heroGlow.opacity(0.4), .clear], center: .topTrailing,
                          startRadius: 0, endRadius: 180)
         } else {
           Ink.action

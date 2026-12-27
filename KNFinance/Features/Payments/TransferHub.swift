@@ -103,7 +103,7 @@ struct TransferHub: View {
       ZStack {
         LinearGradient(colors: [Ink.heroTop, Ink.heroBottom],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
-        RadialGradient(colors: [Ink.red.opacity(0.55), .clear],
+        RadialGradient(colors: [Ink.heroGlow.opacity(0.55), .clear],
                        center: .topTrailing, startRadius: 0, endRadius: 260)
         Canvas { context, size in
           for index in 0..<14 {

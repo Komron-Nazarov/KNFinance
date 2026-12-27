@@ -115,7 +115,7 @@ struct ProfileView: View {
       ZStack {
         LinearGradient(colors: [Ink.heroTop, Ink.heroBottom],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
-        RadialGradient(colors: [Ink.red.opacity(0.5), .clear], center: .bottomTrailing,
+        RadialGradient(colors: [Ink.heroGlow.opacity(0.5), .clear], center: .bottomTrailing,
                        startRadius: 0, endRadius: 240)
         Ink.heroLine
           .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())

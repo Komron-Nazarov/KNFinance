@@ -69,6 +69,8 @@ enum Ink {
   /// Витринные карточки (шапки экранов): графит ночью, светлый фарфор днём.
   static let heroTop = dynamic(light: .white, dark: UIColor(white: 0.15, alpha: 1))
   static let heroBottom = dynamic(light: rgb(236, 233, 228), dark: UIColor(white: 0.045, alpha: 1))
+  /// Блик витринной карточки: серебряный днём, чтобы карточка не розовела, красный ночью.
+  static let heroGlow = dynamic(light: rgb(150, 156, 168), dark: rgb(224, 0, 36))
   /// Свечение экрана блокировки: белое днём, чтобы фон не розовел, красное ночью.
   static let lockGlow = dynamic(light: .white, dark: UIColor(red: 224 / 255, green: 0, blue: 36 / 255, alpha: 0.16))
   /// Текст на витринной карточке.
