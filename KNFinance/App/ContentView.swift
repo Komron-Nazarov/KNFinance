@@ -513,8 +513,11 @@ struct ContentView: View {
               .mask(MonogramReveal(progress: introProgress).blur(radius: 1.5))
               .clipShape(Circle())
             }.frame(width: 138, height: 138)
-            Text("KNFinance").font(.title2.weight(.semibold)).tracking(1.6)
-              .opacity(max(0, min(1, (introProgress - 0.74) * 5)))
+            VStack(spacing: 6) {
+              Text("KNFinance").font(.title2.weight(.semibold)).tracking(1.6)
+              AuthorLine()
+            }
+            .opacity(max(0, min(1, (introProgress - 0.74) * 5)))
           }
         }
         .transition(.opacity)
@@ -536,7 +539,8 @@ struct ContentView: View {
       do {
         try await Task.sleep(for: .milliseconds(250))
         withAnimation(.easeInOut(duration: 0.35)) { introGlint = true }
-        try await Task.sleep(for: .milliseconds(350))
+        // Чуть дольше, чем нужно логотипу: подпись автора должна успеть прочитаться.
+        try await Task.sleep(for: .milliseconds(850))
       } catch { return }
       withAnimation(.easeOut(duration: 0.2)) { introFinished = true }
     }

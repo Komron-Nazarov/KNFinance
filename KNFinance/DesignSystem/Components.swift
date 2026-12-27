@@ -76,6 +76,14 @@ struct GlyphBadge: View {
   }
 }
 
+/// Подпись автора на заставке и экране PIN-кода.
+struct AuthorLine: View {
+  var body: some View {
+    Text("by Komron Nazarov").font(.footnote.weight(.medium)).tracking(0.6)
+      .foregroundStyle(.secondary)
+  }
+}
+
 /// Заголовок раздела: строчный, с разрядкой, как на гравировке карты.
 struct SectionTitle: View {
   let text: String

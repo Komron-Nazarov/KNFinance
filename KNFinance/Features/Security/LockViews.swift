@@ -158,6 +158,7 @@ struct LockScreen: View {
         .font(.subheadline.weight(.medium)).foregroundStyle(Color.primary)
         .accessibilityIdentifier("lock.forgot")
       Spacer(minLength: 12)
+      AuthorLine()
     }
     .padding(24)
     .sheet(isPresented: $recovering) {
