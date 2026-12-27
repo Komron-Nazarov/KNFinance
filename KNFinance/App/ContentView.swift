@@ -40,6 +40,7 @@ struct ContentView: View {
   @State private var showingCard = false
   @State private var introFinished = false
   @State private var offerPIN = false
+  @State private var askingConsent = false
   @State private var newPIN = false
   @State private var cover = SecurityCover()
   @State private var dock = DockVisibility()
@@ -142,7 +143,7 @@ struct ContentView: View {
           profileAvatar
           VStack(alignment: .leading, spacing: 3) {
             Text("KNFinance").font(.headline.weight(.bold)).tracking(-0.35)
-            Text(bank.profile.name).font(.subheadline).foregroundStyle(.secondary)
+            Text(bank.profile.name).font(.subheadline).foregroundStyle(Ink.secondary)
           }
           .lineLimit(1).minimumScaleFactor(0.75)
         }
@@ -203,7 +204,7 @@ struct ContentView: View {
         Text(card.name).font(.subheadline.weight(.semibold))
           .contentTransition(.opacity)
         // Раньше было "Демо-баланс карты" — в видео выглядело как несходящаяся сумма.
-        Text("Баланс карты").font(.caption2).foregroundStyle(.secondary)
+        Text("Баланс карты").font(.caption2).foregroundStyle(Ink.secondary)
       }
       Spacer(minLength: 6)
       Text(hideBalance ? "••••••" : bank.remote && !bank.hasSnapshot ? "—" : money(demoCardBalance))
@@ -222,7 +223,7 @@ struct ContentView: View {
   private var balanceHeader: some View {
     VStack(alignment: .leading, spacing: 2) {
       HStack {
-        Text("Доступный баланс").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+        Text("Доступный баланс").font(.subheadline.weight(.medium)).foregroundStyle(Ink.secondary)
         Spacer()
         Button { hideBalance.toggle() } label: {
           Image(systemName: hideBalance ? "eye.slash" : "eye")
@@ -367,6 +368,47 @@ struct ContentView: View {
     }
   }
 
+  /// До согласия с документами приложение не обращается к сети за курсами.
+  private var needsConsent: Bool {
+    let testing = isUITesting && ProcessInfo.processInfo.environment["KN_UI_CONSENT"] == nil
+    return !testing && !LegalConsent.isGiven(in: bank.defaults)
+  }
+
+  private var consentHost: some View {
+    Color.clear.sheet(isPresented: $askingConsent, onDismiss: offerProtection) {
+      ConsentView {
+        LegalConsent.give(in: bank.defaults)
+        askingConsent = false
+        Task { await RatesStore.shared.refresh() }
+      }
+    }
+  }
+
+  /// Один раз предлагает PIN-код.
+  private func offerProtection() {
+    guard !needsConsent, !lock.isEnabled, !isUITesting,
+      !bank.defaults.bool(forKey: "security.offered")
+    else { return }
+    bank.defaults.set(true, forKey: "security.offered")
+    offerPIN = true
+  }
+
+  /// «Удалить мои данные»: приложение возвращается к первому запуску.
+  private func eraseData() {
+    guard bank.pending == nil, !bank.sending else { return }
+    // Сначала защита: она записывает свои настройки, их сотрёт следующий шаг.
+    lock.reset()
+    bank.eraseAll(alsoFrom: [.standard])
+    servicesPath = []
+    page = 0
+    tab = .home
+    Task {
+      // Даём закрыться странице, затем снова показываем документы.
+      try? await Task.sleep(for: .milliseconds(600))
+      askingConsent = needsConsent
+    }
+  }
+
   private func flipCard() {
     backVisible.toggle()
   }
@@ -405,11 +447,11 @@ struct ContentView: View {
             }.accessibilityLabel(revealDetails ? "Скрыть реквизиты" : "Показать реквизиты")
           }
           VStack(alignment: .leading, spacing: 9) {
-            Text("Номер карты").font(.caption).foregroundStyle(.secondary)
+            Text("Номер карты").font(.caption).foregroundStyle(Ink.secondary)
             Text(revealDetails ? card.demoNumber(bank.profile) : "••••  ••••  ••••  " + card.digits(bank.profile))
               .font(.headline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
             Divider()
-            Text("Владелец").font(.caption).foregroundStyle(.secondary)
+            Text("Владелец").font(.caption).foregroundStyle(Ink.secondary)
             Text(revealDetails ? bank.profile.cardholder : "••••  •••••••").font(.subheadline.weight(.medium))
           }.padding(14).background(Ink.background, in: .rect(cornerRadius: Radius.small))
             .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(.primary.opacity(0.10)) }
@@ -422,7 +464,7 @@ struct ContentView: View {
             .card(Radius.card).padding(.horizontal)
           .bankEntrance(delay: 0.08)
         Text("Блокировка действует на карточные операции. Переводы со счёта остаются доступны.")
-          .font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
+          .font(.footnote).foregroundStyle(Ink.secondary).padding(.horizontal)
         Text("Управление картой").font(.headline).padding(.horizontal).padding(.top, 6)
         CardControls(bank: bank, card: card).padding(.horizontal).bankEntrance(delay: 0.14)
       }.padding(.vertical)
@@ -472,7 +514,7 @@ struct ContentView: View {
           }.tag(BankTab.history)
         NavigationStack {
           ProfileView(bank: bank, lock: lock, theme: $theme,
-                      openSettings: { settings = true }, back: { tab = .home })
+                      openSettings: { settings = true }, erase: eraseData, back: { tab = .home })
         }
           .toolbar(.hidden, for: .tabBar)
           .tabItem { Label("Профиль", systemImage: "person.crop.circle") }
@@ -549,12 +591,10 @@ struct ContentView: View {
       withAnimation(.easeOut(duration: 0.2)) { introFinished = true }
     }
     .onChange(of: introFinished) {
-      guard introFinished, !lock.isEnabled, !isUITesting,
-        !bank.defaults.bool(forKey: "security.offered")
-      else { return }
-      bank.defaults.set(true, forKey: "security.offered")
-      offerPIN = true
+      guard introFinished else { return }
+      if needsConsent { askingConsent = true } else { offerProtection() }
     }
+    .background { consentHost }
     .sheet(isPresented: $offerPIN) { PINSetup(lock: lock, onboarding: true) }
     .sheet(isPresented: $newPIN) { PINSetup(lock: lock) }
     .sheet(item: $paymentDraft) { draft in
@@ -616,7 +656,7 @@ struct ContentView: View {
       // Сначала блокировка, потом окно: иначе при возврате на миг открылось бы содержимое.
       lock.scenePhaseChanged(to: phase)
       updateCover()
-      if phase == .active { Task { await RatesStore.shared.refresh() } }
+      if phase == .active, !needsConsent { Task { await RatesStore.shared.refresh() } }
     }
     .task {
       // Фишка: встряхните телефон (в симуляторе Device → Shake), чтобы скрыть или показать баланс.

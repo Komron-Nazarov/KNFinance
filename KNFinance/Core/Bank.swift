@@ -85,7 +85,7 @@ struct Operation: Identifiable, Codable, Equatable {
     self.defaults = defaults
     prefersShowcase = showcase
     remote = defaults.bool(forKey: "bank.remote")
-    address = defaults.string(forKey: "bank.address") ?? "http://127.0.0.1:18765"
+    address = defaults.string(forKey: "bank.address") ?? Self.defaultAddress
     profile = Profile(rawValue: defaults.string(forKey: "bank.profile") ?? "") ?? .komron
     blocked = defaults.dictionary(forKey: "bank.cards") as? [String: Bool] ?? [:]
     limits = (defaults.dictionary(forKey: "bank.limits") as? [String: NSNumber] ?? [:])
@@ -111,6 +111,7 @@ struct Operation: Identifiable, Codable, Equatable {
     if !remote { loadLocal() }
     loadTemplates()
   }
+  private static let defaultAddress = "http://127.0.0.1:18765"
   private static let historyKey = "bank.local.v1"
   /// При первом запуске вместо короткого seed.json показываем насыщенную демо-историю.
   private let prefersShowcase: Bool
@@ -160,6 +161,32 @@ struct Operation: Identifiable, Codable, Equatable {
     ready = true
     problem = nil
     feedback += 1
+  }
+
+  /// Удаляет всё, что приложение хранит на устройстве, и возвращает начальное состояние.
+  /// `false`, пока статус отправленного перевода неизвестен: без записи о нём повтор списал бы деньги дважды.
+  @discardableResult
+  func eraseAll(alsoFrom others: [UserDefaults] = []) -> Bool {
+    guard pending == nil, !sending else { return false }
+    revision += 1
+    LocalData.erase(from: [defaults] + others)
+    profile = .komron
+    remote = false
+    address = Self.defaultAddress
+    blocked = [:]
+    limits = [:]
+    entries = []
+    hasSnapshot = false
+    ready = false
+    problem = nil
+    declined = nil
+    recovered = nil
+    if prefersShowcase, let data = try? JSONEncoder().encode(Showcase.operations()) {
+      defaults.set(data, forKey: Self.historyKey)
+    }
+    loadLocal()
+    loadTemplates()
+    return true
   }
 
   func configure(profile: Profile, remote: Bool, address: String) {

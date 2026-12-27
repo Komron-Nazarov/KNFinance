@@ -76,6 +76,7 @@ import SwiftUI
   /// Паузы после пяти неверных попыток: минута, пять, пятнадцать, час.
   static let blockDurations: [TimeInterval] = [60, 300, 900, 3600]
   static let autoLockOptions = [0, 30, 60, 300]
+  static let defaultAutoLock = 30
 
   private let store: SecretStore
   private let defaults: UserDefaults
@@ -102,7 +103,7 @@ import SwiftUI
     isEnabled = true
     isLocked = true
     biometricsEnabled = defaults.bool(forKey: "lock.biometrics")
-    autoLockAfter = defaults.object(forKey: "lock.after") as? Int ?? 30
+    autoLockAfter = defaults.object(forKey: "lock.after") as? Int ?? Self.defaultAutoLock
     storageFailed = true
     retryStorage()
   }
@@ -167,6 +168,12 @@ import SwiftUI
     storageFailed = false
     isEnabled = false
     isLocked = false
+  }
+
+  /// Начальное состояние после удаления данных.
+  func reset() {
+    disable()
+    autoLockAfter = Self.defaultAutoLock
   }
 
   func verify(_ pin: String, now: Date = .now) -> Outcome {

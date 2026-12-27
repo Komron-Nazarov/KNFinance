@@ -47,6 +47,13 @@ import XCTest
     app.terminate()
 
     app.launchEnvironment["KN_INTRO_HOLD"] = nil
+    app.launchEnvironment["KN_UI_CONSENT"] = "1"
+    app.launch()
+    _ = app.buttons["Продолжить"].waitForExistence(timeout: 6)
+    shot("01b-Consent")
+    app.terminate()
+
+    app.launchEnvironment["KN_UI_CONSENT"] = nil
     app.launch()
     let tabs = app.descendants(matching: .any)["bankNavigation"].firstMatch
     _ = app.staticTexts["balance"].waitForExistence(timeout: 6)
@@ -154,6 +161,14 @@ import XCTest
     app.swipeUp()
     Thread.sleep(forTimeInterval: 0.5)
     shot("15b-Profile-Lower")
+    tapIfExists(app.buttons["profile.legal"])
+    Thread.sleep(forTimeInterval: 0.6)
+    shot("15c-Legal")
+    tapIfExists(app.buttons["legal.privacy"])
+    Thread.sleep(forTimeInterval: 0.6)
+    shot("15d-Privacy")
+    tapIfExists(app.navigationBars.buttons.firstMatch, timeout: 2)
+    tapIfExists(app.navigationBars.buttons.firstMatch, timeout: 2)
     tapIfExists(app.buttons["profile.security"])
     Thread.sleep(forTimeInterval: 0.6)
     shot("16-Security")

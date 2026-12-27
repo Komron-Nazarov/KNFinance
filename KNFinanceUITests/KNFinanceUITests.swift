@@ -87,6 +87,35 @@ import XCTest
     app.buttons["Системная"].tap()
   }
 
+  func testConsentAndErase() {
+    let app = XCUIApplication()
+    app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString
+    app.launchEnvironment["KN_UI_CONSENT"] = "1"
+    app.launch()
+    let proceed = app.buttons["Продолжить"]
+    func accept() {
+      XCTAssertTrue(proceed.waitForExistence(timeout: 8))
+      XCTAssertFalse(proceed.isEnabled)
+      for name in ["consent.terms", "consent.age"] {
+        app.switches[name].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+      }
+      XCTAssertTrue(proceed.isEnabled)
+      proceed.tap()
+      XCTAssertTrue(proceed.waitForNonExistence(timeout: 4))
+    }
+    accept()
+    app.buttons["home.eye"].tap()
+    app.buttons["header.profile"].tap()
+    app.buttons["profile.legal"].tap()
+    app.buttons["legal.privacy"].tap()
+    XCTAssertTrue(app.staticTexts["Что хранится на устройстве"].waitForExistence(timeout: 3))
+    app.navigationBars.buttons.firstMatch.tap()
+    app.buttons["legal.erase"].tap()
+    app.alerts.buttons["Удалить"].tap()
+    accept()
+    XCTAssertNotEqual(app.staticTexts["balance"].label, "••••••")
+  }
+
   func testThemeSliderOnHome() {
     let app = XCUIApplication()
     app.launchEnvironment["KN_UI_SUITE"] = "test." + UUID().uuidString

@@ -13,6 +13,7 @@ struct ProfileView: View {
   let lock: AppLock
   @Binding var theme: AppTheme
   let openSettings: () -> Void
+  let erase: () -> Void
   let back: () -> Void
 
   private static let version =
@@ -54,6 +55,11 @@ struct ProfileView: View {
             link("Параметры главной", "rectangle.3.group", detail: "что показывать на первом экране") {
               HomePreferences()
             }
+            divider
+            link("Документы и данные", "doc.text", detail: "конфиденциальность, соглашение, удаление") {
+              LegalView(bank: bank, authorize: { await lock.confirm(reason: $0) }, erase: erase)
+            }
+            .accessibilityIdentifier("profile.legal")
           }
         }
         .bankEntrance(delay: 0.12)
@@ -62,7 +68,7 @@ struct ProfileView: View {
           Color.primary.opacity(0.25)
             .mask(Image("MonogramSoft").resizable().scaledToFit().luminanceToAlpha())
             .frame(width: 28, height: 28)
-          Text("KNFinance · версия " + Self.version).font(.caption2).foregroundStyle(.secondary)
+          Text("KNFinance · версия " + Self.version).font(.caption2).foregroundStyle(Ink.secondary)
         }
         .frame(maxWidth: .infinity).padding(.top, 4)
         .accessibilityHidden(true)
@@ -74,7 +80,7 @@ struct ProfileView: View {
     .navigationTitle("Профиль")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      ToolbarItem(placement: .topBarLeading) { BankBackButton(title: "Назад", action: back) }
+      ToolbarItem(placement: .topBarLeading) { BankBackButton(title: "Назад", closes: false, action: back) }
     }
   }
 
@@ -141,7 +147,7 @@ struct ProfileView: View {
   private func stat(_ value: String, _ title: String) -> some View {
     VStack(spacing: 3) {
       Text(value).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-      Text(title).font(.caption2).foregroundStyle(.secondary)
+      Text(title).font(.caption2).foregroundStyle(Ink.secondary)
     }
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .combine)
@@ -169,10 +175,10 @@ struct ProfileView: View {
       MarkBadge(symbol: symbol, size: 32)
       VStack(alignment: .leading, spacing: 1) {
         Text(title).font(.subheadline.weight(.medium))
-        if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+        if let detail { Text(detail).font(.caption).foregroundStyle(Ink.secondary) }
       }
       Spacer(minLength: 6)
-      Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+      Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
     }
     .padding(.horizontal, 14).padding(.vertical, 11)
     .contentShape(Rectangle())
