@@ -50,6 +50,7 @@ enum DemoAPI {
   {
     var request = input
     request.timeoutInterval = 6
+    request.httpShouldHandleCookies = false
     request.cachePolicy = .reloadIgnoringLocalCacheData
     let (data, response) = try await session.data(for: request)
     guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }

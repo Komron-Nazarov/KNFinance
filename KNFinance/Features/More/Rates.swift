@@ -162,7 +162,10 @@ struct RatesView: View {
         .card(Radius.panel)
         .bankEntrance(delay: 0.08)
         Text("Покупка и продажа банком, сомони за единицу валюты. Курс обновляется автоматически, пока экран открыт и при возвращении в приложение.")
-          .font(.footnote).foregroundStyle(.secondary)
+          .font(.footnote).foregroundStyle(Ink.secondary)
+        Link("Rates By Exchange Rate API", destination: RatesStore.sourcePage)
+          .font(.footnote.weight(.medium)).underline()
+          .frame(minHeight: 44).contentShape(Rectangle())
       }.padding(Space.screen).padding(.bottom, Space.belowBar)
     }
     .background(Ink.background)
@@ -190,7 +193,7 @@ struct RatesView: View {
           Text("Нет связи")
         }
       }
-      .font(.caption2).foregroundStyle(.secondary)
+      .font(.caption2).foregroundStyle(Ink.secondary)
     }
   }
 
@@ -250,7 +253,7 @@ struct RatesView: View {
       HStack(spacing: 8) {
         CurrencyFlag(code: selection.wrappedValue, size: 18)
         Text(selection.wrappedValue).font(.headline)
-        Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+        Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Ink.secondary).accessibilityHidden(true)
       }
       .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, 6)
       .background(Ink.raised, in: Capsule())
@@ -268,7 +271,7 @@ struct RatesView: View {
       CurrencyFlag(code: rate.code)
       VStack(alignment: .leading, spacing: 2) {
         Text(rate.code).font(.headline)
-        Text(rate.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        Text(rate.name).font(.caption).foregroundStyle(Ink.secondary).lineLimit(1)
       }
       Spacer(minLength: 6)
       if points.count > 1 {
@@ -287,7 +290,7 @@ struct RatesView: View {
           .font(.subheadline.weight(.semibold)).monospacedDigit()
           .contentTransition(.numericText(value: NSDecimalNumber(decimal: rate.buy).doubleValue))
         Text(rate.sell, format: .number.precision(.fractionLength(rate.sell < 1 ? 4 : 2)))
-          .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+          .font(.caption).foregroundStyle(Ink.secondary).monospacedDigit()
       }
       .frame(minWidth: 64, alignment: .trailing)
     }

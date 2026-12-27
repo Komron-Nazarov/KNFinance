@@ -68,8 +68,10 @@ struct CurrencyRate: Identifiable, Hashable {
   private let session: URLSession
   static let shared = RatesStore()
   static let endpoint = URL(string: "https://open.er-api.com/v6/latest/TJS")!
-  /// Как часто обновлять курсы, пока экран открыт.
-  static let refreshInterval: TimeInterval = 10 * 60
+  /// Источник курсов: условия открытого API требуют ссылку рядом с курсами.
+  static let sourcePage = URL(string: "https://www.exchangerate-api.com")!
+  /// Как часто обновлять курсы, пока экран открыт. Источник просит не чаще раза в час.
+  static let refreshInterval: TimeInterval = 60 * 60
 
   init(defaults: UserDefaults = .standard, session: URLSession = .shared) {
     self.defaults = defaults
@@ -124,6 +126,7 @@ struct CurrencyRate: Identifiable, Hashable {
       var request = URLRequest(url: Self.endpoint)
       request.cachePolicy = .reloadIgnoringLocalCacheData
       request.timeoutInterval = 12
+      request.httpShouldHandleCookies = false
       let (data, response) = try await session.data(for: request)
       guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
       apply(try Self.parse(data), at: .now)
