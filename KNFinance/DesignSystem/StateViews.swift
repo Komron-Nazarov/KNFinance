@@ -33,7 +33,7 @@ struct ListStateView: View {
         if let retry { RetryButton(action: retry) }
       }
     }
-    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+    .font(.subheadline).foregroundStyle(Ink.secondary).multilineTextAlignment(.center)
     .frame(maxWidth: .infinity).padding(.vertical, 28).padding(.horizontal, 16)
   }
 

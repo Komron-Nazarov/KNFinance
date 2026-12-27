@@ -100,7 +100,7 @@ struct SupportChat: View {
           Text(agent ? "Демо-оператор" : "Поддержка KNFinance").font(.subheadline.weight(.semibold))
           HStack(spacing: 4) {
             Circle().fill(Ink.positive).frame(width: 6, height: 6)
-            Text(agent ? "демо-чат, готовые ответы" : "демо-чат, отвечает бот").font(.caption2).foregroundStyle(.secondary)
+            Text(agent ? "демо-чат, готовые ответы" : "демо-чат, отвечает бот").font(.caption2).foregroundStyle(Ink.secondary)
           }
         }
       }
@@ -147,7 +147,7 @@ struct SupportChat: View {
         Text(message.text).font(.subheadline)
           .foregroundStyle(mine ? .white : .primary)
         Text(message.time, format: .dateTime.hour().minute())
-          .font(.caption2).foregroundStyle(mine ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(.secondary))
+          .font(.caption2).foregroundStyle(mine ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(Ink.secondary))
       }
       .padding(.horizontal, 13).padding(.vertical, 9)
       .background {

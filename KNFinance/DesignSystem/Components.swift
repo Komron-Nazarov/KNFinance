@@ -80,7 +80,7 @@ struct GlyphBadge: View {
 struct AuthorLine: View {
   var body: some View {
     Text("by Komron Nazarov").font(.footnote.weight(.medium)).tracking(0.6)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(Ink.secondary)
   }
 }
 
@@ -91,7 +91,7 @@ struct SectionTitle: View {
   var body: some View {
     Text(text.uppercased())
       .font(.caption.weight(.semibold)).tracking(1.6)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(Ink.secondary)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 4)
   }
@@ -101,10 +101,13 @@ struct SectionTitle: View {
 /// поэтому она совпадает с системной стрелкой на вложенных страницах.
 struct BankBackButton: View {
   let title: String
+  /// Закрывает лист: срабатывает и клавиша Esc.
+  var closes = true
   let action: () -> Void
 
   var body: some View {
     Button(title, systemImage: "chevron.left", action: action).labelStyle(.iconOnly)
+      .keyboardShortcut(closes ? KeyboardShortcut.cancelAction : nil)
   }
 }
 

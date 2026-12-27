@@ -29,8 +29,8 @@ struct GoalCard: View {
         HStack {
           Label("Цель накопления", systemImage: "target").font(.subheadline)
           Spacer()
-          Image(systemName: goal == nil ? "plus.circle" : "pencil")
-        }.foregroundStyle(.secondary)
+          Image(systemName: goal == nil ? "plus.circle" : "pencil").accessibilityHidden(true)
+        }.foregroundStyle(Ink.secondary)
         if let goal {
           Text(goal.name).font(.headline)
           ProgressView(value: Double(min(goal.saved, goal.target)), total: Double(goal.target))
@@ -93,7 +93,7 @@ private struct GoalEditor: View {
           SectionTitle("Уже накоплено")
           AmountField(text: $saved, label: "Уже накоплено", identifier: "goal.saved")
           Text("Ведите учёт накоплений вручную. Деньги остаются на счёте.")
-            .font(.footnote).foregroundStyle(.secondary)
+            .font(.footnote).foregroundStyle(Ink.secondary)
           if let error { Text(error).font(.footnote).foregroundStyle(Ink.warning) }
         }
         .padding(Space.screen)

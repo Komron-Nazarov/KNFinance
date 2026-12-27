@@ -53,7 +53,7 @@ struct CashflowChart: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
         Text(selection.map { $0.day.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "ru_RU"))) } ?? "За 7 дней")
-          .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+          .font(.caption.weight(.semibold)).foregroundStyle(Ink.secondary)
         Spacer()
         let flow = selection
         let incoming = flow?.incoming ?? flows.reduce(0) { $0 + $1.incoming }

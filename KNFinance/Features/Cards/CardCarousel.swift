@@ -190,6 +190,7 @@ struct CardCarousel: View {
       .accessibilityIdentifier("cardCarousel")
       .accessibilityAddTraits(open == nil ? [] : .isButton)
       .accessibilityAction { open?() }
+      .accessibilityRespondsToUserInteraction(true)
       .accessibilityAdjustableAction { direction in
         switch direction {
         case .increment: change(1)

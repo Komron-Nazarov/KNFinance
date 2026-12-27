@@ -43,13 +43,13 @@ struct OperationRow: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(op.counterparty(profile)).font(.headline).lineLimit(1)
         Text(op.method(for: profile))
-          .font(.caption).foregroundStyle(Color.secondary).lineLimit(1)
+          .font(.caption).foregroundStyle(Ink.secondary).lineLimit(1)
         HStack(spacing: 4) {
           Text(category.title)
           Text("·")
           Text(op.time, format: .dateTime.day().month(.abbreviated).hour().minute())
         }
-        .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+        .font(.caption2).foregroundStyle(Ink.secondary).lineLimit(1)
       }
     }
   }
@@ -133,14 +133,14 @@ struct HistoryView: View {
     return List {
       if searchOnly {
         HStack(spacing: 10) {
-          Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+          Image(systemName: "magnifyingglass").foregroundStyle(Ink.secondary).accessibilityHidden(true)
           TextField("Имя, сумма или операция", text: $query)
             .focused($searchFocused).submitLabel(.search)
             .onSubmit { searchFocused = false }
             .accessibilityIdentifier("operationSearch")
           if !query.isEmpty {
             Button { query = ""; searchFocused = true } label: {
-              Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+              Image(systemName: "xmark.circle.fill").foregroundStyle(Ink.secondary)
             }.buttonStyle(.plain).accessibilityLabel("Очистить поиск")
           }
         }.padding(.vertical, 6).listRowBackground(Ink.surface)
@@ -162,7 +162,7 @@ struct HistoryView: View {
               .foregroundStyle(Ink.positiveText)
             Spacer()
             Label("Исходящие · \(bank.history.count - incoming)", systemImage: "arrow.up.right")
-              .foregroundStyle(Color.secondary)
+              .foregroundStyle(Ink.secondary)
           }.font(.caption.weight(.semibold))
           Picker("Направление", selection: $direction) {
             ForEach(Direction.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -244,7 +244,7 @@ private func filterChip(_ title: String, _ symbol: String, active: Bool) -> some
   HStack(spacing: 6) {
     Image(systemName: symbol).font(.caption.weight(.semibold))
     Text(title).font(.caption.weight(.semibold)).lineLimit(1)
-    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.6)
+    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.6).accessibilityHidden(true)
   }
   .foregroundStyle(active ? Color.white : Color.primary)
   .padding(.horizontal, 12).padding(.vertical, 8)
@@ -270,7 +270,7 @@ struct Receipt: View {
             Circle().strokeBorder(Ink.signature, lineWidth: 1.5).frame(width: 74, height: 74)
               .rotationEffect(.degrees(done && !reduce ? 360 : 0))
               .animation(reduce ? nil : .easeOut(duration: 0.6), value: done)
-            Image(systemName: "checkmark").font(.system(size: 26, weight: .bold)).foregroundStyle(.white)
+            Image(systemName: "checkmark").font(.system(size: 26, weight: .bold)).foregroundStyle(.white).accessibilityHidden(true)
               .frame(width: 58, height: 58).background(Ink.red.gradient, in: Circle())
               .scaleEffect(done || reduce ? 1 : 0.4).opacity(done || reduce ? 1 : 0)
               .animation(reduce ? nil : .spring(duration: 0.4, bounce: 0.4).delay(0.05), value: done)
@@ -282,7 +282,7 @@ struct Receipt: View {
               .padding(.top, 4)
           }
           Text("Операция выполнена").font(.headline)
-          Text("Демо-квитанция KNFinance").font(.subheadline).foregroundStyle(Color.secondary)
+          Text("Демо-квитанция KNFinance").font(.subheadline).foregroundStyle(Ink.secondary)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 22)
         .background(UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
@@ -298,7 +298,7 @@ struct Receipt: View {
           row("Категория", op.category(for: profile).title)
           row("Комиссия", money(0))
           row("Дата и время", date)
-          Text(op.id).font(.caption2.monospaced()).foregroundStyle(.secondary)
+          Text(op.id).font(.caption2.monospaced()).foregroundStyle(Ink.secondary)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.vertical, 14)
         }
@@ -327,7 +327,7 @@ struct Receipt: View {
 
   private func row(_ title: String, _ value: String) -> some View {
     HStack(alignment: .firstTextBaseline) {
-      Text(title).foregroundStyle(.secondary)
+      Text(title).foregroundStyle(Ink.secondary)
       Spacer(minLength: 12)
       Text(value).multilineTextAlignment(.trailing)
     }
@@ -459,7 +459,7 @@ struct TransferView: View {
             }
           VStack(alignment: .leading, spacing: 1) {
             Text(other.name).font(.subheadline.weight(.semibold))
-            Text("Клиент KNFinance").font(.caption2).foregroundStyle(.secondary)
+            Text("Клиент KNFinance").font(.caption2).foregroundStyle(Ink.secondary)
           }
           Spacer(minLength: 4)
           Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
@@ -485,7 +485,7 @@ struct TransferView: View {
           Image(systemName: "phone").font(.system(size: 15, weight: .regular))
           Text("По номеру").font(.caption2)
         }
-        .foregroundStyle(byPhone ? Color.white : Color.secondary)
+        .foregroundStyle(byPhone ? Color.white : Ink.secondary)
         .frame(width: 76, height: 56)
         .background {
           RoundedRectangle(cornerRadius: Radius.medium, style: .continuous)
@@ -504,7 +504,7 @@ struct TransferView: View {
       HStack(spacing: 10) {
         VStack(alignment: .leading, spacing: 2) {
           if let contactName {
-            Text(contactName).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(contactName).font(.caption.weight(.semibold)).foregroundStyle(Ink.secondary)
           }
           TextField("+992 90 123 45 67", text: $phone)
             .font(.system(.body, design: .rounded).weight(.medium))
@@ -533,7 +533,7 @@ struct TransferView: View {
       .card(Radius.medium)
       .transition(.move(edge: .top).combined(with: .opacity))
       if !phone.isEmpty && PhoneNumber(phone) == nil {
-        Text("Номер из 9 цифр или с кодом страны").font(.caption).foregroundStyle(.secondary)
+        Text("Номер из 9 цифр или с кодом страны").font(.caption).foregroundStyle(Ink.secondary)
       }
     }
 
@@ -553,10 +553,10 @@ struct TransferView: View {
     }
     Group {
       if let validation {
-        Label(validation, systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
+        Label(validation, systemImage: "info.circle").font(.footnote).foregroundStyle(Ink.secondary)
       } else if let amount {
         Text("После перевода останется " + money(available - amount, hidden: hidesAmounts)).monospacedDigit()
-          .font(.subheadline).foregroundStyle(.secondary)
+          .font(.subheadline).foregroundStyle(Ink.secondary)
           .accessibilityIdentifier("projection")
       }
     }.frame(maxWidth: .infinity)
@@ -573,7 +573,7 @@ struct TransferView: View {
 
   @ViewBuilder private var review: some View {
     VStack(spacing: 8) {
-      Text("ВЫ ПЕРЕВОДИТЕ").font(.caption2.weight(.semibold)).tracking(1.6).foregroundStyle(.secondary)
+      Text("ВЫ ПЕРЕВОДИТЕ").font(.caption2.weight(.semibold)).tracking(1.6).foregroundStyle(Ink.secondary)
       Text(money(amount ?? 0))
         .font(.system(.largeTitle, design: .rounded, weight: .bold)).monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)

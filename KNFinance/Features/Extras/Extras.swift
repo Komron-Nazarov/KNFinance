@@ -37,12 +37,12 @@ struct PiggyBankView: View {
                 .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 18)
                 .monospacedDigit().contentTransition(.numericText(value: Double(total)))
                 .accessibilityIdentifier("piggy.total")
-              Text("из " + money(goal)).font(.caption).foregroundStyle(.secondary)
+              Text("из " + money(goal)).font(.caption).foregroundStyle(Ink.secondary)
             }
           }
           .frame(width: 180, height: 180)
           Text("Столько накопилось бы, если округлять вверх каждую покупку, платёж и перевод. Деньги остаются на счёте.")
-            .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            .font(.subheadline).foregroundStyle(Ink.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(20).card(Radius.hero)
         .float3D()
@@ -63,7 +63,7 @@ struct PiggyBankView: View {
             HStack {
               VStack(alignment: .leading, spacing: 2) {
                 Text(op.counterparty(bank.profile)).font(.subheadline.weight(.medium)).lineLimit(1)
-                Text(money(op.amount, hidden: hidesAmounts)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                Text(money(op.amount, hidden: hidesAmounts)).font(.caption).foregroundStyle(Ink.secondary).monospacedDigit()
               }
               Spacer()
               Text((hidesAmounts ? "" : "+") + money(rest == 0 ? 0 : Int64(step) - rest, hidden: hidesAmounts))
@@ -74,7 +74,7 @@ struct PiggyBankView: View {
             if index < items.count - 1 { Divider().overlay(Ink.hairline).padding(.leading, 16) }
           }
           if items.isEmpty {
-            Text("Пока нет покупок").font(.subheadline).foregroundStyle(.secondary).padding(16)
+            Text("Пока нет покупок").font(.subheadline).foregroundStyle(Ink.secondary).padding(16)
           }
         }
         .card(Radius.panel)
@@ -102,7 +102,7 @@ struct ForecastCard: View {
         MarkBadge(symbol: "chart.line.uptrend.xyaxis", size: 34)
         VStack(alignment: .leading, spacing: 1) {
           Text("Прогноз на месяц").font(.subheadline.weight(.semibold))
-          Text("≈ " + money(forecast.perDay, hidden: hidesAmounts) + " в день").font(.caption).foregroundStyle(.secondary)
+          Text("≈ " + money(forecast.perDay, hidden: hidesAmounts) + " в день").font(.caption).foregroundStyle(Ink.secondary)
         }
         Spacer()
         Text(money(forecast.projected, hidden: hidesAmounts)).font(.headline).monospacedDigit()
@@ -118,7 +118,7 @@ struct ForecastCard: View {
       }
       .frame(height: 6)
       Text("Потрачено " + money(forecast.spent, hidden: hidesAmounts) + " · прошло \(Int(forecast.progress * 100))% месяца")
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.caption).foregroundStyle(Ink.secondary)
     }
     .padding(16).card(Radius.panel)
     .accessibilityElement(children: .combine)
@@ -165,7 +165,7 @@ struct SplitBillView: View {
         .sensoryFeedback(.selection, trigger: people)
 
         if shares.isEmpty {
-          Text("Введите сумму, чтобы разделить счёт.").font(.footnote).foregroundStyle(.secondary)
+          Text("Введите сумму, чтобы разделить счёт.").font(.footnote).foregroundStyle(Ink.secondary)
         } else {
           SectionTitle("Доли")
           ScrollView(.horizontal, showsIndicators: false) {
@@ -176,7 +176,7 @@ struct SplitBillView: View {
                   withAnimation(reduce ? nil : .snappy(duration: 0.22)) { selected = index }
                 } label: {
                   VStack(alignment: .leading, spacing: 4) {
-                    Text(index == 0 ? "Вы" : "Гость \(index)").font(.caption).foregroundStyle(.secondary)
+                    Text(index == 0 ? "Вы" : "Гость \(index)").font(.caption).foregroundStyle(Ink.secondary)
                     Text(money(share)).font(.subheadline.weight(.semibold)).monospacedDigit()
                   }
                   .padding(.horizontal, 14).padding(.vertical, 10)
@@ -197,7 +197,7 @@ struct SplitBillView: View {
                 .transition(.blurReplace)
                 .accessibilityLabel("QR-код на \(money(shares[selected]))")
               Text("Гость \(selected) сканирует код и переводит свою долю вам")
-                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.footnote).foregroundStyle(Ink.secondary).multilineTextAlignment(.center)
               ShareLink(item: Image(uiImage: image),
                         preview: SharePreview("Доля \(money(shares[selected]))", image: Image(uiImage: image))) {
                 Text("Отправить гостю").primaryAction()
@@ -207,7 +207,7 @@ struct SplitBillView: View {
             .frame(maxWidth: .infinity).padding(18).card(Radius.panel)
           } else {
             Text("Выберите долю гостя, чтобы показать ему QR-код.")
-              .font(.footnote).foregroundStyle(.secondary)
+              .font(.footnote).foregroundStyle(Ink.secondary)
           }
         }
       }

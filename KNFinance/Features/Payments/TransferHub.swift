@@ -24,7 +24,7 @@ struct TransferHub: View {
           .accessibilityLabel("Новый перевод")
           .bankEntrance()
         if bank.pending != nil { Label("Проверяем статус перевода", systemImage: "clock") }
-        if let problem = bank.problem { Text(problem).foregroundStyle(.secondary) }
+        if let problem = bank.problem { Text(problem).foregroundStyle(Ink.secondary) }
         HStack(spacing: 10) {
           Button { own = true } label: { tile("Между своими", "arrow.left.arrow.right") }
             .buttonStyle(PressScaleStyle())
@@ -79,7 +79,7 @@ struct TransferHub: View {
   private var hero: some View {
     VStack(alignment: .leading, spacing: 34) {
       HStack(alignment: .top) {
-        Image(systemName: "arrow.up.right").font(.system(size: 20, weight: .semibold))
+        Image(systemName: "arrow.up.right").font(.system(size: 20, weight: .semibold)).accessibilityHidden(true)
           .frame(width: 50, height: 50)
           .background(Ink.red.gradient, in: Circle())
           .shadow(color: Ink.red.opacity(0.45), radius: 12, y: 4)

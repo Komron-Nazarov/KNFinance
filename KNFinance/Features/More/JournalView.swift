@@ -89,7 +89,7 @@ struct JournalView: View {
   private var empty: some View {
     VStack(spacing: 12) {
       MarkBadge(symbol: "book", size: 52, round: true)
-      Text("Добавьте первый доход или расход.").font(.subheadline).foregroundStyle(.secondary)
+      Text("Добавьте первый доход или расход.").font(.subheadline).foregroundStyle(Ink.secondary)
       Button("Добавить запись") { adding = true }
         .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
     }
@@ -112,7 +112,7 @@ struct JournalView: View {
       MarkBadge(symbol: income ? "arrow.down.left" : "arrow.up.right", size: 36)
       VStack(alignment: .leading, spacing: 1) {
         Text(entry.note).font(.subheadline.weight(.semibold)).lineLimit(2)
-        Text(entry.date, style: .date).font(.caption).foregroundStyle(.secondary)
+        Text(entry.date, style: .date).font(.caption).foregroundStyle(Ink.secondary)
       }
       Spacer(minLength: 8)
       Text((income && !hidesAmounts ? "+" : "") + amount(Decimal(entry.dirams)))

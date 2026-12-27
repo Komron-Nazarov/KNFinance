@@ -135,7 +135,7 @@ struct BankNavigationBar: View {
             .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal, 5)
         }
       }
-      .foregroundStyle(selected ? Color.primary : .secondary)
+      .foregroundStyle(selected ? Color.primary : Ink.secondary)
       .frame(maxWidth: .infinity, minHeight: 46)
       .contentShape(Rectangle())
     }

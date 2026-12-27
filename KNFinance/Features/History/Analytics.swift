@@ -112,18 +112,18 @@ struct AnalyticsView: View {
       .frame(height: 250)
       VStack(spacing: 4) {
         Text(mode == 1 ? "Траты по дням недели" : selected?.category.title ?? "Все расходы")
-          .font(.subheadline).foregroundStyle(.secondary)
+          .font(.subheadline).foregroundStyle(Ink.secondary)
         Text(money(mode == 1 ? total : selected?.amount ?? total, hidden: hidesAmounts))
           .font(.system(.title, design: .rounded, weight: .bold)).monospacedDigit()
           .contentTransition(.numericText()).lineLimit(1).minimumScaleFactor(0.6)
         if mode == 0, let selected, total > 0 {
           Text("\(Int((Double(selected.amount) / Double(total) * 100).rounded()))% · \(selected.count) опер.")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.caption).foregroundStyle(Ink.secondary)
         } else if spends.isEmpty {
-          Text("Трат пока нет").font(.caption).foregroundStyle(.secondary)
+          Text("Трат пока нет").font(.caption).foregroundStyle(Ink.secondary)
         } else {
           Text(mode == 0 ? "Коснитесь кольца или категории · вращайте пальцем" : "Вращайте пальцем")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.caption).foregroundStyle(Ink.secondary)
         }
       }
       .animation(reduce ? nil : .snappy, value: selectedCategory)
@@ -135,9 +135,9 @@ struct AnalyticsView: View {
 
   private func totalTile(_ title: String, _ value: Int64, tint: Color, symbol: String) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(tint)
+      Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(tint).accessibilityHidden(true)
         .frame(width: 30, height: 30).background(tint.opacity(0.14), in: Circle())
-      Text(title).font(.caption).foregroundStyle(.secondary)
+      Text(title).font(.caption).foregroundStyle(Ink.secondary)
       Text(money(value, hidden: hidesAmounts)).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
     }
     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -202,7 +202,7 @@ struct SpendingSummaryCard: View {
       HStack {
         VStack(alignment: .leading, spacing: 2) {
           Text("Траты за \(Date.now.formatted(.dateTime.month(.wide).locale(Locale(identifier: "ru_RU"))))").font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Ink.secondary)
           if total == 0 {
             Text("Пока без трат").font(.title3.weight(.bold))
           } else {
@@ -210,7 +210,7 @@ struct SpendingSummaryCard: View {
           }
         }
         Spacer()
-        Image(systemName: "chart.pie.fill").font(.title3).foregroundStyle(Ink.platinum)
+        Image(systemName: "chart.pie.fill").font(.title3).foregroundStyle(Ink.platinum).accessibilityHidden(true)
       }
       GeometryReader { proxy in
         HStack(spacing: 3) {
@@ -229,7 +229,7 @@ struct SpendingSummaryCard: View {
         ForEach(spends.prefix(3)) { spend in
           HStack(spacing: 5) {
             Circle().fill(spend.category.tint).frame(width: 7, height: 7)
-            Text(spend.category.title).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            Text(spend.category.title).font(.caption2).foregroundStyle(Ink.secondary).lineLimit(1)
           }
         }
       }
@@ -494,7 +494,7 @@ struct Towers3DChart: View {
         for (index, value) in values.enumerated() {
           let x = Double(index - 3) * 1.05
           let label = camera.project(Point3(x: x, y: 0, z: 1.0))
-          context.draw(Text(days[index]).font(.caption2.weight(.semibold)).foregroundStyle(.secondary),
+          context.draw(Text(days[index]).font(.caption2.weight(.semibold)).foregroundStyle(Ink.secondary),
                        at: CGPoint(x: label.x, y: label.y + 10))
           if value > 0 && index == best {
             let grow = reduce ? 1 : Renderer3D.ease((time - 0.5) / 0.6)

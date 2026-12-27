@@ -52,6 +52,9 @@ enum Ink {
   static let hairline = dynamic(
     light: UIColor(white: 0, alpha: 0.07), dark: UIColor(white: 1, alpha: 0.08))
 
+  /// Второстепенный текст. Темнее системного в светлой теме: контраст не ниже 4,5 на всех поверхностях.
+  static let secondary = dynamic(light: rgb(96, 96, 102), dark: rgb(164, 164, 172))
+
   /// Фирменный красный KN.
   static let red = Color(red: 224 / 255, green: 0, blue: 36 / 255)
   /// Красный для текста и мелких значков: в тёмной теме светлее фирменного, контраст не ниже 4,5.
@@ -83,7 +86,7 @@ enum Ink {
 
   /// Красная заливка кнопок и акцентных плашек.
   static let action = LinearGradient(
-    colors: [Color(red: 0.95, green: 0.08, blue: 0.22), red, Color(red: 0.62, green: 0, blue: 0.11)],
+    colors: [Color(red: 0.91, green: 0.05, blue: 0.18), red, Color(red: 0.62, green: 0, blue: 0.11)],
     startPoint: .topLeading, endPoint: .bottomTrailing)
 
   /// Градиент фирменного кольца (красный → платина).

@@ -82,6 +82,7 @@ struct PINPad: View {
             .frame(width: key, height: key).contentShape(Circle())
         }
         .buttonStyle(PressScaleStyle())
+        .keyboardShortcut(.delete, modifiers: [])
         .accessibilityLabel("Стереть")
       }
     }
@@ -100,6 +101,7 @@ struct PINPad: View {
         .contentShape(Circle())
     }
     .buttonStyle(PINKeyStyle(reduce: reduce))
+    .keyboardShortcut(KeyEquivalent(Character(String(value))), modifiers: [])
     .accessibilityLabel(String(value))
     .accessibilityIdentifier("pin.\(value)")
   }
@@ -140,11 +142,11 @@ struct LockScreen: View {
       Spacer()
       VStack(spacing: 8) {
         Text("ДОБРО ПОЖАЛОВАТЬ").font(.caption2.weight(.semibold)).tracking(2.2)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(Ink.secondary)
         Text(name).font(.system(.largeTitle, design: .default, weight: .bold))
         Text(message ?? "Введите PIN-код")
           .font(.subheadline)
-          .foregroundStyle(message == nil ? Color.secondary : Ink.warning)
+          .foregroundStyle(message == nil ? Ink.secondary : Ink.warning)
           .multilineTextAlignment(.center)
           .contentTransition(.opacity)
       }
@@ -214,7 +216,7 @@ struct PINPrompt: View {
       VStack(spacing: 8) {
         Text("Введите PIN-код").font(.title2.weight(.bold))
         Text(message ?? reason)
-          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.warning)
+          .font(.subheadline).foregroundStyle(message == nil ? Ink.secondary : Ink.warning)
           .multilineTextAlignment(.center)
       }
       PINDots(count: pin.count, failed: failed)
@@ -260,13 +262,14 @@ struct PINSetup: View {
           Image(systemName: "lock.shield.fill")
             .font(.largeTitle).foregroundStyle(Ink.platinum)
             .symbolEffect(.bounce, value: failed)
+            .accessibilityHidden(true)
         }
         Text(first == nil ? (onboarding ? "Защитите вход" : "Придумайте PIN-код") : "Повторите PIN-код")
           .font(.title2.weight(.bold))
         Text(message ?? (onboarding && first == nil
           ? "Придумайте 4 цифры. Они понадобятся при каждом входе в KNFinance."
           : "4 цифры для входа в приложение"))
-          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.warning)
+          .font(.subheadline).foregroundStyle(message == nil ? Ink.secondary : Ink.warning)
           .multilineTextAlignment(.center)
         PINDots(count: pin.count, failed: failed)
         if lock.biometry != .none {
@@ -367,7 +370,7 @@ struct SecuritySettings: View {
                 MarkBadge(symbol: "key", size: 36)
                 Text("Сменить PIN-код").font(.subheadline.weight(.semibold))
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
               }
               .padding(.horizontal, 14).padding(.vertical, 10).contentShape(Rectangle())
             }
@@ -376,7 +379,7 @@ struct SecuritySettings: View {
         }
         .card(Radius.panel)
         Text("PIN-код хранится в Keychain в виде солёного хеша и не покидает устройство. После пяти неверных попыток ввод блокируется, и каждая следующая пауза длиннее.")
-          .font(.footnote).foregroundStyle(.secondary)
+          .font(.footnote).foregroundStyle(Ink.secondary)
 
         SectionTitle("Что защищено")
         VStack(spacing: 0) {
@@ -396,7 +399,7 @@ struct SecuritySettings: View {
   private func protection(_ text: String, _ symbol: String) -> some View {
     HStack(spacing: 14) {
       MarkBadge(symbol: symbol, size: 36)
-      Text(text).font(.subheadline).foregroundStyle(.secondary)
+      Text(text).font(.subheadline).foregroundStyle(Ink.secondary)
       Spacer(minLength: 0)
     }
     .padding(.horizontal, 14).padding(.vertical, 11)
@@ -449,13 +452,13 @@ struct PINRecovery: View {
   var body: some View {
     NavigationStack {
       VStack(spacing: 22) {
-        Image(systemName: "key.viewfinder").font(.largeTitle.weight(.light)).foregroundStyle(Ink.platinum)
+        Image(systemName: "key.viewfinder").font(.largeTitle.weight(.light)).foregroundStyle(Ink.platinum).accessibilityHidden(true)
           .padding(.top, 12)
         Text(sent == nil ? "Сброс PIN-кода" : "Введите код из SMS").font(.title2.weight(.bold))
         Text(message ?? (sent == nil
           ? "Подтвердите, что это вы. История и карты останутся на месте, нужно будет только придумать новый PIN."
           : "Отправили 4 цифры на \(maskedPhone)"))
-          .font(.subheadline).foregroundStyle(message == nil ? Color.secondary : Ink.warning)
+          .font(.subheadline).foregroundStyle(message == nil ? Ink.secondary : Ink.warning)
           .multilineTextAlignment(.center).padding(.horizontal, 8)
         if sent == nil {
           VStack(spacing: 10) {
@@ -474,7 +477,7 @@ struct PINRecovery: View {
               .accessibilityIdentifier("recovery.owner")
             } else if !Self.demoCodeAvailable {
               Text("Чтобы сбросить PIN-код, включите код-пароль в настройках iPhone и вернитесь сюда.")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.subheadline).foregroundStyle(Ink.secondary).multilineTextAlignment(.center)
             }
             if Self.demoCodeAvailable {
               Button(action: sendCode) {
@@ -504,7 +507,7 @@ struct PINRecovery: View {
             Image(systemName: "message.fill").foregroundStyle(.white)
               .frame(width: 30, height: 30).background(Tone.sea[0], in: .rect(cornerRadius: 8, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
-              Text("Сообщения · KNFinance").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+              Text("Сообщения · KNFinance").font(.caption2.weight(.semibold)).foregroundStyle(Ink.secondary)
               Text("Код для сброса PIN: \(sent). Никому его не сообщайте.").font(.footnote)
             }
             Spacer(minLength: 0)

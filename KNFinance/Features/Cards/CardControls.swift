@@ -36,9 +36,9 @@ struct CardControls: View {
           Text("Суточный лимит").font(.subheadline.weight(.medium))
           if let limit = bank.dailyLimit {
             Text("Сегодня осталось \(money(max(0, limit - bank.spentToday()), hidden: hidesAmounts))")
-              .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+              .font(.caption).foregroundStyle(Ink.secondary).monospacedDigit()
           } else {
-            Text("Переводы и платежи без ограничений").font(.caption).foregroundStyle(.secondary)
+            Text("Переводы и платежи без ограничений").font(.caption).foregroundStyle(Ink.secondary)
           }
         }
         Spacer(minLength: 4)
@@ -98,7 +98,7 @@ struct CardControls: View {
         icon(symbol)
         VStack(alignment: .leading, spacing: 2) {
           Text(title).font(.subheadline.weight(.medium))
-          Text("Демо: на операции не влияет").font(.caption).foregroundStyle(.secondary)
+          Text("Демо: на операции не влияет").font(.caption).foregroundStyle(Ink.secondary)
         }
       }
     }

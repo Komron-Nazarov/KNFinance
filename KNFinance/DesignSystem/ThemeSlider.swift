@@ -31,7 +31,7 @@ struct ThemeSlider: View {
         Spacer(minLength: 0)
         icon("moon.fill")
       }
-      .foregroundStyle(.secondary)
+      .foregroundStyle(Ink.secondary)
       .padding(.horizontal, Self.inset)
       Circle().fill(Ink.heroText)
         .overlay {
@@ -61,6 +61,7 @@ struct ThemeSlider: View {
     .accessibilityValue(isDark ? "Включена" : "Выключена")
     .accessibilityAddTraits(.isToggle)
     .accessibilityAction { change(!isDark) }
+    .accessibilityRespondsToUserInteraction(true)
     .accessibilityIdentifier("home.theme")
   }
 

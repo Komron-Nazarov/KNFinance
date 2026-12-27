@@ -84,7 +84,7 @@ struct CardSourcePicker: View {
                 VStack(alignment: .leading, spacing: 2) {
                   Text(card.name).font(.subheadline.weight(.semibold))
                   Text(locked ? "Заблокирована" : money(bank.cardBalance(card), hidden: hidesAmounts))
-                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                    .font(.caption).foregroundStyle(Ink.secondary).monospacedDigit()
                 }
               }
               .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 10)
@@ -199,14 +199,14 @@ struct OwnTransferView: View {
         MiniCard(card: card.wrappedValue, digits: card.wrappedValue.digits(bank.profile), width: 58)
         VStack(alignment: .leading, spacing: 3) {
           Text(title.uppercased()).font(.caption2.weight(.semibold)).tracking(1.4)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Ink.secondary)
           Text(card.wrappedValue.name).font(.headline)
           Text(money(bank.cardBalance(card.wrappedValue), hidden: hidesAmounts)).font(.subheadline)
-            .foregroundStyle(.secondary).monospacedDigit()
+            .foregroundStyle(Ink.secondary).monospacedDigit()
             .contentTransition(.numericText())
         }
         Spacer()
-        Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
+        Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Ink.secondary).accessibilityHidden(true)
       }
       .padding(16)
       .contentShape(Rectangle())
@@ -221,13 +221,13 @@ struct OwnTransferView: View {
         MiniCard(card: to, digits: to.digits(bank.profile), width: 84).rotationEffect(.degrees(8))
       }
       .padding(.top, 20)
-      Image(systemName: "checkmark").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
+      Image(systemName: "checkmark").font(.system(size: 22, weight: .bold)).foregroundStyle(.white).accessibilityHidden(true)
         .frame(width: 52, height: 52).background(Ink.red.gradient, in: Circle())
         .symbolEffect(.bounce, value: done != nil)
       Text(money(move.amount)).font(.system(.largeTitle, design: .rounded, weight: .bold))
         .monospacedDigit()
       Text("\(from.name) → \(to.name)").font(.headline)
-      Text("Деньги уже на карте").foregroundStyle(.secondary)
+      Text("Деньги уже на карте").foregroundStyle(Ink.secondary)
       Button { dismiss() } label: { Text("Готово").secondaryAction() }
         .buttonStyle(PressScaleStyle()).padding(.top, 8)
     }

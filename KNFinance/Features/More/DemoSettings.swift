@@ -40,14 +40,14 @@ struct DemoSettings: View {
             }
             .pickerStyle(.segmented)
             Text(remote ? "Операции идут через демо-сервер." : "Операции хранятся только на этом iPhone.")
-              .font(.footnote).foregroundStyle(.secondary)
+              .font(.footnote).foregroundStyle(Ink.secondary)
           }
           .padding(14).card(Radius.panel)
           if remote {
             TextInputCard(placeholder: "Адрес API", text: $address)
               .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
             Text("На iPhone укажите адрес компьютера в общей сети Wi-Fi.")
-              .font(.footnote).foregroundStyle(.secondary)
+              .font(.footnote).foregroundStyle(Ink.secondary)
           }
           if bank.pending != nil {
             Text("Настройки доступны после проверки перевода.")
@@ -87,7 +87,7 @@ struct DemoSettings: View {
         VStack(alignment: .leading, spacing: 1) {
           Text(bank.showsShowcase ? "Убрать демо-данные" : "Заполнить демо-данными")
             .font(.subheadline.weight(.semibold))
-          Text("Зарплата, покупки и переводы за три месяца").font(.caption).foregroundStyle(.secondary)
+          Text("Зарплата, покупки и переводы за три месяца").font(.caption).foregroundStyle(Ink.secondary)
         }
         Spacer(minLength: 0)
       }
@@ -96,6 +96,6 @@ struct DemoSettings: View {
     .buttonStyle(PressScaleStyle())
     .accessibilityIdentifier(bank.showsShowcase ? "demo.clear" : "demo.showcase")
     Text("Текущая история на устройстве будет заменена.")
-      .font(.footnote).foregroundStyle(.secondary)
+      .font(.footnote).foregroundStyle(Ink.secondary)
   }
 }

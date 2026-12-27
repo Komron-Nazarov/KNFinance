@@ -200,7 +200,7 @@ struct ScanQR: View {
           Text(camera ? "Наведите камеру на QR получателя" : "Сканируйте код получателя KNFinance")
             .font(.headline).multilineTextAlignment(.center)
           if let message {
-            Text(message).foregroundStyle(.secondary).accessibilityIdentifier("qrMessage")
+            Text(message).foregroundStyle(Ink.secondary).accessibilityIdentifier("qrMessage")
           }
           PhotosPicker(selection: $photo, matching: .images) {
             Label("Выбрать из фото", systemImage: "photo.on.rectangle").primaryAction()

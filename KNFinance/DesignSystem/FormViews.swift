@@ -33,7 +33,7 @@ struct ToggleRow: View {
         MarkBadge(symbol: symbol, size: 36)
         VStack(alignment: .leading, spacing: 1) {
           Text(title).font(.subheadline.weight(.semibold))
-          if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+          if let detail { Text(detail).font(.caption).foregroundStyle(Ink.secondary) }
         }
       }
     }
@@ -66,6 +66,7 @@ extension View {
     safeAreaInset(edge: .bottom, spacing: 0) {
       Button(action: action) { Text(title).primaryAction() }
         .buttonStyle(PressScaleStyle())
+        .keyboardShortcut(.defaultAction)
         .disabled(disabled)
         .padding(.horizontal, Space.screen).padding(.vertical, 12)
         .background(Ink.background)

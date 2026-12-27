@@ -22,6 +22,8 @@ import UIKit
 
   @ObservationIgnored private var window: UIWindow?
   @ObservationIgnored private var shown = Kind.none
+  /// Окно приложения: ему возвращается ввод с клавиатуры, когда экран PIN закрыт.
+  @ObservationIgnored private weak var host: UIWindow?
 
   func show(_ kind: Kind, style: UIUserInterfaceStyle, @ViewBuilder content: () -> some View) {
     guard kind != shown else { return }
@@ -47,6 +49,11 @@ import UIKit
     next.accessibilityViewIsModal = true
     next.rootViewController = controller
     next.isHidden = false
+    // Цифры PIN можно набирать и на внешней клавиатуре.
+    if kind != .shield {
+      if host == nil { host = scene.keyWindow }
+      next.makeKey()
+    }
     window = next
     shown = kind
     previous?.isHidden = true
@@ -56,6 +63,8 @@ import UIKit
     shown = .none
     guard let closing = window else { return }
     window = nil
+    host?.makeKey()
+    host = nil
     closing.isUserInteractionEnabled = false
     UIView.animate(withDuration: 0.25) {
       closing.alpha = 0

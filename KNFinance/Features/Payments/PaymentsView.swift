@@ -86,7 +86,7 @@ struct PaymentsSection: View {
         Text("Оператор определится по номеру").font(.caption).foregroundStyle(.white.opacity(0.6))
       }
       Spacer(minLength: 4)
-      Image(systemName: "arrow.up.right").font(.system(size: 14, weight: .bold))
+      Image(systemName: "arrow.up.right").font(.system(size: 14, weight: .bold)).accessibilityHidden(true)
         .frame(width: 32, height: 32)
         .background(Ink.red.gradient, in: Circle())
     }
@@ -115,7 +115,7 @@ private struct TemplateChip: View {
       }
       VStack(alignment: .leading, spacing: 2) {
         Text(template.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-        Text(money(template.amount)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        Text(money(template.amount)).font(.caption).foregroundStyle(Ink.secondary).monospacedDigit()
       }
     }
     .padding(12).frame(width: 128, alignment: .leading)
@@ -140,10 +140,10 @@ private struct GroupRow: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(group.title).font(.subheadline.weight(.semibold))
         Text(providersCount(Provider.all.filter { $0.group == group }.count))
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.caption).foregroundStyle(Ink.secondary)
       }
       Spacer(minLength: 0)
-      Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+      Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
     }
     .padding(.horizontal, 14).padding(.vertical, 12)
     .contentShape(Rectangle())
@@ -166,10 +166,10 @@ struct ProviderList: View {
               VStack(alignment: .leading, spacing: 2) {
                 Text(provider.name).font(.headline)
                 Text("Без комиссии · " + provider.fieldTitle.lowercased())
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(.caption).foregroundStyle(Ink.secondary)
               }
               Spacer()
-              Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+              Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
             }
             .padding(14).contentShape(Rectangle())
           }
@@ -302,13 +302,13 @@ struct PaymentForm: View {
       if let provider {
         ProviderBadge(provider: provider, size: 52).transition(.scale.combined(with: .opacity))
       } else {
-        Image(systemName: "iphone.gen3").font(.system(size: 22, weight: .semibold))
+        Image(systemName: "iphone.gen3").font(.system(size: 22, weight: .semibold)).accessibilityHidden(true)
           .frame(width: 52, height: 52)
           .card(Radius.card)
       }
       VStack(alignment: .leading, spacing: 3) {
         Text(provider?.name ?? "Оператор определится по номеру").font(.headline)
-        Text("Комиссия 0 с. · зачисление сразу").font(.caption).foregroundStyle(.secondary)
+        Text("Комиссия 0 с. · зачисление сразу").font(.caption).foregroundStyle(Ink.secondary)
       }
     }
     .animation(reduce ? nil : .spring(duration: 0.35), value: provider?.id)
@@ -317,9 +317,9 @@ struct PaymentForm: View {
   private var accountField: some View {
     VStack(alignment: .leading, spacing: 6) {
       Text(isPhone ? "Номер телефона" : (provider?.fieldTitle ?? "")).font(.caption.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Ink.secondary)
       HStack(spacing: 8) {
-        if isPhone { Text("+992").font(.title3.weight(.semibold)).foregroundStyle(.secondary) }
+        if isPhone { Text("+992").font(.title3.weight(.semibold)).foregroundStyle(Ink.secondary) }
         TextField(provider?.placeholder ?? "90 123 45 67", text: $account)
           .font(.title3.weight(.semibold)).monospacedDigit()
           .keyboardType(.numberPad).textContentType(isPhone ? .telephoneNumber : nil)
@@ -331,6 +331,7 @@ struct PaymentForm: View {
           }
         if normalized != nil {
           Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.positive)
+            .accessibilityLabel("Реквизит заполнен верно")
             .transition(.scale.combined(with: .opacity))
         }
       }
@@ -367,7 +368,7 @@ struct PaymentForm: View {
       }
       if let validation, !account.isEmpty || !input.isEmpty {
         Label(validation, systemImage: "info.circle").font(.footnote)
-          .frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(Ink.secondary)
       }
     }
     .font(.subheadline).monospacedDigit()

@@ -150,7 +150,7 @@ struct Services: View {
       MarkBadge(symbol: page.icon, size: 40)
       VStack(alignment: .leading, spacing: 2) {
         Text(page.rawValue).font(.subheadline.weight(.semibold)).lineLimit(1)
-        Text(page.subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+        Text(page.subtitle).font(.caption2).foregroundStyle(Ink.secondary).lineLimit(1)
       }
     }
     .padding(14)
@@ -163,10 +163,10 @@ struct Services: View {
       MarkBadge(symbol: page.icon, size: 36)
       VStack(alignment: .leading, spacing: 1) {
         Text(page.rawValue).font(.subheadline.weight(.semibold))
-        Text(page.subtitle).font(.caption).foregroundStyle(.secondary)
+        Text(page.subtitle).font(.caption).foregroundStyle(Ink.secondary)
       }
       Spacer()
-      Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+      Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
     }
     .padding(.horizontal, 14).padding(.vertical, 11).contentShape(Rectangle())
   }
@@ -184,7 +184,7 @@ struct Services: View {
       }
       VStack(alignment: .leading, spacing: 2) {
         Text("Поддержка").font(.subheadline.weight(.semibold))
-        Text("Демо-чат с готовыми ответами").font(.caption).foregroundStyle(.secondary)
+        Text("Демо-чат с готовыми ответами").font(.caption).foregroundStyle(Ink.secondary)
       }
       Spacer()
       Image(systemName: "bubble.left.and.text.bubble.right.fill")
@@ -228,7 +228,7 @@ struct AppSettings: View {
           MarkBadge(symbol: "iphone.radiowaves.left.and.right", size: 36)
           VStack(alignment: .leading, spacing: 1) {
             Text("Встряхнуть — скрыть баланс").font(.subheadline.weight(.semibold))
-            Text("В симуляторе: Device → Shake").font(.caption).foregroundStyle(.secondary)
+            Text("В симуляторе: Device → Shake").font(.caption).foregroundStyle(Ink.secondary)
           }
           Spacer(minLength: 6)
           Toggle("", isOn: $shakeToHide).labelsHidden().tint(Ink.positive)
@@ -263,7 +263,7 @@ struct AppSettings: View {
       .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
         .strokeBorder(chosen ? Ink.red : Ink.hairline, lineWidth: chosen ? 2 : 0.75))
       Text(option.title).font(.caption.weight(chosen ? .semibold : .regular))
-        .foregroundStyle(chosen ? Color.primary : Color.secondary)
+        .foregroundStyle(chosen ? Color.primary : Ink.secondary)
     }
     .frame(maxWidth: .infinity)
   }
@@ -280,7 +280,7 @@ struct HomePreferences: View {
       VStack(alignment: .leading, spacing: 18) {
         SectionTitle("Последние операции")
         VStack(alignment: .leading, spacing: 10) {
-          Text("Сколько показывать на главной").font(.subheadline).foregroundStyle(.secondary)
+          Text("Сколько показывать на главной").font(.subheadline).foregroundStyle(Ink.secondary)
           Picker("Количество на главной", selection: $recentCount) {
             ForEach([1, 3, 5], id: \.self) { Text(String($0)).tag($0) }
           }
@@ -297,7 +297,7 @@ struct HomePreferences: View {
           toggle("Цель накоплений", "target", $showGoal)
         }
         .card(Radius.panel)
-        Text("Изменения сразу видны на главной.").font(.footnote).foregroundStyle(.secondary)
+        Text("Изменения сразу видны на главной.").font(.footnote).foregroundStyle(Ink.secondary)
       }
       .padding(Space.screen).padding(.bottom, Space.belowBar)
     }
@@ -348,14 +348,14 @@ struct BankHelp: View {
                 MarkBadge(symbol: item.0, size: 34)
                 Text(item.1).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
                 Spacer(minLength: 6)
-                Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Ink.secondary).accessibilityHidden(true)
                   .rotationEffect(.degrees(expanded ? 180 : 0))
               }
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             if expanded {
-              Text(item.2).font(.subheadline).foregroundStyle(.secondary)
+              Text(item.2).font(.subheadline).foregroundStyle(Ink.secondary)
                 .padding(.leading, 46)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
